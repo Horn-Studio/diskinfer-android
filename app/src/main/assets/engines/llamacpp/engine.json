@@ -1,0 +1,13 @@
+{
+  "id": "llamacpp",
+  "displayName": "llama.cpp [CPU]",
+  "version": "1.1.0",
+  "binary": "libllamacpp-engine.so",
+  "apiFlavor": "llamacpp",
+  "capabilities": {
+    "arena": false,
+    "moe": false,
+    "layerProgress": false,
+    "chatTemplateToggle": true
+  }
+}

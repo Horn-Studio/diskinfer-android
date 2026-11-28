@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.Diskinfer" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#FFF8FAFC</item>
+        <item name="android:navigationBarColor">#FFF8FAFC</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowBackground">#FFF8FAFC</item>
+    </style>
+</resources>

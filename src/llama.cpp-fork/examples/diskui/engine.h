@@ -9,6 +9,7 @@
 #pragma once
 
 #include "llama.h"
+#include "cluster_io.h"
 
 #include <atomic>
 #include <cstdint>
@@ -32,9 +33,19 @@ struct gen_params {
     float top_p     = 0.95f;
     int   n_ubatch  = 4;
     int   n_threads = 4;
+    // sampling extras (also exposed through the HTTP API)
+    int   repeat_last_n      = 64;
+    float repeat_penalty     = 1.0f;
+    float presence_penalty   = 0.0f;
+    float frequency_penalty  = 0.0f;
+    int   seed               = -1;   // <0 = LLAMA_DEFAULT_SEED
     // API mode: grow n_ctx so prompt + n_predict fits (capped by n_ctx_train),
     // the TUI keeps the context size the user picked and shortens n_predict instead
     bool  auto_fit_ctx = false;
+    // API: set false to send the raw role/content transcript instead of the GGUF chat template
+    bool  use_chat_template = true;
+    // API: append /no_think to the last user message for models that honour it
+    bool  enable_thinking = true;
 };
 
 enum class owner { none, tui, api };
@@ -149,6 +160,17 @@ public:
     // -1 when it cannot be measured (no template / tokenize failure)
     int chat_template_extra_tokens();
 
+    // cluster mode: master connects to a worker that runs the prefix layers.
+    // call before the first generation; the worker-side entry point is below.
+    void set_cluster_master(const std::string & host, int port, int split);
+    bool cluster_master() const { return m_cluster_master; }
+    int  cluster_split() const { return m_cluster_split; }
+
+    // worker entry: requires a loaded model. listens on `port`, serves prefix
+    // layers [0, split], and blocks until the master disconnects.
+    int run_cluster_worker(int port, int start_layer, int end_layer,
+                           const std::string & next_host = "", int next_port = 0);
+
     // both require the slot to be held (acquire() returned true)
     gen_result generate_chat(const std::vector<chat_message> & msgs, const gen_params & gp);
     gen_result generate_raw(const std::string & prompt, const gen_params & gp);
@@ -202,6 +224,12 @@ private:
 
     std::string m_owner_label;
     std::function<void(const std::string &)> m_log_sink;
+
+    bool        m_cluster_master = false;
+    std::string m_cluster_host;
+    int         m_cluster_port  = 3249;
+    int         m_cluster_split = 0;
+    cluster_link m_cluster_link;
 };
 
 // helpers used by both front ends

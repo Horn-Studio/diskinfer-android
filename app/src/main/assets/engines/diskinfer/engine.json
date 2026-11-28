@@ -1,0 +1,13 @@
+{
+  "id": "diskinfer",
+  "displayName": "diskinfer",
+  "version": "1.1.0",
+  "binary": "libdiskinfer-engine.so",
+  "apiFlavor": "diskinfer",
+  "capabilities": {
+    "arena": true,
+    "moe": true,
+    "layerProgress": true,
+    "chatTemplateToggle": true
+  }
+}

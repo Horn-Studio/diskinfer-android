@@ -1,4 +1,23 @@
-# 相对上游 llama.cpp 的改动清单（v0.9.0 基线）
+# 当前基线：llama.cpp master 16f090f（2026-11-28）
+
+本仓库的 `src/llama.cpp-fork` 已同步到 `ggml-org/llama.cpp` master
+`16f090f92c0e2ac6dfddcaf93589a9b158c598c7`（CMake 版本 `1.1.0-dev`），并保留：
+
+- 磁盘流式 / tiny arena / MoE 专家快速路径
+- `disktui` 与 `/v1` API
+- cluster master / worker / split / start / end / next 分层链路
+- Android 三 ABI 构建
+
+完整补丁：`patch/disk-stream-master-16f090f.patch`（406,359 B，
+SHA256 `C2CAA01F2A6C52E24A35EC599C1B98A91EC63090609E02A9E0E2FD8BD05BD59A`）。
+在干净上游树上使用 `patch -p1 --forward --fuzz=3` 重放已验证。
+
+> 源码树已经是应用补丁后的状态，日常构建不需要再打 patch。App 的 diskinfer
+> 引擎从本树构建；stock llama.cpp 引擎从干净上游 checkout 构建，二者不混用。
+
+---
+
+# 历史基线：相对上游 llama.cpp 的改动清单（v0.9.0）
 
 基线：`ggml-org/llama.cpp` tag **v0.9.0** = `cd959bae99ff4bed22bef2604f45241c09bbb8c8`
 （2026-11-04，nightly b12110，ggml 0.29.0）；fork 版本号 **0.9.0-dev**，见 `src/UPSTREAM.txt`。

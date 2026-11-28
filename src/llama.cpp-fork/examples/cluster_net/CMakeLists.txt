@@ -1,0 +1,8 @@
+set(TARGET llama-cluster-net)
+add_executable(${TARGET} cluster_net.cpp)
+install(TARGETS ${TARGET} RUNTIME)
+target_link_libraries(${TARGET} PRIVATE llama ${CMAKE_THREAD_LIBS_INIT})
+target_compile_features(${TARGET} PRIVATE cxx_std_17)
+if (WIN32)
+    target_link_libraries(${TARGET} PRIVATE ws2_32)
+endif()

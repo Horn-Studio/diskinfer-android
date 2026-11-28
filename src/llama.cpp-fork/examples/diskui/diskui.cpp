@@ -851,6 +851,15 @@ struct cli_options {
     int   top_k      = 40;
     float top_p      = 0.95f;
     int   port       = 4000;
+    std::string host;      // --host, empty = API default (0.0.0.0)
+    int   cluster_worker_port = -1;
+    std::string cluster_master_host;
+    int   cluster_master_port = 0;
+    int   cluster_split = -1;
+    int   cluster_worker_start = -1;
+    int   cluster_worker_end = -1;
+    std::string cluster_next_host;
+    int   cluster_next_port = 0;
     bool  help       = false;
     bool  mem_probe  = false;   // --mem-probe: print the RAM estimate and exit
 };
@@ -1648,6 +1657,9 @@ void apply_chat_toggle() {
 
 bool start_api_server() {
     diskui::api::options opt;
+    if (!g_cli.host.empty()) {
+        opt.host = g_cli.host;
+    }
     opt.port      = g_cli.port;
     opt.n_ctx     = std::max(256, g_ui.n_ctx);
     opt.n_predict = g_cli.n_predict;
@@ -2222,7 +2234,26 @@ int run_api_only() {
         }
     }
 
+    if (g_cli.cluster_worker_port > 0) {
+        say("[cluster] worker mode, port=" + std::to_string(g_cli.cluster_worker_port) +
+            " split=" + std::to_string(g_cli.cluster_split));
+        const int wrc = eng.run_cluster_worker(g_cli.cluster_worker_port,
+            g_cli.cluster_worker_start >= 0 ? g_cli.cluster_worker_start : 0,
+            g_cli.cluster_worker_end >= 0 ? g_cli.cluster_worker_end : g_cli.cluster_split,
+            g_cli.cluster_next_host, g_cli.cluster_next_port);
+        eng.unload();
+        return wrc;
+    }
+    if (!g_cli.cluster_master_host.empty()) {
+        eng.set_cluster_master(g_cli.cluster_master_host, g_cli.cluster_master_port, g_cli.cluster_split);
+        say("[cluster] master mode -> " + g_cli.cluster_master_host + ":" +
+            std::to_string(g_cli.cluster_master_port) + " split=" + std::to_string(g_cli.cluster_split));
+    }
+
     diskui::api::options opt;
+    if (!g_cli.host.empty()) {
+        opt.host = g_cli.host;
+    }
     opt.port      = g_cli.port;
     opt.n_ctx     = std::max(16, g_cli.n_ctx_set ? g_cli.n_ctx : 256);
     opt.n_predict = g_cli.n_predict;
@@ -2312,6 +2343,36 @@ bool parse_args(int argc, char ** argv) {
             g_cli.top_p = (float) atof(argv[++i]);
         } else if (a == "--port" && i + 1 < argc) {
             g_cli.port = atoi(argv[++i]);
+        } else if (a == "--cluster-worker" && i + 1 < argc) {
+            g_cli.cluster_worker_port = std::atoi(argv[++i]);
+        } else if (a == "--cluster-master" && i + 1 < argc) {
+            const std::string v = argv[++i];
+            const size_t c = v.rfind(':');
+            if (c == std::string::npos) {
+                g_cli.cluster_master_host = v;
+                g_cli.cluster_master_port = 3249;
+            } else {
+                g_cli.cluster_master_host = v.substr(0, c);
+                g_cli.cluster_master_port = std::atoi(v.c_str() + c + 1);
+            }
+        } else if (a == "--cluster-split" && i + 1 < argc) {
+            g_cli.cluster_split = std::atoi(argv[++i]);
+        } else if (a == "--cluster-start" && i + 1 < argc) {
+            g_cli.cluster_worker_start = std::atoi(argv[++i]);
+        } else if (a == "--cluster-end" && i + 1 < argc) {
+            g_cli.cluster_worker_end = std::atoi(argv[++i]);
+        } else if (a == "--cluster-next" && i + 1 < argc) {
+            const std::string v = argv[++i];
+            const size_t c = v.rfind(':');
+            if (c == std::string::npos) {
+                g_cli.cluster_next_host = v;
+                g_cli.cluster_next_port = 3249;
+            } else {
+                g_cli.cluster_next_host = v.substr(0, c);
+                g_cli.cluster_next_port = std::atoi(v.c_str() + c + 1);
+            }
+        } else if (a == "--host" && i + 1 < argc) {
+            g_cli.host = argv[++i];
         } else if (a == "--arena" && i + 1 < argc) {
             const int mb = atoi(argv[++i]);
             if (mb > 0) {

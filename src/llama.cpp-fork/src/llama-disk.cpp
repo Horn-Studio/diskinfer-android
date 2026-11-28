@@ -34,7 +34,13 @@
 #   include <sys/mman.h>
 #   include <sys/resource.h>
 #   include <sys/stat.h>
+#   include <sys/socket.h>
+#   include <sys/time.h>
+#   include <netinet/in.h>
+#   include <arpa/inet.h>
+#   include <netdb.h>
 #   include <unistd.h>
+#   include <string>
 #endif
 
 namespace llama_disk {
@@ -158,7 +164,130 @@ static inline bool handle_ok(disk_handle h) {
     return h >= 0;
 }
 
+// ------------------------------------------------------------ remote ranges
+// Android/Horn remote model proof of concept: when LLAMA_DISK_REMOTE_URL is
+// set, every disk-streaming read is fetched from a plain-HTTP localhost proxy
+// (or a trusted LAN HTTP server for testing) with a Range request. The model
+// header/metadata can stay in a sparse local file; the large tensors do not
+// need to be on local storage.
+#if !defined(_WIN32)
+struct remote_cfg_t {
+    std::atomic<bool> enabled{false};
+    std::string host;
+    int port = 0;
+    std::string path = "/model";
+};
+
+static remote_cfg_t g_remote;
+
+static bool remote_parse_url(const char * url) {
+    if (url == nullptr) return false;
+    std::string s(url);
+    const std::string prefix = "http://";
+    if (s.compare(0, prefix.size(), prefix) != 0) return false;
+    s = s.substr(prefix.size());
+    const auto slash = s.find('/');
+    std::string authority = slash == std::string::npos ? s : s.substr(0, slash);
+    g_remote.path = slash == std::string::npos ? "/model" : s.substr(slash);
+    const auto colon = authority.rfind(':');
+    if (colon == std::string::npos) {
+        g_remote.host = authority;
+        g_remote.port = 80;
+    } else {
+        g_remote.host = authority.substr(0, colon);
+        g_remote.port = atoi(authority.substr(colon + 1).c_str());
+    }
+    if (g_remote.host.empty() || g_remote.port <= 0 || g_remote.port > 65535) return false;
+    g_remote.enabled.store(true);
+    return true;
+}
+
+static int64_t remote_read_at(uint8_t * dst, size_t n, size_t off) {
+    if (n == 0) return 0;
+    if (n > (64u << 20)) n = 64u << 20;
+
+    struct addrinfo hints{};
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    struct addrinfo * res = nullptr;
+    const std::string port = std::to_string(g_remote.port);
+    if (getaddrinfo(g_remote.host.c_str(), port.c_str(), &hints, &res) != 0 || res == nullptr) {
+        return -1;
+    }
+    int sock = -1;
+    for (struct addrinfo * it = res; it != nullptr; it = it->ai_next) {
+        sock = socket(it->ai_family, it->ai_socktype, it->ai_protocol);
+        if (sock < 0) continue;
+        timeval tv{};
+        tv.tv_sec = 30;
+        setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+        setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+        if (connect(sock, it->ai_addr, it->ai_addrlen) == 0) break;
+        close(sock);
+        sock = -1;
+    }
+    freeaddrinfo(res);
+    if (sock < 0) return -1;
+
+    const std::string request =
+        "GET " + g_remote.path + " HTTP/1.1\r\n" +
+        "Host: " + g_remote.host + ":" + port + "\r\n" +
+        "Range: bytes=" + std::to_string(off) + "-" + std::to_string(off + n - 1) + "\r\n" +
+        "Connection: close\r\n\r\n";
+    size_t sent = 0;
+    while (sent < request.size()) {
+        const ssize_t w = send(sock, request.data() + sent, request.size() - sent, 0);
+        if (w <= 0) { close(sock); return -1; }
+        sent += (size_t) w;
+    }
+
+    std::string header;
+    header.reserve(4096);
+    char c = 0;
+    while (header.size() < 32768) {
+        const ssize_t r = recv(sock, &c, 1, 0);
+        if (r <= 0) { close(sock); return -1; }
+        header.push_back(c);
+        if (header.size() >= 4 && header.compare(header.size() - 4, 4, "\r\n\r\n") == 0) break;
+    }
+    if (header.size() < 4 || header.compare(header.size() - 4, 4, "\r\n\r\n") != 0) {
+        close(sock);
+        return -1;
+    }
+    int status = 0;
+    {
+        const auto sp = header.find(' ');
+        if (sp != std::string::npos) status = atoi(header.c_str() + sp + 1);
+    }
+    if (status != 200 && status != 206) { close(sock); return -1; }
+
+    // trusted PoC server: 206 starts at the requested offset; for 200 skip offset.
+    size_t skip = status == 200 ? off : 0;
+    size_t got = 0;
+    while (got < n) {
+        if (skip > 0) {
+            uint8_t scratch[4096];
+            const size_t want = std::min(skip, sizeof(scratch));
+            const ssize_t r = recv(sock, scratch, want, 0);
+            if (r <= 0) { close(sock); return got > 0 ? (int64_t) got : -1; }
+            skip -= (size_t) r;
+            continue;
+        }
+        const ssize_t r = recv(sock, dst + got, n - got, 0);
+        if (r <= 0) break;
+        got += (size_t) r;
+    }
+    close(sock);
+    return got > 0 ? (int64_t) got : -1;
+}
+#endif
+
 static int64_t read_at(disk_handle h, uint8_t * dst, size_t n, size_t off) {
+#if !defined(_WIN32)
+    if (g_remote.enabled.load(std::memory_order_relaxed)) {
+        return remote_read_at(dst, n, off);
+    }
+#endif
     return (int64_t) pread(h, dst, n, (off_t) (off));
 }
 
@@ -1914,6 +2043,17 @@ void init() {
     const char * env_mb = getenv("LLAMA_DISK_STREAM_MB");
     S.arena_req = (env_mb != nullptr && atoi(env_mb) > 0) ? ((size_t) atoi(env_mb) << 20) : 0;
 
+#if !defined(_WIN32)
+    const char * env_remote = getenv("LLAMA_DISK_REMOTE_URL");
+    if (env_remote != nullptr && env_remote[0] != '\0') {
+        if (!remote_parse_url(env_remote)) {
+            fprintf(stderr, "llama-disk: invalid LLAMA_DISK_REMOTE_URL, falling back to local reads\n");
+        } else {
+            dmsg("llama-disk: remote Range source %s\n", env_remote);
+        }
+    }
+#endif
+
     const char * env_mlock = getenv("LLAMA_DISK_MLOCK");
     S.mlock = env_mlock != nullptr && atoi(env_mlock) == 1;
 
@@ -2354,6 +2494,12 @@ void cleanup() {
 
 void set_msg_cb(void (*cb)(const char *)) {
     g_msg_cb = cb;
+}
+
+void reset_layer() {
+    if (!S.on) return;
+    std::lock_guard<std::mutex> lk(S.mtx);
+    S.cur_layer = -1;
 }
 
 void get_stats(struct llama_disk_stats * out) {

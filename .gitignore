@@ -1,20 +1,27 @@
-# build outputs (per-abi cmake trees live in build/build-<abi>)
-build/build-*/
-build/out/
-dist/
-*.zip
-*.tar.gz
+# Gradle
+.gradle/
+build/
+!/build/
+/build/*
+!build/build-android-app-engines.ps1
+!build/package-app-engine-zips.py
+!build/verify-app-release.py
+local.properties
 
-# local scratch / rollback area created when the windows part was split out
-_windows-archive/
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
 
-# python (tests/tools)
-__pycache__/
-*.pyc
+# Kotlin
+.kotlin/
 
-# pulled device logs
-test/logs/
+# APK / outputs (dist/ is the release folder and is kept)
+*.apk
+!dist/*.apk
 
-# editor / os noise
+# OS
 .DS_Store
 Thumbs.db

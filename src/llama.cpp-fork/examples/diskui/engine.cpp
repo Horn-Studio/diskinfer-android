@@ -20,6 +20,7 @@
 #include "llama-disk.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <clocale>
 #include <cstdio>
@@ -40,6 +41,14 @@
 #endif
 
 namespace diskui {
+
+static void cluster_set_env(const char * name, const char * value) {
+#ifdef _WIN32
+    _putenv_s(name, value);
+#else
+    setenv(name, value, 1);
+#endif
+}
 
 namespace {
 
@@ -212,16 +221,42 @@ const char * finish_text(const std::string & f) {
 
 // apply the model's chat template to a conversation. models whose template keeps
 // a thinking block (qwen3 style) get it closed so the answer starts right away.
-std::string format_chat(const llama_model * model, const std::vector<chat_message> & msgs) {
+// raw role: content transcript (used when the app turns the chat template off)
+std::string format_plain_chat(const std::vector<chat_message> & msgs) {
+    std::string prompt;
+    for (const auto & m : msgs) {
+        prompt += m.role;
+        prompt += ": ";
+        prompt += m.content;
+        prompt += "\n";
+    }
+    prompt += "assistant: ";
+    return prompt;
+}
+
+std::string format_chat(const llama_model * model, const std::vector<chat_message> & msgs,
+                        bool enable_thinking = true) {
     const char * tmpl = llama_model_chat_template(model, nullptr);
+
+    // a model trained with the qwen3 style soft switch stops emitting its
+    // thinking block when the last user message ends with /no_think
+    std::vector<chat_message> eff = msgs;
+    if (!enable_thinking) {
+        for (auto it = eff.rbegin(); it != eff.rend(); ++it) {
+            if (it->role == "user") {
+                it->content += " /no_think";
+                break;
+            }
+        }
+    }
 
     std::string prompt;
     bool templated = false;
 
     if (tmpl != nullptr) {
         std::vector<llama_chat_message> cmsgs;
-        cmsgs.reserve(msgs.size());
-        for (const auto & m : msgs) {
+        cmsgs.reserve(eff.size());
+        for (const auto & m : eff) {
             cmsgs.push_back(llama_chat_message{ m.role.c_str(), m.content.c_str() });
         }
         if (!cmsgs.empty()) {
@@ -243,7 +278,7 @@ std::string format_chat(const llama_model * model, const std::vector<chat_messag
         // no usable template: a plain role: content transcript still works for
         // instruct-style checkpoints and keeps the API usable
         prompt.clear();
-        for (const auto & m : msgs) {
+        for (const auto & m : eff) {
             prompt += m.role;
             prompt += ": ";
             prompt += m.content;
@@ -674,7 +709,7 @@ int engine::chat_template_extra_tokens() {
     }
 
     const std::vector<chat_message> one = { { "user", "hi" } };
-    const std::string templated = format_chat(model, one);
+    const std::string templated = format_chat(model, one, true);
     const std::string bare      = "hi";
 
     const std::vector<llama_token> a = tokenize(vocab, templated);
@@ -730,6 +765,241 @@ void engine::live_phase(int phase, int done, int total, const std::string & piec
 
 // ---- generation ------------------------------------------------------------
 
+void engine::set_cluster_master(const std::string & host, int port, int split) {
+    m_cluster_master = true;
+    m_cluster_host   = host;
+    m_cluster_port   = port;
+    m_cluster_split  = split;
+}
+
+int engine::run_cluster_worker(int port, int start_layer, int end_layer,
+                               const std::string & next_host, int next_port) {
+    llama_model * model = nullptr;
+    {
+        std::lock_guard<std::mutex> lk(m_model_mtx);
+        model = m_model;
+    }
+    if (model == nullptr) return 2;
+    const int n_layer = m_n_layer.load();
+    const int n_embd  = llama_model_n_embd(model);
+    if (end_layer < 0) end_layer = n_layer - 1;
+    start_layer = std::max(0, std::min(start_layer, n_layer - 1));
+    end_layer   = std::max(start_layer, std::min(end_layer, n_layer - 1));
+
+    cluster_set_env("LLAMA_CLUSTER_LAYER_START", std::to_string(start_layer).c_str());
+    cluster_set_env("LLAMA_CLUSTER_LAYER_END", std::to_string(end_layer).c_str());
+    cluster_set_env("LLAMA_CLUSTER_NO_EMBED_SCALE", "1");
+
+    llama_context_params cp = llama_context_default_params();
+    cp.n_ctx            = 4096;
+    cp.n_batch          = 512;
+    cp.n_ubatch         = 512;
+    cp.embeddings       = true;
+    const unsigned hw_threads = std::thread::hardware_concurrency();
+    const int worker_threads = (int) std::max(1u, std::min(4u, hw_threads == 0 ? 2u : hw_threads));
+    cp.n_threads        = worker_threads;
+    cp.n_threads_batch  = worker_threads;
+    cp.no_perf          = true;
+    llama_context * ctx = llama_init_from_model(model, cp);
+    if (ctx == nullptr) return 3;
+
+    if (!m_cluster_link.listen_worker(port, end_layer, n_embd, n_layer)) {
+        log("[cluster] worker listen failed on port " + std::to_string(port));
+        llama_free(ctx);
+        return 4;
+    }
+    log("[cluster] worker listening on 0.0.0.0:" + std::to_string(port) +
+        " layers " + std::to_string(start_layer) + ".." + std::to_string(end_layer));
+
+    cluster_link next_link;
+    if (!next_host.empty() && next_port > 0) {
+        bool connected = false;
+        for (int attempt = 0; attempt < 120 && !connected; ++attempt) {
+            if (next_link.connect_master(next_host, next_port)) {
+                connected = true;
+            } else {
+                std::this_thread::sleep_for(std::chrono::milliseconds(500));
+            }
+        }
+        if (!connected) {
+            log("[cluster] next worker connect failed " + next_host + ":" + std::to_string(next_port));
+            llama_free(ctx);
+            return 7;
+        }
+        log("[cluster] next worker connected " + next_host + ":" + std::to_string(next_port));
+    }
+
+    if (!m_cluster_link.accept_worker("worker")) {
+        log("[cluster] worker accept failed");
+        llama_free(ctx);
+        return 5;
+    }
+    log("[cluster] upstream connected; worker ready");
+
+    const llama_vocab * vocab = m_vocab;
+    std::vector<float> hidden;
+    bool ok = true;
+    long long worker_tokens = 0;
+
+    auto decode_embd = [&](const std::vector<float> & embd,
+                           const std::vector<int32_t> & pos,
+                           std::vector<float> & out) -> bool {
+        const int n = (int) pos.size();
+        if (n <= 0 || embd.size() != (size_t) n * (size_t) n_embd) return false;
+        llama_batch b = llama_batch_init(n * 4, n_embd, 1);
+        for (int i = 0; i < n; ++i) {
+            std::memcpy(b.embd + (size_t) i * n_embd,
+                        embd.data() + (size_t) i * n_embd,
+                        (size_t) n_embd * sizeof(float));
+            for (int j = 0; j < 4; ++j) {
+                b.pos[(size_t) j * n + i] = pos[(size_t) i];
+            }
+            b.n_seq_id[i] = 1;
+            b.seq_id[i][0] = 0;
+            b.logits[i] = (i == n - 1) ? 1 : 0;
+        }
+        b.n_tokens = n;
+        const int rc = llama_decode(ctx, b);
+        llama_batch_free(b);
+        if (rc != 0) return false;
+        llama_synchronize(ctx);
+        out.resize((size_t) n * n_embd);
+        for (int i = 0; i < n; ++i) {
+            const float * e = llama_get_embeddings_ith(ctx, i);
+            if (!e) return false;
+            std::memcpy(out.data() + (size_t) i * n_embd, e, (size_t) n_embd * sizeof(float));
+        }
+        return true;
+    };
+
+    auto relay = [&](const std::vector<float> & in, int n, const std::vector<int32_t> & pos,
+                     std::vector<float> & out) -> bool {
+        if (!next_link.connected()) {
+            out = in;
+            return true;
+        }
+        if (n > 1) return next_link.prefill_embd(in, pos, out);
+        return next_link.token_embd(in, pos.empty() ? 0 : pos[0], out);
+    };
+
+    auto send_hidden = [&](const std::vector<float> & h, int n) -> bool {
+        if (!m_cluster_link.send_line("H " + std::to_string(n))) return false;
+        return m_cluster_link.send_raw(h.data(), h.size() * sizeof(float));
+    };
+
+    while (ok) {
+        const std::string line = m_cluster_link.recv_line();
+        if (line.empty() || line == "Q") break;
+
+        if (start_layer == 0 && line.rfind("P ", 0) == 0) {
+            const int n = std::atoi(line.c_str() + 2);
+            if (n <= 0 || n > 4096) { ok = false; break; }
+            std::vector<llama_token> toks((size_t) n);
+            std::vector<int32_t> pos((size_t) n);
+            if (!m_cluster_link.recv_raw(toks.data(), toks.size() * sizeof(llama_token))) break;
+            if (!m_cluster_link.recv_raw(pos.data(), pos.size() * sizeof(int32_t))) break;
+            llama_batch b = llama_batch_init(n, 0, 1);
+            for (int i = 0; i < n; ++i) {
+                b.token[i] = toks[(size_t) i];
+                b.pos[i] = pos[(size_t) i];
+                b.n_seq_id[i] = 1;
+                b.seq_id[i][0] = 0;
+                b.logits[i] = 1;
+            }
+            b.n_tokens = n;
+            const int rc = llama_decode(ctx, b);
+            llama_batch_free(b);
+            if (rc != 0) { ok = false; break; }
+            llama_synchronize(ctx);
+            hidden.resize((size_t) n * n_embd);
+            for (int i = 0; i < n; ++i) {
+                const float * e = llama_get_embeddings_ith(ctx, i);
+                if (!e) { ok = false; break; }
+                std::memcpy(hidden.data() + (size_t) i * n_embd, e, (size_t) n_embd * sizeof(float));
+            }
+            if (!ok) break;
+            std::vector<float> final_hidden;
+            if (!relay(hidden, n, pos, final_hidden)) { ok = false; break; }
+            if (!send_hidden(final_hidden, n)) break;
+            log("[cluster] worker prefill " + std::to_string(n) + " tokens, layers " +
+                std::to_string(start_layer) + ".." + std::to_string(end_layer));
+            {
+                std::lock_guard<std::mutex> lk(m_live_mtx);
+                m_live.active = true;
+                m_live.phase  = 2;
+                m_live.done   = n;
+                m_live.total  = n;
+                m_live.layer  = end_layer;
+                m_live.n_layer = n_layer;
+            }
+        } else if (start_layer == 0 && line.rfind("T ", 0) == 0) {
+            int tok = 0, p = 0;
+            if (std::sscanf(line.c_str() + 2, "%d %d", &tok, &p) != 2) { ok = false; break; }
+            llama_batch b = llama_batch_init(1, 0, 1);
+            b.token[0] = tok; b.pos[0] = p; b.n_seq_id[0] = 1; b.seq_id[0][0] = 0; b.logits[0] = 1;
+            b.n_tokens = 1;
+            const int rc = llama_decode(ctx, b);
+            llama_batch_free(b);
+            if (rc != 0) { ok = false; break; }
+            llama_synchronize(ctx);
+            const float * e = llama_get_embeddings_ith(ctx, 0);
+            if (!e) { ok = false; break; }
+            std::vector<float> local(e, e + n_embd);
+            std::vector<float> final_hidden;
+            std::vector<int32_t> pos{p};
+            if (!relay(local, 1, pos, final_hidden)) { ok = false; break; }
+            if (!send_hidden(final_hidden, 1)) break;
+            worker_tokens++;
+            log("[cluster] worker token #" + std::to_string(worker_tokens) + " layer=" + std::to_string(end_layer));
+            {
+                std::lock_guard<std::mutex> lk(m_live_mtx);
+                m_live.active = true;
+                m_live.phase  = 3;
+                m_live.done  += 1;
+                m_live.n_layer = n_layer;
+                std::string piece;
+                char buf[64] = {};
+                const int np = llama_token_to_piece(vocab, tok, buf, sizeof(buf), 0, true);
+                if (np > 0) piece.assign(buf, np);
+                m_live.piece = piece;
+                m_live.answer += piece;
+            }
+        } else if (line.rfind("E ", 0) == 0) {
+            const int n = std::atoi(line.c_str() + 2);
+            if (n <= 0 || n > 4096) { ok = false; break; }
+            std::vector<float> embd((size_t) n * n_embd);
+            std::vector<int32_t> pos((size_t) n);
+            if (!m_cluster_link.recv_raw(embd.data(), embd.size() * sizeof(float))) break;
+            if (!m_cluster_link.recv_raw(pos.data(), pos.size() * sizeof(int32_t))) break;
+            std::vector<float> local;
+            if (!decode_embd(embd, pos, local)) { ok = false; break; }
+            std::vector<float> final_hidden;
+            if (!relay(local, n, pos, final_hidden)) { ok = false; break; }
+            if (!send_hidden(final_hidden, n)) break;
+            log("[cluster] worker hidden prefill " + std::to_string(n) + " tokens, layers " +
+                std::to_string(start_layer) + ".." + std::to_string(end_layer));
+        } else if (line.rfind("X ", 0) == 0) {
+            const int p = std::atoi(line.c_str() + 2);
+            std::vector<float> embd((size_t) n_embd);
+            if (!m_cluster_link.recv_raw(embd.data(), embd.size() * sizeof(float))) break;
+            std::vector<int32_t> pos{(int32_t) p};
+            std::vector<float> local;
+            if (!decode_embd(embd, pos, local)) { ok = false; break; }
+            std::vector<float> final_hidden;
+            if (!relay(local, 1, pos, final_hidden)) { ok = false; break; }
+            if (!send_hidden(final_hidden, 1)) break;
+            worker_tokens++;
+            log("[cluster] worker hidden token #" + std::to_string(worker_tokens) +
+                " layer=" + std::to_string(end_layer));
+        }
+    }
+    log("[cluster] worker connection closed");
+    next_link.close();
+    m_cluster_link.close();
+    llama_free(ctx);
+    return ok ? 0 : 6;
+}
+
 gen_result engine::generate_chat(const std::vector<chat_message> & msgs, const gen_params & gp) {
     llama_model * model = nullptr;
     {
@@ -742,7 +1012,7 @@ gen_result engine::generate_chat(const std::vector<chat_message> & msgs, const g
         r.error  = "no model loaded";
         return r;
     }
-    return generate_impl(format_chat(model, msgs), gp);
+    return generate_impl(gp.use_chat_template ? format_chat(model, msgs, gp.enable_thinking) : format_plain_chat(msgs), gp);
 }
 
 gen_result engine::generate_raw(const std::string & prompt, const gen_params & gp) {
@@ -810,6 +1080,12 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
         log(i18n::trf("eng.warn_npredict_fmt", n_ctx, n_predict));
     }
 
+    if (m_cluster_master) {
+        cluster_set_env("LLAMA_CLUSTER_LAYER_START", std::to_string(m_cluster_split + 1).c_str());
+        cluster_set_env("LLAMA_CLUSTER_LAYER_END", "9999");
+        cluster_set_env("LLAMA_CLUSTER_NO_EMBED_SCALE", "1");
+    }
+
     // one context per run: cheap, and it lets the TUI change n_ctx without
     // reloading a multi-gigabyte model
     llama_context_params cp = llama_context_default_params();
@@ -819,6 +1095,7 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
     cp.n_threads        = (uint32_t) std::max(gp.n_threads, 1);
     cp.n_threads_batch  = (uint32_t) std::max(gp.n_threads, 1);
     cp.no_perf          = false;
+    cp.embeddings       = cp.embeddings || m_cluster_master;
 
     llama_context * ctx = llama_init_from_model(model, cp);
     if (ctx == nullptr) {
@@ -826,6 +1103,36 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
         res.error  = "failed to create a llama_context";
         return res;
     }
+
+    if (m_cluster_master && !m_cluster_link.connected()) {
+        if (!m_cluster_link.connect_master(m_cluster_host, m_cluster_port)) {
+            res.finish = "error";
+            res.error  = "failed to connect cluster worker " + m_cluster_host + ":" + std::to_string(m_cluster_port);
+            llama_free(ctx);
+            return res;
+        }
+        log("[cluster] worker connected: n_embd=" + std::to_string(m_cluster_link.n_embd()) +
+            " split=" + std::to_string(m_cluster_link.split()));
+    }
+    const int cluster_n_embd = llama_model_n_embd(model);
+    auto decode_cluster_hidden = [&](const std::vector<float> & hidden, int n_tok, int start_pos) -> int {
+        llama_batch hb = llama_batch_init(n_tok * 4, cluster_n_embd, 1);
+        for (int i = 0; i < n_tok; ++i) {
+            std::memcpy(hb.embd + (size_t) i * cluster_n_embd,
+                        hidden.data() + (size_t) i * cluster_n_embd,
+                        (size_t) cluster_n_embd * sizeof(float));
+            for (int j = 0; j < 4; ++j) {
+                hb.pos[(size_t) j * n_tok + i] = start_pos + i;
+            }
+            hb.n_seq_id[i] = 1;
+            hb.seq_id[i][0] = 0;
+            hb.logits[i] = (i == n_tok - 1) ? 1 : 0;
+        }
+        hb.n_tokens = n_tok;
+        const int rc = llama_decode(ctx, hb);
+        llama_batch_free(hb);
+        return rc;
+    };
 
     // cooperative abort: checked by the CPU backend between graph nodes, so a
     // cancel takes effect inside a decode instead of only between decodes
@@ -865,6 +1172,31 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
     const int64_t t_pp0 = now_us();
     bool failed = false;
     bool cancel = false;
+
+    // The disk layer only knows the layer it is currently streaming while a
+    // decode is running; sample it from a small side thread so the UI can show
+    // the real prefill layer instead of the final "all layers done" value.
+    {
+        std::lock_guard<std::mutex> lk(m_live_mtx);
+        m_live.layer = -1;
+    }
+    std::atomic<bool> pp_mon_alive{true};
+    std::thread pp_mon([this, &pp_mon_alive]() {
+        while (pp_mon_alive.load(std::memory_order_relaxed)) {
+            llama_disk::llama_disk_stats st;
+            llama_disk::get_stats(&st);
+            if (st.layer >= 0) {
+                std::lock_guard<std::mutex> lk(m_live_mtx);
+                m_live.layer   = st.layer;
+                // report the model's real layer count, not "highest layer seen
+                // so far"; otherwise the UI always shows x/x instead of x/24
+                const int total = m_n_layer.load();
+                m_live.n_layer = total > 0 ? total : (st.n_layer > 0 ? st.n_layer : m_live.n_layer);
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(4));
+        }
+    });
+
     for (int i = 0; i < (int) toks.size(); i += gp.n_ubatch) {
         if (cancel_requested()) {
             cancel = true;
@@ -884,7 +1216,20 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
         llama_disk::get_stats(&s0);
         const int64_t t0 = now_us();
         live_phase(2, i + 1, (int) toks.size(), token_piece(vocab, toks[(size_t) i]));
-        const int rc = llama_decode(ctx, batch);
+        int rc = 0;
+        if (m_cluster_master) {
+            std::vector<llama_token> chunk(toks.begin() + i, toks.begin() + i + n);
+            std::vector<int32_t> pos((size_t) n);
+            for (int j = 0; j < n; ++j) pos[(size_t) j] = i + j;
+            std::vector<float> hidden;
+            if (!m_cluster_link.prefill(chunk, pos, hidden)) {
+                rc = -1;
+            } else {
+                rc = decode_cluster_hidden(hidden, n, i);
+            }
+        } else {
+            rc = llama_decode(ctx, batch);
+        }
         const int64_t t1 = now_us();
         llama_disk::get_stats(&s1);
         if (rc != 0) {
@@ -904,6 +1249,13 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
         m_io_acc  += io_s;
         m_cmp_acc += std::max(0.0, tot_s - io_s);
         live_phase(2, i + n, (int) toks.size(), token_piece(vocab, toks[(size_t) (i + n - 1)]));
+        {
+            std::lock_guard<std::mutex> lk(m_live_mtx);
+            m_live.io_s    = m_io_acc;
+            m_live.cmp_s   = m_cmp_acc;
+            m_live.layer   = s1.layer;
+            m_live.n_layer = s1.n_layer;
+        }
 
         log(i18n::trf("eng.pp_fmt", i + n, (int) toks.size(), io_s,
                       std::max(0.0, tot_s - io_s),
@@ -913,6 +1265,8 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
 
     const double pp_s = (now_us() - t_pp0) / 1e6;
     if (cancel || failed) {
+        pp_mon_alive.store(false, std::memory_order_relaxed);
+        if (pp_mon.joinable()) pp_mon.join();
         res.ok     = false;
         res.finish = cancel ? "cancelled" : "error";
         if (cancel) {
@@ -949,8 +1303,16 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
         } else {
             llama_sampler_chain_add(smpl, llama_sampler_init_top_k(gp.top_k));
             llama_sampler_chain_add(smpl, llama_sampler_init_top_p(gp.top_p, 1));
+            if (gp.repeat_penalty != 1.0f || gp.frequency_penalty != 0.0f ||
+                gp.presence_penalty != 0.0f) {
+                llama_sampler_chain_add(
+                    smpl, llama_sampler_init_penalties((int32_t) llama_vocab_n_tokens(vocab),
+                                                       gp.repeat_last_n, gp.repeat_penalty,
+                                                       gp.frequency_penalty, gp.presence_penalty));
+            }
             llama_sampler_chain_add(smpl, llama_sampler_init_temp(gp.temp));
-            llama_sampler_chain_add(smpl, llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
+            llama_sampler_chain_add(
+                smpl, llama_sampler_init_dist(gp.seed >= 0 ? (uint32_t) gp.seed : LLAMA_DEFAULT_SEED));
         }
     }
 
@@ -981,22 +1343,35 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
         batch.n_seq_id[0]  = 1;
         batch.seq_id[0][0] = 0;
         batch.logits[0]    = 1;
+        const int gen_pos = n_past;
         n_past++;
         n_gen++;
 
         llama_disk::llama_disk_stats s0, s1;
         llama_disk::get_stats(&s0);
+        llama_disk::reset_layer();
         const int64_t t0 = now_us();
         {
             std::lock_guard<std::mutex> lk(m_live_mtx);
             m_live.phase = 3;
+            m_live.layer = -1;
             m_live.done  = n_gen;
             m_live.total = n_predict;
             m_live.piece = piece;
             m_live.answer = text;
             m_live.n_gen  = n_gen;
         }
-        const int rc = llama_decode(ctx, batch);
+        int rc = 0;
+        if (m_cluster_master) {
+            std::vector<float> hidden;
+            if (!m_cluster_link.token(tok, gen_pos, hidden)) {
+                rc = -1;
+            } else {
+                rc = decode_cluster_hidden(hidden, 1, gen_pos);
+            }
+        } else {
+            rc = llama_decode(ctx, batch);
+        }
         const int64_t t1 = now_us();
         llama_disk::get_stats(&s1);
         if (rc != 0) {
@@ -1054,6 +1429,9 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
         m_live.io_s   = m_io_acc;
         m_live.cmp_s  = m_cmp_acc;
     }
+
+    pp_mon_alive.store(false, std::memory_order_relaxed);
+    if (pp_mon.joinable()) pp_mon.join();
 
     if (finish == "cancelled") {
         // one clean line for a user cancel, no decode error noise

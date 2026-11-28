@@ -78,6 +78,10 @@ struct llama_disk_stats {
 
 LLAMA_API void get_stats(struct llama_disk_stats * out);
 
+// reset the "last layer touched" counter so the UI can observe decode-layer
+// progress from the start of the next graph instead of the final value
+LLAMA_API void reset_layer();
+
 // route the status messages to a callback instead of stderr (used by the TUI)
 LLAMA_API void set_msg_cb(void (*cb)(const char *));
 // drop everything, called after the model is freed

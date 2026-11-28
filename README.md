@@ -1,150 +1,142 @@
-# diskinfer-android - 在 Android（Termux / adb shell）上运行远大于可用内存的 GGUF 模型
-权重留在硬盘，按计算图节点流式读进一块很小的内存 arena，用完 LRU 换出。
-项目背景、原理与历史版本说明见 **[readme_old.md](readme_old.md)**。
+# diskinfer-android - 在边缘Android设备上运行超大参数GGUF语言模型
 
-> 版本：**diskinfer 1.0.1** ，跟进llama.cpp上游，MoE模型初步支持，arena继续压缩，API接入，新UI……详情请见release
+<div align="center">
+  <a href="README.md">中文</a> | <a href="README_EN.md">English</a>
+</div>
 
-## 1.0.1 更新内容
+<div align="center">
+  <img src="docs/screenshots/home-1.1.0-zh.png" width="32%" alt="主界面" />
+  <img src="docs/screenshots/chat-1.1.0-zh.png" width="32%" alt="对话界面" />
+  <img src="docs/screenshots/cluster-1.1.0-zh.png" width="32%" alt="集群界面" />
+</div>
 
-### 极限小 arena
 
-- **arena 小于最大张量时自动进入 tiny 模式**：`token_embd.weight` 输入只读被选中的行（prefill 用 compact 行 gather，不再整表读）；`output.weight` / tied `token_embd.weight` 的输出矩阵按行分块；其它放不下的大矩阵（ffn/attn）也可按行分块。**arena 下限 8 MiB**。
-- 实测 arena 下限：Qwen3.5-0.8B-MoE 从 222 MiB → **8 MiB**；Bonsai2 27B 从 365 MiB → **16 MiB**，输出与 2048 MiB arena 逐 token 一致（见下表）。
-- TUI 设置页「内存池 (MB)」支持 8..2048：128 MB 以上步进 128，以下减半（128→64→32→16→8→自动）；`0 = 自动`。
-- 新增环境变量：`LLAMA_DISK_TINY_ARENA=0` 关闭自动 tiny；`LLAMA_DISK_OUT_CHUNK=<行数>`、`LLAMA_DISK_SPLIT_MM=0/1` 覆盖自动分块策略。
+diskinfer由llama.cpp修改，通过使用arena对磁盘权重进行交换来计算，使模型流式加载，从而实现在低RAM设备上运行比自身RAM大得多的模型。diskinfer 推理模型时，权重全程留在硬盘，不依靠系统的 swap 和 mmap，推理时按计算图节点把张量读进一块固定大小的内存 arena，用完即按 LRU 换出。代价是每个 token 都要把模型读一遍，运行速度基本正比于磁盘读速度。正因如此，设备可运行的最大模型取决于该模型的最大单张量/层大小。
 
-### TUI 设置页
+---
+**1.1.0版本已发布！本次是一次重大更新**：
+🌟不再需要termux（在源码中仍有tui痕迹，但不再将作为release）！它成为了你手机的AI Studio，仅需安装一个apk，像普通应用一样安装即可体验硬盘燃烧的快感（？
+🌟流水线并行推理！现在你可以将你的所有老设备拿出来安装diskinfer，然后在同一个WLAN环境（甚至可以通过frp实现远程）下，主机会自动拆分模型（也提供手动选项）并分发给从机，然后进行推理，在多并发下有优势，单并发也可以提供更多内存，如果你拥有足够多的设备且性能不是极其弱的，则可以调整arena到一个大值来全部卸载到RAM，此时速度将会有明显提升且得到充分利用
+🌟入门级体验！本应用提供了一个极其简单的运行流程，提供了一个完整的模型下载入口，类似LM Studio的下载逻辑，简单快捷。
+🌟Stable diffusion（基于LocalDream，正在尝试实现流式加载画图）和微调（基于qvac，正在尝试实现流式卸载微调）模块现已可用！支持Gemma3，Qwen3，Llama架构，挑战在手机上炼丹。
+🌟可自定义的后端！我们定制了一种zip后端打包方式，可以更新内部引擎或添加，release中提供了很多原apk不曾有的后端，可以自行添加，diskinfer后端引擎更新也将通过这个。
+🌟我们部分移植了NewAPI，现在你的老手机可以当做中转站了，但功能仍有残缺，更多功能请使用NewAPI原版或Windows版diskinfer
+🌟更加自定义化的设置！敬请探索，也埋了很多小巧思哇……
 
-- **Prefill 批量**（新设置项）：一次 prefill 多少个 token，1..256，默认 4。越大 prefill 越快，但峰值 RAM 越高（分块模式下计算缓冲会明显变大，设置页会同步显示）。
-- **常驻 / 峰值 RAM 预估**（设置页底部实时显示）：由当前上下文长度、Prefill 批量、内存池、模型共同计算；KV / 递归状态 / 计算缓冲取自 llama.cpp 对临时 context 的真实尺寸报告，arena 与模型元数据为实测值。运行页也会显示同样信息。
-- 无效/不匹配的设置会在底部提示；改动 arena 或 MoE 开关会在开始推理时重新加载模型。
+## 支持的设备
 
-### 读盘与寿命
+- `arm64-v8a`
+- `armeabi-v7a`（注意，此版本安装后状态栏中的微调和创作会消失，因为无法运行且难以适配）
+- `x86_64`（注意，此版本虽然出现了微调和创作，但仍不可用，哪怕拥有转译层也是不行的）
+- 安卓版本要求`8.1.0`及以上
 
-- **读盘缓存自动策略**：模型文件 ≤ 可用内存的 45% 时自动用 buffered IO（page cache 吸收重复的整模型扫描，热起来后不再读闪存），否则用 direct IO（避免 page cache 挤占内存）。`LLAMA_DISK_ODIRECT=0/1` 可手动覆盖；加载日志会写明选择原因。
-- 实测（Qwen 0.5B，tiny 8/16 MB arena）：direct 稳定 0.48 s/token；buffered 首次 0.89 s、第二次 0.61 s，之后 **0.17 s/token**（≈2.8×），第二次运行全程 0.16–0.17 s/token；logits 与 direct 完全一致。
-- 大模型（Bonsai2 27B 占 7.26 GiB）在 8GB 模拟器上自动选 direct IO；手机上若可用内存足够大，buffered 同样会生效。**手机真机实测待测。**
+## 关于后端
 
-### 原有的 1.0.1 功能（保持不变）
+Universal APK 只内置两个推理后端
 
-- 上游 llama.cpp **v0.9.0（`cd959bae`）**；MoE 快速推理（`MUL_MAT_ID` 只读激活专家）；新 TUI（模型选择 / 设置 / 运行页）；本机 `/v1` API（4000 端口、无鉴权、单并发、忙时 429、`--api-only`）；自适应安装器（root/非 root、Termux）；多语言（en / zh-Hans / zh-Hant）；三个 ABI（x86_64 / arm64-v8a / armeabi-v7a）。
-- 修复的 bug：安装布局、MoE 快速路径 3 个、取消显示成错误、设置丢失、模型列表重复、TUI 排版、语言被 Termux 环境覆盖、内存池按键无效、无模型引导、版本号写死等。
+1. **diskinfer**：磁盘流式 fork，支持 arena、MoE 快速路径、层进度和集群参数。
+2. **llama.cpp**：原版 CPU `llama-server`，用于常规内存内推理。
 
-## 实测数据（Android x86_64 模拟器，8GB RAM）
+Vulkan / Snapdragon NPU 等可选引擎不再塞进通用 APK，而是作为独立 zip 引擎包分发。
 
-### 模型运行
+## 主要功能
 
-| 模型 | arena / 模式 | prefill | decode | 进程 RSS | logits 与基准 |
-|---|---|---|---|---|---|
-| Qwen3.5-0.8B-MoE Q4_K_M（514 MiB） | 2048 MiB，direct | 5 tok 归属一次运行 | 0.05 s/tok | 632 MiB | 基准 |
-| 同上 | **16 MiB，tiny（自动）** | 同基准 | 0.43–0.57 s/tok | 132–146 MiB | 一致（`d62d8f31ce01faed` / `cae974809e29ce8f`） |
-| 同上 | **8 MiB，tiny（自动）** | 同基准 | 0.43–0.51 s/tok | 132–139 MiB | 一致 |
-| 同上 | 16 MiB，tiny + MoE 快速路径 | 同基准 | 0.36–0.37 s/tok | 133 MiB | 与"2048 + MoE"一致 |
-| 同上 | 16 MiB，tiny，buffered | 首次 0.89 / 0.61 s | **0.16–0.17 s/tok** | 132 MiB | 与 direct 一致 |
-| Bonsai2 27B Q2_0（7.26 GiB） | 2048 MiB，direct | 2 tok 9.7 s | 7.99 s/tok | 2317 MiB | 基准 |
-| 同上 | **16 MiB，tiny（自动）** | 2 tok 22.7 s | 11.28 s/tok | **287 MiB** | 一致（`c6125f5659c3cd11` / `c7e01884c39ecab5`，token 37032） |
+- 本地 GGUF 模型导入、扫描、搜索、下载和远程 Range 模型挂载
+- Android 风格对话：Markdown、代码块、思考过程、token / 速度 / 首 token 指标、会话历史、附件和停止生成
+- Android 集群：发现、主/从切换、完整模型与分片分发、分层链路、worker 监视器
+- armv7a 集群入口与原生集群参数
+- OpenAI / Anthropic 兼容 API 中继与 API Key 管理
+- 引擎包导入、删除与 ABI 显示
+- 外部 JSON 语言包：简体中文、English、繁體中文
+- Material 3 设计的AI Studio
 
-说明：
-- tiny 模式下每个 token 仍要把整个模型顺序扫一遍，所以 decode 速度取决于闪存带宽，不会因为 arena 变小而变快；变小的只是**内存占用**。
-- 模拟器的"闪存"是宿主机文件，速度比手机快；**arm64 / armv7 手机实测待测**。
-- 27B 的 buffered IO 在 8GB 模拟器上不会自动开启（模型 > 45% 可用内存），**大内存手机上的收益待测**。
+## 上游同步
 
-### RAM 预估（`disktui --mem-probe` 实测）
+- 基线：`ggml-org/llama.cpp` master `16f090f92c0e2ac6dfddcaf93589a9b158c598c7`
+- CMake 版本：`1.1.0-dev`
+- fork 补丁：`patch/disk-stream-master-16f090f.patch`
+## 构建 App
 
-| 模型 | ctx / batch | arena | KV | 递归 | 计算缓冲 | 常驻 | 峰值 |
-|---|---|---|---|---|---|---|---|
-| Qwen0.8B | 16 / 4 | 995（自动） | 3.0 | 19.3 | 3.9 | 603.6 | 610.5 MiB |
-| Qwen0.8B | 64 / 4 | 16 | 3.0 | 19.3 | 11.1 | 105.7 | 119.8 MiB |
-| Qwen0.8B | 64 / 16 | 16 | 3.0 | 19.3 | 44.5 | 105.7 | 137.2 MiB |
-| Qwen0.8B | 64 / 32 | 16 | 3.0 | 19.3 | 89.0 | 105.7 | 181.8 MiB |
-| Qwen0.8B | 4096 / 64 | 995（自动） | 48.0 | 19.3 | 62.4 | 134.7 | 200.2 MiB |
-| Bonsai2 27B | 32 / 4 | 995（自动） | 16.0 | 149.6 | 7.0 | 1228.5 | 1238.6 MiB |
-| Bonsai2 27B | 32 / 4 | 16 | 16.0 | 149.6 | 11.6 | 249.5 | 264.1 MiB |
-| Bonsai2 27B | 32 / 16 | 16 | 16.0 | 149.6 | 46.3 | 249.5 | 283.1 MiB |
-| Bonsai2 27B | 4096 / 4 | 16 | 256.0 | 149.6 | 11.6 | 473.5 | 488.1 MiB |
+需要 JDK 17、Android SDK 37、Gradle wrapper。仓库已包含 `gradlew`。
 
-- `常驻 = 进程基础 RSS + KV + 递归状态 + min(arena, 模型大小)`；`峰值 = 常驻 + 计算缓冲 + 批输入/输出缓冲`。
-- 计算缓冲随 Prefill 批量增长（tiny 分块模式下尤其明显），设置页会实时显示，请按设备内存选择。
-
-## 快速开始
-
-下载 Release 里对应架构的包：
-
-```bash
-adb shell getprop ro.product.cpu.abilist
-#   有 arm64-v8a     -> diskinfer-1.0.1-arm64-v8a.zip
-#   只有 armeabi-v7a -> diskinfer-1.0.1-armeabi-v7a.zip
-#   模拟器 / x86_64  -> diskinfer-1.0.1-x86_64.zip
-
-cd 解压出来的目录
-./install.sh          # root 走 su 安装；非 root 推到 /sdcard/Download/diskinfer 并给 Termux 一行命令
+```powershell
+cd diskinfer-android
+.\gradlew.bat assembleRelease
 ```
 
-模型放置：
-- 有 root：`/data/local/tmp/llm/models/`（`adb push xxx.gguf /data/local/tmp/llm/models/`）
-- 非 root：`~/models/`（Termux）或授权后的 `/storage/emulated/0/models/`
+输出：
 
-然后 Termux / adb shell 里运行：
-
-```bash
-diskinfer                                  # TUI：模型选择 → 设置页 → 运行页
-diskinfer -m ~/models/x.gguf               # 跳过模型选择
-diskinfer --api-only -m ~/models/x.gguf    # 只开 /v1 API（4000 端口）
-LLAMA_DISK_STREAM_MB=16 diskinfer          # 直接指定极小 arena（自动 tiny 分块）
-diskinfer --mem-probe -m x.gguf -c 64 -ub 8  # 只打印 RAM 预估，不推理
+```text
+app/build/outputs/apk/release/app-release.apk
 ```
 
-TUI 按键：设置页 `↑↓` 选择、`←→` 调整、`Enter` 切换、`s` 开始推理、`c` 返回、`q` 退出；运行页 `s` 开始、`c` 取消/返回、`i` 编辑提示词、`q` 退出。
+默认构建三个 ABI 的 universal APK。可选参数：
 
-## `/v1` API
-
-```bash
-adb forward tcp:4000 tcp:4000
-curl http://127.0.0.1:4000/v1/models
-curl http://127.0.0.1:4000/v1/chat/completions -H 'Content-Type: application/json' \
-  -d '{"model":"x.gguf","messages":[{"role":"user","content":"hi"}],"max_tokens":32}'
+```powershell
+.\gradlew.bat assembleRelease -Parm64Only
+.\gradlew.bat assembleRelease -Parm32Only
+.\gradlew.bat assembleRelease -Px86Only
 ```
 
-无鉴权、单并发、忙时 `429`；`--api-only` 可无 TUI 常驻。
+## 构建内置引擎
 
-## 参数 / 环境变量
+App 的 `.so` 实际是静态 Android ELF 可执行文件，只是改名为 `.so`，让 Android 提取到 `nativeLibraryDir`。
 
-| 项 | 说明 |
-|---|---|
-| `-m PATH` / `-c N` / `-n N` | 模型 / 上下文 / 最大生成 token |
-| `-ub N` / `--threads N` | prefill 批量 / 线程数 |
-| `--arena MiB` | 权重 arena（8..2048；不指定=自动） |
-| `--moe` / `--api` / `--api-only` / `--port N` | MoE 快速路径 / 同时开 API / 只开 API / 端口 |
-| `--lang auto\|en\|zh-Hans\|zh-Hant` | 界面语言 |
-| `--mem-probe` | 加载模型并打印 RAM 预估后退出 |
-| `LLAMA_DISK_STREAM_MB` | arena 大小（0=关闭磁盘流式；空=自动 1/8 RAM） |
-| `LLAMA_DISK_ODIRECT` | 1=direct io，0=page cache（默认按模型/内存自动） |
-| `LLAMA_DISK_TINY_ARENA` | 0=关闭自动 tiny 模式 |
-| `LLAMA_DISK_OUT_CHUNK` / `LLAMA_DISK_SPLIT_MM` | 覆盖输出层/大矩阵的分块行数与开关 |
-| `LLAMA_DISK_MOE` | 1=MoE 快速路径 |
-| `LLAMA_DISK_VERBOSE` / `LLAMA_DISK_DEBUG` / `LLAMA_DISK_WINDOW_DEBUG` | 诊断日志 |
-| `LLAMA_DISK_MLOCK` / `LLAMA_DISK_PREFETCH` / `LLAMA_DISK_LOOKAHEAD` | arena 锁定 / 预读（默认关）/ 预读窗口 |
-| `DISKINFER_LANG` / `DISKINFER_MODEL_DIRS` | 界面语言 / 模型目录（冒号分隔） |
-
-## 已知限制
-
-- arena 小于模型时，每个 token 都要把模型完整读一遍：速度取决于闪存带宽，tiny arena 只省内存、不省 IO。
-- tiny 分块会多出窗口/分块 pread 与 barrier 开销，速度通常与普通小 arena 持平或略慢；arena 装得下整个模型时与 llama.cpp 原生 CPU 模式相当。
-- Prefill 批量在 tiny 模式下会显著增加计算缓冲（实测 ub16 → +44.5 MiB，ub32 → +89 MiB），小内存设备请保持 1..8。
-- 非 root 无法设置 oom 保护，长推理可能被系统回收。
-- armv7（32 位）无法寻址 ≥ 4 GiB 的 GGUF。
-- 桌面平台 native 默认启用 repack，与流式对照时 token 可能不同（浮点累加顺序，不是 bug）；Android 目标构建为 baseline。
-
-
-## 卸载
-
-```bash
-adb shell rm -rf /data/local/tmp/llm /sdcard/Download/diskinfer
-# Termux 内：
-rm -rf ~/llm
-rm -f $PREFIX/bin/diskinfer $PREFIX/bin/termfont
-# root 还要删开机脚本
-adb shell su -c 'rm -f /data/adb/service.d/99-disktui.sh'
+```powershell
+pwsh -File build/build-android-app-engines.ps1 -Mode all `
+  -UpstreamSource H:\src\llama.cpp `
+  -OutputRoot build\out\app-engines
 ```
 
-**欢迎让你的老设备爆发潜力!**
+- `diskinfer`：从 `src/llama.cpp-fork` 构建 `llama-diskui`
+- `llamacpp`：从干净的上游 checkout 构建 `llama-server`
+- 输出：`build/out/app-engines/<abi>/libdiskinfer-engine.so` 与 `libllamacpp-engine.so`
+
+构建脚本不会生成 TUI release zip。
+
+## 引擎 zip 包
+
+把构建输出打包成 App 可导入的格式：
+
+```powershell
+python build/package-app-engine-zips.py `
+  --binaries build/out/app-engines `
+  --output build/out/engine-packs
+```
+
+产物：
+
+- `diskinfer-engine.zip`
+- `llamacpp-engine.zip`
+- `diskinfer-llamacpp-engines.zip`（上述两个包 + SHA-256）
+
+每个引擎 zip 的结构：
+
+```text
+engine.json
+bin/arm64-v8a/engine
+bin/armeabi-v7a/engine
+bin/x86_64/engine
+```
+
+在 App 的 **设置 → Engine pack** 中导入内层 zip。
+
+## Native TUI / Termux 工具链
+
+仓库原有内容全部保留：
+
+- `src/llama.cpp-fork`
+- `src/PATCHES.md`
+- `src/UPSTREAM.txt`
+- `device/`
+- `build/build-android.ps1`
+- `build/build-android.sh`
+- `build/package-android.sh`
+- `build/release/`
+
+它们仍可独立构建 `disktui`、`diskrun`、`llama-completion` 和 Termux/adb 安装包。本次交付只不再附带新的 TUI zip，App release 与 native TUI 源码并不互相替代。
+
+
+## License
+
+仓库原生代码沿用 [LICENSE](LICENSE)。llama.cpp / ggml 为 MIT；外部模块与模型权重分别遵循其上游许可。

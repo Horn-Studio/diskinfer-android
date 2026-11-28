@@ -10,7 +10,8 @@ add_executable(${TARGET}
     diskui.cpp
     engine.cpp
     api.cpp
-    i18n.cpp)
+    i18n.cpp
+    cluster_io.cpp)
 
 install(TARGETS ${TARGET} RUNTIME)
 
@@ -48,7 +49,7 @@ target_compile_definitions(${TARGET} PRIVATE
     CPPHTTPLIB_REQUEST_URI_MAX_LENGTH=32768
     CPPHTTPLIB_TCP_NODELAY=1)
 
-if (WIN32 AND NOT MSVC)
+if (WIN32)
     target_link_libraries(${TARGET} PRIVATE ws2_32)
 endif()
 

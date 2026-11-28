@@ -1,9 +1,16 @@
 // api.cpp: OpenAI compatible subset on port 4000 (no authentication)
 //
 // GET  /v1/models
-// POST /v1/chat/completions   {"messages":[...], "max_tokens":N, "temperature":T, "stream":false}
-// POST /v1/completions        {"prompt":"...",  "max_tokens":N, "temperature":T, "stream":false}
+// POST /v1/chat/completions   {"messages":[...], "max_tokens":N, "temperature":T,
+//                              "top_k":K, "top_p":P, "stream":true|false,
+//                              "chat_template":true|false}
+// POST /v1/completions        {"prompt":"...", "max_tokens":N, "temperature":T, ..., "stream":...}
 // GET  /health
+//
+// streaming: text/event-stream SSE, one chunk per decoded token (plus progress-only
+// chunks while the prompt is prefilled). Every chunk carries an extra
+// "x_diskinfer" object with the live layer counter and timing counters so a client
+// can draw the progress row; the final chunk also carries "usage".
 //
 // concurrency: the engine has exactly one inference slot, so a request that
 // arrives while another one (or the TUI) is decoding gets 429 immediately.
@@ -30,6 +37,8 @@
 #include <condition_variable>
 #include <cstdio>
 #include <ctime>
+#include <functional>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -40,6 +49,8 @@ namespace diskui {
 namespace api {
 
 namespace {
+
+using clock_t_ = std::chrono::steady_clock;
 
 std::string dump_json(const json & j) {
     return j.dump(-1, ' ', false, json::error_handler_t::replace);
@@ -66,6 +77,9 @@ const char * finish_reason(const std::string & f) {
     if (f == "length") {
         return "length";
     }
+    if (f == "cancelled") {
+        return "stop";
+    }
     return "stop";   // stop, eog and cancelled all end a normal answer
 }
 
@@ -90,6 +104,24 @@ json models_json(long long created) {
         });
     }
     return json{ { "object", "list" }, { "data", data } };
+}
+
+// live counters attached to every SSE chunk (clients ignore unknown fields)
+json progress_json(const live_state & l) {
+    return json{
+        { "active", l.active },
+        { "phase", l.phase },
+        { "done", l.done },
+        { "total", l.total },
+        { "layer", l.layer },
+        { "n_layer", l.n_layer },
+        { "n_gen", l.n_gen },
+        { "n_prompt", l.n_prompt },
+        { "pp_s", l.pp_s },
+        { "gen_s", l.gen_s },
+        { "io_s", l.io_s },
+        { "cmp_s", l.cmp_s },
+    };
 }
 
 bool parse_messages(const json & body, std::vector<chat_message> & out, std::string & err) {
@@ -131,8 +163,15 @@ gen_params params_from(const json & body, const options & opt) {
     } else {
         gp.temp = opt.temp;
     }
-    gp.top_k        = opt.top_k;
-    gp.top_p        = opt.top_p;
+    gp.top_k            = body.value("top_k", opt.top_k);
+    gp.top_p            = body.value("top_p", opt.top_p);
+    gp.repeat_last_n      = body.value("repeat_last_n", 64);
+    gp.repeat_penalty     = body.value("repeat_penalty", 1.0f);
+    gp.presence_penalty   = body.value("presence_penalty", 0.0f);
+    gp.frequency_penalty  = body.value("frequency_penalty", 0.0f);
+    gp.seed               = body.value("seed", -1);
+    gp.use_chat_template = body.value("chat_template", true);
+    gp.enable_thinking   = body.value("enable_thinking", true);
     gp.n_threads    = opt.n_threads;
     gp.n_ubatch     = opt.n_ubatch;
     gp.auto_fit_ctx = true;   // the API should not fail just because ctx was set small
@@ -140,8 +179,65 @@ gen_params params_from(const json & body, const options & opt) {
 }
 
 struct slot_guard {
-    ~slot_guard() { engine::get().release(); }
+    bool armed = true;
+    void disarm() { armed = false; }
+    ~slot_guard() {
+        if (armed) {
+            engine::get().release();
+        }
+    }
 };
+
+// ------------------------------------------------------------------ streaming
+//
+// one generation runs in a worker thread; the httplib chunked provider polls the
+// engine snapshot and writes one SSE event per new piece of text. this keeps the
+// engine callback free of any HTTP code and reuses the same live state the TUI
+// already draws.
+struct stream_state {
+    engine *                   eng  = nullptr;
+    bool                       chat = true;
+    std::vector<chat_message>  msgs;
+    std::string                prompt;
+    gen_params                 gp;
+    std::string                id;
+    long long                  created = 0;
+    std::string                model;
+    std::thread                worker;
+    std::mutex                 mtx;
+    std::condition_variable    cv;
+    bool                       finished = false;
+    gen_result                 res;
+    std::string                sent;
+    bool                       started = false;
+    std::string                last_progress_sig;
+
+    clock_t_::time_point       last_progress = clock_t_::now();
+
+    ~stream_state() {
+        if (worker.joinable()) {
+            worker.join();
+        }
+        // the slot is held from the handler until the stream is gone
+        engine::get().release();
+    }
+
+    void start() {
+        worker = std::thread([this] {
+            gen_result r = chat ? eng->generate_chat(msgs, gp) : eng->generate_raw(prompt, gp);
+            {
+                std::lock_guard<std::mutex> lk(mtx);
+                res      = r;
+                finished = true;
+            }
+            cv.notify_all();
+        });
+    }
+};
+
+std::string sse_data(const json & j) {
+    return "data: " + dump_json(j) + "\n\n";
+}
 
 } // namespace
 
@@ -172,6 +268,205 @@ struct server::impl {
         });
     }
 
+    // shared by chat / completion: true when the request is a valid stream request
+    // and the SSE provider has been installed (the caller must then return)
+    bool begin_stream(const httplib::Request & req, httplib::Response & res, bool chat,
+                      const std::vector<chat_message> & msgs, const std::string & prompt,
+                      const gen_params & gp) {
+        (void) req;
+        engine & eng = engine::get();
+        auto st = std::make_shared<stream_state>();
+        st->eng     = &eng;
+        st->chat    = chat;
+        st->msgs    = msgs;
+        st->prompt  = prompt;
+        st->gp      = gp;
+        st->id      = random_id(chat ? "chatcmpl" : "cmpl");
+        st->created = (long long) time(nullptr);
+        st->model   = model_id();
+
+        res.set_header("Cache-Control", "no-cache");
+        res.set_header("X-Accel-Buffering", "no");
+        res.set_chunked_content_provider(
+            "text/event-stream",
+            [st](size_t, httplib::DataSink & sink) -> bool {
+                std::string full;
+                bool finished = false;
+                gen_result res_copy;
+                {
+                    std::lock_guard<std::mutex> lk(st->mtx);
+                    finished = st->finished;
+                    if (finished) {
+                        res_copy = st->res;
+                    }
+                }
+
+                const live_state live = st->eng->snapshot();
+                if (!finished) {
+                    if (live.active) {
+                        if (!st->started) {
+                            // the first poll can still see the previous run's
+                            // answer in live_state; drop it before sending deltas
+                            st->started = true;
+                            std::lock_guard<std::mutex> lk(st->mtx);
+                            st->sent.clear();
+                        }
+                        full = live.answer;
+                    } else if (!st->started) {
+                        // still the stale snapshot: wait for the worker to begin
+                        std::unique_lock<std::mutex> lk(st->mtx);
+                        st->cv.wait_for(lk, std::chrono::milliseconds(20), [&] { return st->finished; });
+                        return true;
+                    } else {
+                        full = live.answer;
+                    }
+                } else {
+                    full = res_copy.text;
+                }
+
+                std::string delta;
+                bool new_text = false;
+                {
+                    std::lock_guard<std::mutex> lk(st->mtx);
+                    if (full.size() > st->sent.size()) {
+                        delta = full.substr(st->sent.size());
+                        st->sent = full;
+                        new_text = true;
+                    }
+                }
+
+                const std::string progress_sig =
+                    std::to_string(live.phase) + "/" + std::to_string(live.done) + "/" +
+                    std::to_string(live.layer) + "/" + std::to_string(live.n_gen) + "/" +
+                    std::to_string((long long) (live.io_s * 1000)) + "/" +
+                    std::to_string((long long) (live.cmp_s * 1000));
+                const bool progress_changed = progress_sig != st->last_progress_sig;
+                const bool progress_due =
+                    progress_changed || clock_t_::now() - st->last_progress > std::chrono::milliseconds(400);
+
+                auto write_sse = [&](const std::string & payload) -> bool {
+                    return sink.write(payload.data(), payload.size());
+                };
+
+                if (new_text || progress_due || finished) {
+                    json chunk;
+                    if (st->chat) {
+                        json delta_json = json::object();
+                        if (new_text && !delta.empty()) {
+                            delta_json["content"] = delta;
+                        }
+                        chunk = json{
+                            { "id", st->id },
+                            { "object", "chat.completion.chunk" },
+                            { "created", st->created },
+                            { "model", st->model },
+                            { "choices", json::array({ json{
+                                { "index", 0 },
+                                { "delta", delta_json },
+                                { "finish_reason", nullptr },
+                            } }) },
+                            { "x_diskinfer", progress_json(live) },
+                        };
+                    } else {
+                        chunk = json{
+                            { "id", st->id },
+                            { "object", "text_completion" },
+                            { "created", st->created },
+                            { "model", st->model },
+                            { "choices", json::array({ json{
+                                { "index", 0 },
+                                { "text", new_text ? delta : std::string() },
+                                { "finish_reason", nullptr },
+                            } }) },
+                            { "x_diskinfer", progress_json(live) },
+                        };
+                    }
+                    if (!write_sse(sse_data(chunk))) {
+                        return false;
+                    }
+                    st->last_progress_sig = progress_sig;
+                    st->last_progress = clock_t_::now();
+                }
+
+                if (!finished) {
+                    std::unique_lock<std::mutex> lk(st->mtx);
+                    st->cv.wait_for(lk, std::chrono::milliseconds(20), [&] { return st->finished; });
+                    return true;
+                }
+
+                // the final event carries the finish reason + usage, then [DONE]
+                json fin_chunk;
+                const char * reason = finish_reason(res_copy.finish);
+                if (st->chat) {
+                    fin_chunk = json{
+                        { "id", st->id },
+                        { "object", "chat.completion.chunk" },
+                        { "created", st->created },
+                        { "model", st->model },
+                        { "choices", json::array({ json{
+                            { "index", 0 },
+                            { "delta", json::object() },
+                            { "finish_reason", reason },
+                        } }) },
+                        { "usage", json{
+                            { "prompt_tokens", res_copy.n_prompt },
+                            { "completion_tokens", res_copy.n_gen },
+                            { "total_tokens", res_copy.n_prompt + res_copy.n_gen },
+                        } },
+                        { "x_diskinfer", json{
+                            { "n_prompt", res_copy.n_prompt },
+                            { "n_gen", res_copy.n_gen },
+                            { "pp_s", res_copy.pp_s },
+                            { "gen_s", res_copy.gen_s },
+                            { "finish", res_copy.finish },
+                            { "layer", live.layer },
+                            { "n_layer", live.n_layer },
+                        } },
+                    };
+                } else {
+                    fin_chunk = json{
+                        { "id", st->id },
+                        { "object", "text_completion" },
+                        { "created", st->created },
+                        { "model", st->model },
+                        { "choices", json::array({ json{
+                            { "index", 0 },
+                            { "text", std::string() },
+                            { "finish_reason", reason },
+                        } }) },
+                        { "usage", json{
+                            { "prompt_tokens", res_copy.n_prompt },
+                            { "completion_tokens", res_copy.n_gen },
+                            { "total_tokens", res_copy.n_prompt + res_copy.n_gen },
+                        } },
+                        { "x_diskinfer", json{
+                            { "n_prompt", res_copy.n_prompt },
+                            { "n_gen", res_copy.n_gen },
+                            { "pp_s", res_copy.pp_s },
+                            { "gen_s", res_copy.gen_s },
+                            { "finish", res_copy.finish },
+                            { "layer", live.layer },
+                            { "n_layer", live.n_layer },
+                        } },
+                    };
+                }
+                if (!write_sse(sse_data(fin_chunk))) {
+                    return false;
+                }
+                if (!write_sse("data: [DONE]\n\n")) {
+                    return false;
+                }
+                return false;
+            },
+            [st](bool success) {
+                if (!success) {
+                    st->eng->request_cancel();
+                }
+            });
+        st->start();
+        return true;
+    }
+
     void handle_chat(const httplib::Request & req, httplib::Response & res) {
         engine & eng = engine::get();
         eng.log(i18n::trf("api.log_post_chat_fmt", req.remote_addr.c_str(), req.body.size()));
@@ -181,10 +476,6 @@ struct server::impl {
             body = json::parse(req.body);
         } catch (const std::exception & e) {
             reply_error(res, 400, "invalid_request_error", std::string("invalid JSON body: ") + e.what());
-            return;
-        }
-        if (body.value("stream", false)) {
-            reply_error(res, 400, "invalid_request_error", "stream:true is not supported, send stream:false");
             return;
         }
         std::vector<chat_message> msgs;
@@ -205,6 +496,16 @@ struct server::impl {
 
         const gen_params gp = params_from(body, opt);
         eng.log(i18n::trf("api.log_chat_req_fmt", msgs.size(), gp.n_predict, gp.temp));
+
+        const bool stream = body.value("stream", false);
+        if (stream) {
+            // the slot is owned by the stream state from here on (it calls release()
+            // after the chunked provider is gone)
+            guard.disarm();
+            begin_stream(req, res, true, msgs, std::string(), gp);
+            return;
+        }
+
         const gen_result r = eng.generate_chat(msgs, gp);
         if (!r.ok) {
             reply_error(res, 500, "internal_error", r.error);
@@ -226,6 +527,13 @@ struct server::impl {
                 { "completion_tokens", r.n_gen },
                 { "total_tokens", r.n_prompt + r.n_gen },
             } },
+            { "x_diskinfer", json{
+                { "n_prompt", r.n_prompt },
+                { "n_gen", r.n_gen },
+                { "pp_s", r.pp_s },
+                { "gen_s", r.gen_s },
+                { "finish", r.finish },
+            } },
         };
         reply_json(res, 200, resp);
     }
@@ -239,10 +547,6 @@ struct server::impl {
             body = json::parse(req.body);
         } catch (const std::exception & e) {
             reply_error(res, 400, "invalid_request_error", std::string("invalid JSON body: ") + e.what());
-            return;
-        }
-        if (body.value("stream", false)) {
-            reply_error(res, 400, "invalid_request_error", "stream:true is not supported, send stream:false");
             return;
         }
         std::string prompt;
@@ -271,6 +575,14 @@ struct server::impl {
 
         const gen_params gp = params_from(body, opt);
         eng.log(i18n::trf("api.log_comp_req_fmt", prompt.size(), gp.n_predict));
+
+        const bool stream = body.value("stream", false);
+        if (stream) {
+            guard.disarm();
+            begin_stream(req, res, false, std::vector<chat_message>(), prompt, gp);
+            return;
+        }
+
         const gen_result r = eng.generate_raw(prompt, gp);
         if (!r.ok) {
             reply_error(res, 500, "internal_error", r.error);
@@ -291,6 +603,13 @@ struct server::impl {
                 { "prompt_tokens", r.n_prompt },
                 { "completion_tokens", r.n_gen },
                 { "total_tokens", r.n_prompt + r.n_gen },
+            } },
+            { "x_diskinfer", json{
+                { "n_prompt", r.n_prompt },
+                { "n_gen", r.n_gen },
+                { "pp_s", r.pp_s },
+                { "gen_s", r.gen_s },
+                { "finish", r.finish },
             } },
         };
         reply_json(res, 200, resp);
