@@ -648,18 +648,18 @@ fun SettingsScreen(
                     val arenaEnabled = engine?.supportsArena ?: true
                     SwitchRow(
                         title = "内存池自动",
-                        subtitle = if (!arenaEnabled) "llama.cpp CPU 不使用磁盘 arena" else if (rootGranted) "自动按内存档位（32–256 MiB），root 后上限 8192 MiB" else "自动按内存档位（32–256 MiB），省内存优先",
+                        subtitle = if (!arenaEnabled) "llama.cpp CPU 不使用磁盘 arena" else if (rootGranted) "自动 8–64 MiB（按内存档位），可手动 1 MiB 起；root 后上限 8192 MiB" else "自动 8–64 MiB（按内存档位），可手动 1 MiB 起，极致省内存",
                         checked = settings.arenaAuto,
                         enabled = arenaEnabled,
                         onCheckedChange = { onChange(settings.copy(arenaAuto = it)) },
                     )
                     SliderRow(
                         title = "内存池 (MiB)",
-                        valueText = if (settings.arenaAuto) "自动" else "${settings.arenaMiB} MiB",
+                        valueText = if (settings.arenaAuto) "自动（8–64 MiB）" else "${settings.arenaMiB} MiB",
                         value = settings.arenaMiB.toFloat(),
-                        range = 8f..(if (rootGranted) 8192f else 2048f),
+                        range = 1f..(if (rootGranted) 8192f else 2048f),
                         enabled = arenaEnabled && !settings.arenaAuto,
-                        onValueChange = { onChange(settings.copy(arenaMiB = it.roundToInt().coerceAtLeast(8))) },
+                        onValueChange = { onChange(settings.copy(arenaMiB = it.roundToInt().coerceAtLeast(1))) },
                     )
                     SwitchRow(
                         title = "MoE 快速路径",
@@ -1180,8 +1180,9 @@ fun estimateRam(engine: EngineSpec?, model: ModelEntry?, settings: AppSettings):
         resident to (resident + compute + 64.0)
     } else {
         val meta = (modelMiB * 0.13).coerceIn(24.0, 200.0)
+        // auto arena is 8-64 MiB (extreme-mode default); manual remains user-set
         val arenaUsed = if (settings.arenaAuto) {
-            modelMiB.coerceAtMost(1024.0)
+            8.0
         } else {
             settings.arenaMiB.toDouble().coerceAtMost(modelMiB)
         }

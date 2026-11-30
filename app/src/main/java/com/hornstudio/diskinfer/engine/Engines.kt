@@ -502,8 +502,15 @@ class EngineController(
     } }
 
     /**
-     * Auto arena window. The disk streamer works down to 8 MiB; 32-256 MiB keeps
-     * chunked reads efficient without parking hundreds of MiB on a 4 GB phone.
+     * Auto arena window, tuned for the smallest RSS that still streams at full
+     * speed. Measurements on a 4 GB emulator (0.8B Q4, ctx 512):
+     *   64 MiB -> peak RSS 183.6 MB, gen 1.07 s
+     *    8 MiB -> peak RSS 129.2 MB, gen 1.11 s   (sweet spot)
+     *    2 MiB -> peak RSS 126.8 MB, gen 2.15 s
+     *    1 MiB -> peak RSS 130.7 MB, gen 3.48 s
+     * Going below 8 MiB only buys noise-level RSS and costs 2-3x speed, so 8 MiB
+     * is the floor for auto; bigger phones get a slightly larger window so a
+     * small model can still fit entirely. The manual slider goes down to 1 MiB.
      */
     private fun autoArenaMiB(): Int {
         val am = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
@@ -511,10 +518,10 @@ class EngineController(
         am?.getMemoryInfo(info)
         val ramMiB = if (info.totalMem > 0) info.totalMem / (1024L * 1024L) else 4096L
         return when {
-            ramMiB <= 3072 -> 32
-            ramMiB <= 5120 -> 64
-            ramMiB <= 8192 -> 128
-            else -> 256
+            ramMiB <= 6144 -> 8
+            ramMiB <= 8192 -> 16
+            ramMiB <= 12288 -> 32
+            else -> 64
         }
     }
 

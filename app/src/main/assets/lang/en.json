@@ -871,5 +871,8 @@
   "省内存：q8_0 约为 f16 的一半，q4_0 再减半；自动按设备内存选择（量化 V 需要 Flash Attention）": "Less memory: q8_0 about half of f16, q4_0 half again; auto picks by RAM (quantized V needs Flash Attention)",
   "降低注意力计算缓冲；KV 量化时自动开启（关闭会导致量化 V 不可用）": "Smaller attention compute buffer; forced on with quantized KV (off would break quantized V)",
   "自动按内存档位（32–256 MiB），root 后上限 8192 MiB": "Auto window by RAM tier (32-256 MiB); up to 8192 MiB with root",
-  "自动按内存档位（32–256 MiB），省内存优先": "Auto window by RAM tier (32-256 MiB); memory first"
+  "自动按内存档位（32–256 MiB），省内存优先": "Auto window by RAM tier (32-256 MiB); memory first",
+  "自动（8–64 MiB）": "Auto (8-64 MiB)",
+  "自动 8–64 MiB（按内存档位），可手动 1 MiB 起；root 后上限 8192 MiB": "Auto 8-64 MiB by RAM tier; manual from 1 MiB; up to 8192 MiB with root",
+  "自动 8–64 MiB（按内存档位），可手动 1 MiB 起，极致省内存": "Auto 8-64 MiB by RAM tier; manual from 1 MiB; minimum RSS"
 }

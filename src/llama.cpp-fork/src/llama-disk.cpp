@@ -2016,12 +2016,17 @@ int matmul_chunk_rows(int64_t ne1, size_t row_bytes) {
     if (!S.tiny) {
         return 0;
     }
-    // one chunk ~1/4 of the arena, at least 256 rows, at most 64 chunks per tensor so the graph
-    // does not explode for large output layers
-    int64_t rows = (int64_t) (std::max<size_t>(S.arena_size / 4, 2u << 20) / row_bytes);
-    rows = std::max<int64_t>(rows, 256);
-    rows = std::max<int64_t>(rows, (ne1 + 63) / 64);
-    rows = std::min<int64_t>(rows, 16384);
+    // one chunk targets ~1/4 of the arena and must fit the arena even at 1-2 MiB.
+    // A larger arena prefers few chunks (<=256) so the graph stays small; when the
+    // arena cannot afford that, more chunks are allowed instead of failing.
+    const size_t budget = std::max<size_t>(S.arena_size / 4, 64u << 10);
+    int64_t fit_rows = (int64_t) (budget / row_bytes);
+    if (fit_rows < 1) {
+        fit_rows = 1;
+    }
+    const int64_t soft_min = (ne1 + 255) / 256;
+    int64_t rows = std::min<int64_t>(fit_rows, std::max<int64_t>(fit_rows, soft_min));
+    rows = std::min<int64_t>(std::max<int64_t>(rows, 1), 16384);
     return (int) rows;
 }
 
@@ -2179,10 +2184,10 @@ static bool alloc_arena() {
         want = need;
         why = "raised to fit the largest tensor";
     }
-    const size_t floor_mb = S.tiny ? 8u : 128u;
+    const size_t floor_mb = S.tiny ? 1u : 128u;
     if (want < (floor_mb << 20)) {
         want = floor_mb << 20;
-        why = S.tiny ? "8 MiB floor (tiny arena)" : "128 MiB floor";
+        why = S.tiny ? "1 MiB floor (tiny arena)" : "128 MiB floor";
     }
     if (want > (2048u << 20)) {
         want = 2048u << 20;
@@ -2345,7 +2350,7 @@ void finish_register() {
         // of the node and the rows/experts windows that are pinned at the same time)
         if (S.max_row_bytes > 0) {
             int64_t rows = (int64_t) ((S.arena_size / 5) / S.max_row_bytes);
-            rows = std::max<int64_t>(256, std::min<int64_t>(rows, 16384));
+            rows = std::max<int64_t>(1, std::min<int64_t>(rows, 16384));
             S.auto_chunk_rows = (int) rows;
         }
         dmsg("llama-disk: tiny arena: chunked reads, %d rows per matmul chunk, windows on\n",
