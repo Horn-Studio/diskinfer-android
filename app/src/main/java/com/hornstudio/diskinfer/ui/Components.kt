@@ -243,6 +243,10 @@ fun ModelCard(
                         SmallTag(model.arch)
                         Spacer(Modifier.width(6.dp))
                     }
+                    if (model.shardCount > 1) {
+                        SmallTag(Tr.ui("分片") + " \u00d7" + model.shardCount)
+                        Spacer(Modifier.width(6.dp))
+                    }
                     Text(
                         text = ModelsRepository.formatSize(model.sizeBytes),
                         style = MaterialTheme.typography.bodySmall,

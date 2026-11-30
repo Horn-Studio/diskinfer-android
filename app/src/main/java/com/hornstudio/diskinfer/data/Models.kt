@@ -29,6 +29,10 @@ data class ModelEntry(
     val visionTowerPath: String? = null,   // resolved mmproj path for the engine
     val supportsThinking: Boolean = false, // model's chat template can toggle thinking
     val metadataChecked: Boolean = false,   // chat template / vision metadata scanned
+    // split GGUF (-00001-of-0000N.gguf): path points at the first shard, all
+    // shards stay next to it and the native loader discovers them itself
+    val shardCount: Int = 1,
+    val shardPaths: List<String> = emptyList(),
     // remote shard model: the local path is a sparse header file, the range URL
     // is served through the in-app localhost proxy while the engine runs
     val remoteRangeUrl: String = "",
@@ -51,6 +55,8 @@ data class ModelEntry(
         put("visionTowerPath", visionTowerPath ?: JSONObject.NULL)
         put("supportsThinking", supportsThinking)
         put("metadataChecked", metadataChecked)
+        put("shardCount", shardCount)
+        put("shardPaths", JSONArray().apply { shardPaths.forEach { put(it) } })
         put("remoteRangeUrl", remoteRangeUrl)
         put("remoteManifestUrl", remoteManifestUrl)
         put("remoteAuth", remoteAuth)
@@ -74,6 +80,10 @@ data class ModelEntry(
             visionTowerPath = if (o.isNull("visionTowerPath")) null else o.optString("visionTowerPath").ifEmpty { null },
             supportsThinking = o.optBoolean("supportsThinking", false),
             metadataChecked = o.optBoolean("metadataChecked", false),
+            shardCount = o.optInt("shardCount", 1),
+            shardPaths = o.optJSONArray("shardPaths")?.let { arr ->
+                (0 until arr.length()).mapNotNull { arr.optString(it)?.takeIf { s -> s.isNotBlank() } }
+            } ?: emptyList(),
             remoteRangeUrl = o.optString("remoteRangeUrl", ""),
             remoteManifestUrl = o.optString("remoteManifestUrl", ""),
             remoteAuth = o.optString("remoteAuth", ""),
@@ -87,6 +97,8 @@ data class GgufMeta(
     val name: String?,
     val chatTemplate: String? = null,
     val hasVision: Boolean = false,
+    val splitNo: Int = 0,
+    val splitCount: Int = 0,
 )
 
 object Gguf {
@@ -111,6 +123,8 @@ object Gguf {
                 var name: String? = null
                 var chatTemplate: String? = null
                 var vision = false
+                var splitNo = 0
+                var splitCount = 0
                 var i = 0L
                 while (i < nKv) {
                     val key = readString(raf) ?: return@use null
@@ -122,6 +136,10 @@ object Gguf {
                         }
                         key == "general.name" && type == 8 -> name = readString(raf)
                         key == "tokenizer.chat_template" && type == 8 -> chatTemplate = readString(raf)
+                        (key == "split.no" || key == "split.count") && (type == 4 || type == 5) -> {
+                            val v = readU32(raf)
+                            if (key == "split.no") splitNo = v else splitCount = v
+                        }
                         key.startsWith("clip.") -> {
                             vision = true
                             skipValue(raf, type)
@@ -131,7 +149,7 @@ object Gguf {
                     i++
                 }
                 if (arch.isNullOrBlank()) arch = if (vision) "clip" else null
-                if (arch.isNullOrBlank()) null else GgufMeta(arch, name, chatTemplate, vision)
+                if (arch.isNullOrBlank()) null else GgufMeta(arch, name, chatTemplate, vision, splitNo, splitCount)
             }
         } catch (_: Exception) {
             null
@@ -348,6 +366,51 @@ object ModelFiles {
     }
 }
 
+/**
+ * Split GGUF naming used by llama.cpp: `<stem>-00001-of-0000N.gguf`.
+ * The native loader auto-discovers the numbered siblings from the first shard,
+ * so a shard set is represented by one model entry pointing at shard 1.
+ */
+object GgufSplit {
+    private val SHARD_RE = Regex("""^(.*)-(\d{5})-of-(\d{5})\.gguf$""", RegexOption.IGNORE_CASE)
+
+    data class Info(val prefix: String, val index: Int, val count: Int)
+
+    fun parse(fileName: String): Info? {
+        val m = SHARD_RE.matchEntire(fileName) ?: return null
+        val index = m.groupValues[2].toIntOrNull() ?: return null
+        val count = m.groupValues[3].toIntOrNull() ?: return null
+        if (index <= 0 || count <= 0 || index > count) return null
+        return Info(m.groupValues[1], index, count)
+    }
+
+    fun shardName(prefix: String, index: Int, count: Int): String =
+        "%s-%05d-of-%05d.gguf".format(prefix, index, count)
+
+    /** first shard for the set that [file] belongs to (null when it is not split) */
+    fun firstShard(file: File): File? {
+        val info = parse(file.name) ?: return null
+        val first = File(file.parentFile ?: return null, shardName(info.prefix, 1, info.count))
+        return first.takeIf { it.isFile }
+    }
+
+    /** all shards 1..count for the set starting at [firstShard] */
+    fun siblings(firstShard: File, count: Int): List<File>? {
+        val info = parse(firstShard.name) ?: return null
+        val dir = firstShard.parentFile ?: return null
+        val names = dir.list()?.toHashSet() ?: return null
+        val out = ArrayList<File>(count)
+        for (i in 1..count) {
+            val name = shardName(info.prefix, i, count)
+            if (name !in names) return null
+            val f = File(dir, name)
+            if (!f.isFile) return null
+            out.add(f)
+        }
+        return out
+    }
+}
+
 class ModelsRepository(context: Context) {
     private val appContext = context.applicationContext
     private val file = File(appContext.filesDir, "models.json")
@@ -411,28 +474,46 @@ class ModelsRepository(context: Context) {
     fun addFromPath(path: String): ModelEntry? {
         val f = File(path)
         if (!f.isFile) return null
-        if (models.any { it.path == path }) return models.first { it.path == path }
-        val meta = Gguf.read(f)
+        // Split GGUF: any shard maps to the same entry, anchored at shard 1.
+        val splitInfo = GgufSplit.parse(f.name)
+        val firstShard = GgufSplit.firstShard(f)
+        val shards = firstShard?.let { first ->
+            GgufSplit.siblings(first, splitInfo?.count ?: 0)
+        }
+        val canonical = if (splitInfo != null && shards != null && shards.isNotEmpty()) shards[0] else f
+        val canonicalPath = canonical.absolutePath
+        if (models.any { it.path == canonicalPath }) return models.first { it.path == canonicalPath }
+        if (shards != null) {
+            models.firstOrNull { it.shardPaths.contains(path) || it.shardPaths.contains(canonicalPath) }
+                ?.let { return it }
+        }
+        val meta = Gguf.read(canonical)
         val arch = meta?.architecture ?: ""
         val kind = if (meta?.hasVision == true || arch.equals("clip", true) ||
-            f.name.contains("mmproj", true)
+            canonical.name.contains("mmproj", true)
         ) ModelEntry.KIND_VISION else ModelEntry.KIND_GGUF
+        val isSplit = shards != null && shards.size > 1
+        val stem = if (isSplit) (splitInfo?.prefix ?: canonical.nameWithoutExtension) else canonical.nameWithoutExtension
         val display = if (kind == ModelEntry.KIND_VISION) {
-            f.nameWithoutExtension
+            canonical.nameWithoutExtension
+        } else if (isSplit) {
+            meta?.name?.takeIf { it.isNotBlank() }?.let { "$it ($stem)" } ?: stem
         } else {
-            meta?.name?.takeIf { it.isNotBlank() }?.let { "$it (${f.name})" } ?: f.nameWithoutExtension
+            meta?.name?.takeIf { it.isNotBlank() }?.let { "$it (${canonical.name})" } ?: stem
         }
         val entry = ModelEntry(
             id = UUID.randomUUID().toString(),
             displayName = display,
-            path = path,
-            sizeBytes = f.length(),
+            path = canonicalPath,
+            sizeBytes = if (isSplit) shards!!.sumOf { it.length() } else canonical.length(),
             arch = arch.ifBlank { if (kind == ModelEntry.KIND_VISION) "clip" else "unknown" },
-            iconKey = if (kind == ModelEntry.KIND_VISION) null else iconKeyFor(arch, f.name),
+            iconKey = if (kind == ModelEntry.KIND_VISION) null else iconKeyFor(arch, canonical.name),
             addedAt = System.currentTimeMillis(),
             kind = kind,
             supportsThinking = kind == ModelEntry.KIND_GGUF && supportsThinkingTemplate(meta?.chatTemplate),
             metadataChecked = true,
+            shardCount = if (isSplit) shards!!.size else 1,
+            shardPaths = if (isSplit) shards!!.map { it.absolutePath } else emptyList(),
         )
         models.add(entry)
         save()

@@ -1,5 +1,6 @@
 package com.hornstudio.diskinfer.engine
 
+import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
 import com.hornstudio.diskinfer.data.AppSettings
@@ -380,6 +381,7 @@ class EngineController(
             settings.contextLength, settings.prefillBatch,
             if (settings.arenaAuto) "auto" else settings.arenaMiB.toString(),
             settings.moe, settings.diskCache, settings.apiPort, host, settings.threads,
+            settings.kvCacheType, settings.flashAttn,
         ).joinToString("|")
     }
 
@@ -499,6 +501,44 @@ class EngineController(
         port
     } }
 
+    /**
+     * Auto arena window. The disk streamer works down to 8 MiB; 32-256 MiB keeps
+     * chunked reads efficient without parking hundreds of MiB on a 4 GB phone.
+     */
+    private fun autoArenaMiB(): Int {
+        val am = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val info = ActivityManager.MemoryInfo()
+        am?.getMemoryInfo(info)
+        val ramMiB = if (info.totalMem > 0) info.totalMem / (1024L * 1024L) else 4096L
+        return when {
+            ramMiB <= 3072 -> 32
+            ramMiB <= 5120 -> 64
+            ramMiB <= 8192 -> 128
+            else -> 256
+        }
+    }
+
+    /**
+     * Resolve the KV cache type. "auto" picks by device RAM: f16 on 8 GB+,
+     * q8_0 on 6 GB, q4_0 below that. Explicit f16/q8_0/q4_0 always wins.
+     */
+    private fun resolvedKvType(settings: AppSettings): String? {
+        return when (settings.kvCacheType) {
+            "f16", "q8_0", "q4_0" -> settings.kvCacheType
+            else -> {
+                val am = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                val info = ActivityManager.MemoryInfo()
+                am?.getMemoryInfo(info)
+                val ramMiB = if (info.totalMem > 0) info.totalMem / (1024L * 1024L) else 4096L
+                when {
+                    ramMiB >= 8192 -> "f16"
+                    ramMiB >= 6144 -> "q8_0"
+                    else -> "q4_0"
+                }
+            }
+        }
+    }
+
     private fun buildEngineArgs(
         engine: EngineSpec,
         model: ModelEntry,
@@ -522,6 +562,8 @@ class EngineController(
                     "--no-webui",
                 )
                 if (loadMode != null) args += listOf("--load-mode", loadMode)
+                resolvedKvType(settings)?.let { args += listOf("-ctk", it, "-ctv", it) }
+                if (settings.flashAttn != "auto") args += listOf("-fa", settings.flashAttn)
                 model.visionTowerPath?.takeIf { it.isNotBlank() }?.let { tower ->
                     args += listOf("--mmproj", tower)
                 }
@@ -539,8 +581,21 @@ class EngineController(
                     "--port", port.toString(),
                 )
                 if (settings.moe) args += "--moe"
+                val kvType = resolvedKvType(settings)
+                kvType?.let { args += listOf("--kv-type", it) }
+                // quantized V needs flash attention; never send "off" in that case
+                val flash = when {
+                    settings.flashAttn == "off" && kvType != null && kvType != "f16" -> "auto"
+                    else -> settings.flashAttn
+                }
+                if (flash != "auto") args += listOf("--flash-attn", flash)
                 if (!settings.arenaAuto) {
                     env["LLAMA_DISK_STREAM_MB"] = settings.arenaMiB.toString()
+                } else {
+                    // Auto arena is deliberately small: tiny-chunked streaming keeps
+                    // RSS low, and a larger window mostly buys prefetch, not speed,
+                    // once the model no longer fits. Power users can still raise it.
+                    env["LLAMA_DISK_STREAM_MB"] = autoArenaMiB().toString()
                 }
                 env["LLAMA_DISK_TINY_ARENA"] = "1"
                 // explicit user control: 0 = buffered reads (page cache), 1 = O_DIRECT

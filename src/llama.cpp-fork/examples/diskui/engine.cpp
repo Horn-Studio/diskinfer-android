@@ -105,6 +105,52 @@ unsigned long long mem_available_bytes() {
 #endif
 }
 
+// split GGUF: `<stem>-00001-of-0000N.gguf`; the cache/direct-io heuristic must
+// look at the whole shard set, not only the shard that was opened first
+static unsigned long long file_bytes(const std::string & path);
+
+static bool parse_split_name(const std::string & name, std::string & prefix, int & idx, int & count) {
+    if (name.size() < 18 || name.compare(name.size() - 5, 5, ".gguf") != 0) {
+        return false;
+    }
+    const std::string body = name.substr(0, name.size() - 5);
+    const size_t of = body.rfind("-of-");
+    if (of == std::string::npos || of < 6) {
+        return false;
+    }
+    const size_t dash = of - 6;
+    if (dash == 0 || body[dash] != '-') {
+        return false;
+    }
+    const std::string idxs = body.substr(dash + 1, 5);
+    const std::string cnts = body.substr(of + 4, 5);
+    for (char c : idxs) if (c < '0' || c > '9') return false;
+    for (char c : cnts) if (c < '0' || c > '9') return false;
+    prefix = body.substr(0, dash);
+    idx    = std::atoi(idxs.c_str());
+    count  = std::atoi(cnts.c_str());
+    return idx >= 1 && count >= idx && count <= 99999;
+}
+
+static unsigned long long model_total_bytes(const std::string & path) {
+    const unsigned long long single = file_bytes(path);
+    const size_t slash = path.find_last_of("/\\");
+    const std::string dir  = slash == std::string::npos ? std::string() : path.substr(0, slash + 1);
+    const std::string name = slash == std::string::npos ? path : path.substr(slash + 1);
+    std::string prefix;
+    int idx = 0, count = 0;
+    if (!parse_split_name(name, prefix, idx, count) || count <= 1) {
+        return single;
+    }
+    unsigned long long total = 0;
+    for (int i = 1; i <= count; ++i) {
+        char buf[4096];
+        snprintf(buf, sizeof(buf), "%s%s-%05d-of-%05d.gguf", dir.c_str(), prefix.c_str(), i, count);
+        total += file_bytes(buf);
+    }
+    return total > 0 ? total : single;
+}
+
 unsigned long long file_bytes(const std::string & path) {
 #if defined(_WIN32)
     HANDLE h = CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
@@ -445,7 +491,7 @@ bool engine::load(const std::string & path, bool moe, std::string & err, int are
     // model does not fit anyway. LLAMA_DISK_ODIRECT=0/1 in the environment overrides this.
     if (!odirect_user) {
         const unsigned long long avail = mem_available_bytes();
-        const unsigned long long fsize = file_bytes(path);
+        const unsigned long long fsize = model_total_bytes(path);
         const bool cache = fsize > 0 && avail > 0 && fsize <= avail * 45 / 100;
         set_env("LLAMA_DISK_ODIRECT", cache ? "0" : "1");
         log(cache ? i18n::trf("eng.cache_on_fmt", human_bytes(fsize).c_str(), human_bytes(avail).c_str())
@@ -581,7 +627,9 @@ void engine::set_llama_logger(llama_logger_t cb, void * ud) {
 // the size lines llama.cpp prints while a context is created are the exact numbers for
 // KV cache / recurrent state / graph compute buffer; parse them out of a throw-away
 // context and cache the result per (model, n_ctx, n_ubatch)
-mem_estimate engine::probe_memory(int n_ctx, int n_ubatch) {
+mem_estimate engine::probe_memory(int n_ctx, int n_ubatch,
+                                 ggml_type kv_type_k, ggml_type kv_type_v,
+                                 int flash_attn) {
     mem_estimate e;
 
     llama_model * model = nullptr;
@@ -589,7 +637,9 @@ mem_estimate engine::probe_memory(int n_ctx, int n_ubatch) {
         std::lock_guard<std::mutex> lk(m_model_mtx);
         model = m_model;
         if (m_mem_cache.ok && m_mem_cache_model == model &&
-                m_mem_cache_ctx == n_ctx && m_mem_cache_ub == n_ubatch) {
+                m_mem_cache_ctx == n_ctx && m_mem_cache_ub == n_ubatch &&
+                m_mem_cache_kv_k == kv_type_k && m_mem_cache_kv_v == kv_type_v &&
+                m_mem_cache_fa == flash_attn) {
             return m_mem_cache;
         }
     }
@@ -613,6 +663,11 @@ mem_estimate engine::probe_memory(int n_ctx, int n_ubatch) {
     cp.n_ctx    = (uint32_t) n_ctx;
     cp.n_batch  = (uint32_t) n_ubatch;
     cp.n_ubatch = (uint32_t) n_ubatch;
+    cp.type_k   = kv_type_k;
+    cp.type_v   = kv_type_v;
+    cp.flash_attn_type = flash_attn < 0 ? LLAMA_FLASH_ATTN_TYPE_AUTO
+                       : (flash_attn > 0 ? LLAMA_FLASH_ATTN_TYPE_ENABLED
+                                         : LLAMA_FLASH_ATTN_TYPE_DISABLED);
     cp.n_threads = 4;
     cp.no_perf   = true;
     llama_context * ctx = llama_init_from_model(model, cp);
@@ -683,6 +738,9 @@ mem_estimate engine::probe_memory(int n_ctx, int n_ubatch) {
         m_mem_cache       = e;
         m_mem_cache_ctx   = n_ctx;
         m_mem_cache_ub    = n_ubatch;
+        m_mem_cache_kv_k  = kv_type_k;
+        m_mem_cache_kv_v  = kv_type_v;
+        m_mem_cache_fa    = flash_attn;
         m_mem_cache_model = model;
     }
     return e;
@@ -773,7 +831,8 @@ void engine::set_cluster_master(const std::string & host, int port, int split) {
 }
 
 int engine::run_cluster_worker(int port, int start_layer, int end_layer,
-                               const std::string & next_host, int next_port) {
+                               const std::string & next_host, int next_port,
+                               ggml_type kv_type_k, ggml_type kv_type_v, int flash_attn) {
     llama_model * model = nullptr;
     {
         std::lock_guard<std::mutex> lk(m_model_mtx);
@@ -794,6 +853,11 @@ int engine::run_cluster_worker(int port, int start_layer, int end_layer,
     cp.n_ctx            = 4096;
     cp.n_batch          = 512;
     cp.n_ubatch         = 512;
+    cp.type_k           = kv_type_k;
+    cp.type_v           = kv_type_v;
+    cp.flash_attn_type  = flash_attn < 0 ? LLAMA_FLASH_ATTN_TYPE_AUTO
+                        : (flash_attn > 0 ? LLAMA_FLASH_ATTN_TYPE_ENABLED
+                                          : LLAMA_FLASH_ATTN_TYPE_DISABLED);
     cp.embeddings       = true;
     const unsigned hw_threads = std::thread::hardware_concurrency();
     const int worker_threads = (int) std::max(1u, std::min(4u, hw_threads == 0 ? 2u : hw_threads));
@@ -1092,6 +1156,11 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
     cp.n_ctx            = (uint32_t) n_ctx;
     cp.n_batch          = (uint32_t) std::max(gp.n_ubatch, 1);
     cp.n_ubatch         = (uint32_t) std::max(gp.n_ubatch, 1);
+    cp.type_k           = gp.kv_type_k;
+    cp.type_v           = gp.kv_type_v;
+    cp.flash_attn_type  = gp.flash_attn < 0 ? LLAMA_FLASH_ATTN_TYPE_AUTO
+                        : (gp.flash_attn > 0 ? LLAMA_FLASH_ATTN_TYPE_ENABLED
+                                             : LLAMA_FLASH_ATTN_TYPE_DISABLED);
     cp.n_threads        = (uint32_t) std::max(gp.n_threads, 1);
     cp.n_threads_batch  = (uint32_t) std::max(gp.n_threads, 1);
     cp.no_perf          = false;

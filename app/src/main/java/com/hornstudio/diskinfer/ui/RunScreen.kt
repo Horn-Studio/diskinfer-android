@@ -167,6 +167,9 @@ fun RunScreen(
         ) {
             ParamPill(engineLabel, Modifier.weight(1.4f, fill = false))
             ParamPill(model?.displayName ?: "未选模型", Modifier.weight(1.2f, fill = false))
+            if ((model?.shardCount ?: 1) > 1) {
+                ParamPill(Tr.ui("分片") + " \u00d7" + model!!.shardCount)
+            }
             ParamPill("c ${settings.contextLength}")
         }
 

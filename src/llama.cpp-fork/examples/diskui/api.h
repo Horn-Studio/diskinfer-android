@@ -4,6 +4,8 @@
 // second concurrent request gets 429 with {"error":{"message":"busy"}}.
 #pragma once
 
+#include "ggml.h"
+
 #include <string>
 
 namespace diskui {
@@ -19,6 +21,9 @@ struct options {
     float       temp      = 0.70f;
     int         top_k     = 40;
     float       top_p     = 0.95f;
+    ggml_type   kv_type_k = GGML_TYPE_F16;
+    ggml_type   kv_type_v = GGML_TYPE_F16;
+    int         flash_attn = -1;
 };
 
 class server {

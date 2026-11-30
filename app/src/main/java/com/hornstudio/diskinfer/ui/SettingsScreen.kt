@@ -453,6 +453,25 @@ fun SettingsScreen(
                         range = 1f..64f,
                         onValueChange = { onChange(settings.copy(prefillBatch = it.roundToInt().coerceAtLeast(1))) },
                     )
+                    OptionChips(
+                        title = "KV 缓存量化",
+                        subtitle = "省内存：q8_0 约为 f16 的一半，q4_0 再减半；自动按设备内存选择（量化 V 需要 Flash Attention）",
+                        options = listOf(
+                            "auto" to "自动",
+                            "f16" to "f16",
+                            "q8_0" to "q8_0",
+                            "q4_0" to "q4_0",
+                        ),
+                        selected = settings.kvCacheType,
+                        onSelect = { onChange(settings.copy(kvCacheType = it)) },
+                    )
+                    OptionChips(
+                        title = "Flash Attention",
+                        subtitle = "降低注意力计算缓冲；KV 量化时自动开启（关闭会导致量化 V 不可用）",
+                        options = listOf("auto" to "自动", "on" to "开", "off" to "关"),
+                        selected = settings.flashAttn,
+                        onSelect = { onChange(settings.copy(flashAttn = it)) },
+                    )
                     SwitchRow(
                         title = "使用聊天模板",
                         subtitle = "关闭后按 role: content 拼接（CPU 引擎走 /completion）",
@@ -629,7 +648,7 @@ fun SettingsScreen(
                     val arenaEnabled = engine?.supportsArena ?: true
                     SwitchRow(
                         title = "内存池自动",
-                        subtitle = if (!arenaEnabled) "llama.cpp CPU 不使用磁盘 arena" else if (rootGranted) "自动 = 物理内存 / 8（root 上限 8192 MiB）" else "自动 = 物理内存 / 8（176..2048 MiB）",
+                        subtitle = if (!arenaEnabled) "llama.cpp CPU 不使用磁盘 arena" else if (rootGranted) "自动按内存档位（32–256 MiB），root 后上限 8192 MiB" else "自动按内存档位（32–256 MiB），省内存优先",
                         checked = settings.arenaAuto,
                         enabled = arenaEnabled,
                         onCheckedChange = { onChange(settings.copy(arenaAuto = it)) },
@@ -1039,6 +1058,42 @@ private fun EngineRow(
 }
 
 @Composable
+private fun OptionChips(
+    title: String,
+    subtitle: String? = null,
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    enabled: Boolean = true,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+    ) {
+        Text(Tr.ui(title), style = MaterialTheme.typography.bodyLarge)
+        if (subtitle != null) {
+            Text(
+                Tr.ui(subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { (value, label) ->
+                FilterChip(
+                    selected = selected == value,
+                    onClick = { if (enabled) onSelect(value) },
+                    enabled = enabled,
+                    label = { Text(Tr.ui(label)) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun SliderRow(
     title: String,
     valueText: String,
@@ -1110,7 +1165,14 @@ private fun SwitchRow(
 fun estimateRam(engine: EngineSpec?, model: ModelEntry?, settings: AppSettings): Pair<Double, Double> {
     if (model == null) return 0.0 to 0.0
     val modelMiB = model.sizeBytes / 1024.0 / 1024.0
-    val kv = 3.0 + settings.contextLength * 0.12
+    // f16 ≈ 0.12 MiB/token for this class of model; q8_0 ≈ half, q4_0 ≈ quarter.
+    // "auto" is resolved on device; estimate with q8_0 to stay conservative.
+    val kvPerToken = when (settings.kvCacheType) {
+        "q4_0" -> 0.032
+        "f16" -> 0.12
+        else -> 0.064
+    }
+    val kv = 3.0 + settings.contextLength * kvPerToken
     val recurrent = if (model.arch.contains("moe", true) || model.displayName.contains("MoE", true)) 19.3 else 0.0
     val compute = 4.0 + settings.prefillBatch * 1.4 + settings.contextLength * 0.003
     return if (engine?.supportsArena == false) {

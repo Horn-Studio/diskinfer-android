@@ -31,6 +31,10 @@ data class AppSettings(
     val seed: Int = -1,
     val thinking: Boolean = true,
     val diskCache: Boolean = true,
+    // KV cache element type: auto (by device RAM) | f16 | q8_0 | q4_0
+    val kvCacheType: String = "auto",
+    // flash attention: auto | on | off
+    val flashAttn: String = "auto",
     val modelSource: String = "modelscope", // modelscope | hf-mirror | huggingface
     val themeMode: String = "system", // system | light | dark
     val dynamicColor: Boolean = true,
@@ -64,6 +68,8 @@ data class AppSettings(
         put("seed", seed)
         put("thinking", thinking)
         put("diskCache", diskCache)
+        put("kvCacheType", kvCacheType)
+        put("flashAttn", flashAttn)
         put("modelSource", modelSource)
         put("themeMode", themeMode)
         put("dynamicColor", dynamicColor)
@@ -99,6 +105,12 @@ data class AppSettings(
             seed = o.optInt("seed", -1),
             thinking = o.optBoolean("thinking", true),
             diskCache = o.optBoolean("diskCache", true),
+            kvCacheType = o.optString("kvCacheType", "auto").let {
+                if (it in listOf("auto", "f16", "q8_0", "q4_0")) it else "auto"
+            },
+            flashAttn = o.optString("flashAttn", "auto").let {
+                if (it in listOf("auto", "on", "off")) it else "auto"
+            },
             modelSource = o.optString("modelSource", "modelscope"),
             themeMode = o.optString("themeMode", "system").let {
                 if (it in listOf("system", "light", "dark")) it else "system"
@@ -110,11 +122,32 @@ data class AppSettings(
 }
 
 class SettingsStore(context: Context) {
-    private val prefs = context.getSharedPreferences("diskinfer_prefs", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences("diskinfer_prefs", Context.MODE_PRIVATE)
 
     fun load(): AppSettings {
-        val raw = prefs.getString("settings", null) ?: return AppSettings()
-        return runCatching { AppSettings.fromJson(JSONObject(raw)) }.getOrDefault(AppSettings())
+        val raw = prefs.getString("settings", null) ?: return adaptiveDefaults(appContext)
+        return runCatching { AppSettings.fromJson(JSONObject(raw)) }.getOrDefault(adaptiveDefaults(appContext))
+    }
+
+    companion object {
+        /**
+         * First-run defaults sized to the device: a 4 GB phone should not start
+         * with a 2048-token window it can never keep resident, while an 8 GB+
+         * phone should not be capped to the smallest profile either.
+         */
+        fun adaptiveDefaults(context: Context): AppSettings {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+            val info = android.app.ActivityManager.MemoryInfo()
+            am?.getMemoryInfo(info)
+            val ramMiB = if (info.totalMem > 0) info.totalMem / (1024L * 1024L) else 4096L
+            val ctx = when {
+                ramMiB <= 3072 -> 512
+                ramMiB <= 5120 -> 1024
+                else -> 2048
+            }
+            return AppSettings(contextLength = ctx)
+        }
     }
 
     fun save(settings: AppSettings) {

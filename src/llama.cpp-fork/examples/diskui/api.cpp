@@ -174,6 +174,9 @@ gen_params params_from(const json & body, const options & opt) {
     gp.enable_thinking   = body.value("enable_thinking", true);
     gp.n_threads    = opt.n_threads;
     gp.n_ubatch     = opt.n_ubatch;
+    gp.kv_type_k    = opt.kv_type_k;
+    gp.kv_type_v    = opt.kv_type_v;
+    gp.flash_attn   = opt.flash_attn;
     gp.auto_fit_ctx = true;   // the API should not fail just because ctx was set small
     return gp;
 }

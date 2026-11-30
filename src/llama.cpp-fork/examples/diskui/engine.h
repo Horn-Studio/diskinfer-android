@@ -33,6 +33,11 @@ struct gen_params {
     float top_p     = 0.95f;
     int   n_ubatch  = 4;
     int   n_threads = 4;
+    // KV cache element types: f16 by default, q8_0 / q4_0 cut the cache footprint.
+    ggml_type kv_type_k = GGML_TYPE_F16;
+    ggml_type kv_type_v = GGML_TYPE_F16;
+    // flash attention: -1 auto, 0 disabled, 1 enabled (llama_flash_attn_type)
+    int   flash_attn = -1;
     // sampling extras (also exposed through the HTTP API)
     int   repeat_last_n      = 64;
     float repeat_penalty     = 1.0f;
@@ -146,7 +151,10 @@ public:
     // RAM estimate for the next run with these settings (requires a loaded model).
     // kv/recurrent/compute come from llama.cpp's own size report of a temporary context,
     // base_rss/model/arena are measured; the result is cached per parameter set.
-    mem_estimate probe_memory(int n_ctx, int n_ubatch);
+    mem_estimate probe_memory(int n_ctx, int n_ubatch,
+                              ggml_type kv_type_k = GGML_TYPE_F16,
+                              ggml_type kv_type_v = GGML_TYPE_F16,
+                              int flash_attn = -1);
     unsigned long long model_ram() const;
 
     // route llama.cpp's log (the TUI installs its callback here so that probe_memory()
@@ -169,7 +177,10 @@ public:
     // worker entry: requires a loaded model. listens on `port`, serves prefix
     // layers [0, split], and blocks until the master disconnects.
     int run_cluster_worker(int port, int start_layer, int end_layer,
-                           const std::string & next_host = "", int next_port = 0);
+                           const std::string & next_host = "", int next_port = 0,
+                           ggml_type kv_type_k = GGML_TYPE_F16,
+                           ggml_type kv_type_v = GGML_TYPE_F16,
+                           int flash_attn = -1);
 
     // both require the slot to be held (acquire() returned true)
     gen_result generate_chat(const std::vector<chat_message> & msgs, const gen_params & gp);
@@ -211,6 +222,9 @@ private:
     mem_estimate        m_mem_cache;
     int                 m_mem_cache_ctx  = -1;
     int                 m_mem_cache_ub   = -1;
+    ggml_type           m_mem_cache_kv_k = GGML_TYPE_F16;
+    ggml_type           m_mem_cache_kv_v = GGML_TYPE_F16;
+    int                 m_mem_cache_fa   = -1;
     const void *        m_mem_cache_model = nullptr;
     llama_logger_t      m_llama_logger = nullptr;
     void *              m_llama_logger_ud = nullptr;

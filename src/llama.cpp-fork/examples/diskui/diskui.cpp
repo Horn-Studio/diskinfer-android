@@ -847,6 +847,9 @@ struct cli_options {
     int   n_predict  = 256;
     int   n_threads  = 4;
     int   n_ubatch   = 4;
+    ggml_type kv_type_k = GGML_TYPE_F16;
+    ggml_type kv_type_v = GGML_TYPE_F16;
+    int   flash_attn = -1;   // -1 auto, 0 off, 1 on
     float temp       = 0.70f;
     int   top_k      = 40;
     float top_p      = 0.95f;
@@ -1172,7 +1175,7 @@ std::vector<row> frame_settings() {
         if (mem_key != g_ui.mem_key) {
             g_ui.mem_key = mem_key;
             if (engr.loaded() && !engr.busy()) {
-                g_ui.mem_est = engr.probe_memory(g_ui.n_ctx, g_cli.n_ubatch);
+                g_ui.mem_est = engr.probe_memory(g_ui.n_ctx, g_cli.n_ubatch, g_cli.kv_type_k, g_cli.kv_type_v, g_cli.flash_attn);
             } else {
                 g_ui.mem_est = diskui::mem_estimate();
             }
@@ -1429,7 +1432,7 @@ std::vector<row> frame_run() {
         {
             diskui::engine & engr = diskui::engine::get();
             if (!engr.busy()) {
-                g_ui.mem_est = engr.probe_memory(g_ui.n_ctx, g_cli.n_ubatch);
+                g_ui.mem_est = engr.probe_memory(g_ui.n_ctx, g_cli.n_ubatch, g_cli.kv_type_k, g_cli.kv_type_v, g_cli.flash_attn);
                 g_ui.mem_key.clear();
             }
             if (g_ui.mem_est.ok) {
@@ -1487,6 +1490,9 @@ diskui::gen_params make_params() {
     gp.top_p     = g_cli.top_p;
     gp.n_threads = g_cli.n_threads;
     gp.n_ubatch  = g_cli.n_ubatch;
+    gp.kv_type_k = g_cli.kv_type_k;
+    gp.kv_type_v = g_cli.kv_type_v;
+    gp.flash_attn = g_cli.flash_attn;
     return gp;
 }
 
@@ -1665,6 +1671,9 @@ bool start_api_server() {
     opt.n_predict = g_cli.n_predict;
     opt.n_threads = g_cli.n_threads;
     opt.n_ubatch  = g_cli.n_ubatch;
+    opt.kv_type_k = g_cli.kv_type_k;
+    opt.kv_type_v = g_cli.kv_type_v;
+    opt.flash_attn = g_cli.flash_attn;
     opt.temp      = g_ui.temp;
     opt.top_k     = g_cli.top_k;
     opt.top_p     = g_cli.top_p;
@@ -2240,7 +2249,8 @@ int run_api_only() {
         const int wrc = eng.run_cluster_worker(g_cli.cluster_worker_port,
             g_cli.cluster_worker_start >= 0 ? g_cli.cluster_worker_start : 0,
             g_cli.cluster_worker_end >= 0 ? g_cli.cluster_worker_end : g_cli.cluster_split,
-            g_cli.cluster_next_host, g_cli.cluster_next_port);
+            g_cli.cluster_next_host, g_cli.cluster_next_port,
+            g_cli.kv_type_k, g_cli.kv_type_v, g_cli.flash_attn);
         eng.unload();
         return wrc;
     }
@@ -2259,6 +2269,9 @@ int run_api_only() {
     opt.n_predict = g_cli.n_predict;
     opt.n_threads = g_cli.n_threads;
     opt.n_ubatch  = g_cli.n_ubatch;
+    opt.kv_type_k = g_cli.kv_type_k;
+    opt.kv_type_v = g_cli.kv_type_v;
+    opt.flash_attn = g_cli.flash_attn;
     opt.temp      = g_cli.temp;
     opt.top_k     = g_cli.top_k;
     opt.top_p     = g_cli.top_p;
@@ -2295,6 +2308,14 @@ int run_api_only() {
 
 void print_usage() {
     fputs(i18n::tr("help.body"), stdout);
+}
+
+static ggml_type parse_kv_type(const std::string & v) {
+    if (v == "q8_0" || v == "q8") return GGML_TYPE_Q8_0;
+    if (v == "q4_0" || v == "q4") return GGML_TYPE_Q4_0;
+    if (v == "bf16")             return GGML_TYPE_BF16;
+    if (v == "f32")              return GGML_TYPE_F32;
+    return GGML_TYPE_F16;
 }
 
 bool parse_args(int argc, char ** argv) {
@@ -2341,6 +2362,16 @@ bool parse_args(int argc, char ** argv) {
             g_cli.top_k = atoi(argv[++i]);
         } else if (a == "--top-p" && i + 1 < argc) {
             g_cli.top_p = (float) atof(argv[++i]);
+        } else if ((a == "--kv-type" || a == "-ctk" || a == "--cache-type-k") && i + 1 < argc) {
+            ggml_type t = parse_kv_type(argv[++i]);
+            g_cli.kv_type_k = t;
+            if (a == "--kv-type") g_cli.kv_type_v = t;
+        } else if ((a == "-ctv" || a == "--cache-type-v") && i + 1 < argc) {
+            g_cli.kv_type_v = parse_kv_type(argv[++i]);
+        } else if ((a == "--flash-attn" || a == "-fa") && i + 1 < argc) {
+            const std::string v = argv[++i];
+            g_cli.flash_attn = (v == "on" || v == "1" || v == "true") ? 1
+                             : (v == "auto" ? -1 : 0);
         } else if (a == "--port" && i + 1 < argc) {
             g_cli.port = atoi(argv[++i]);
         } else if (a == "--cluster-worker" && i + 1 < argc) {
@@ -2435,7 +2466,7 @@ int run_mem_probe() {
         fprintf(stderr, "mem-probe: load failed: %s\n", err.c_str());
         return 1;
     }
-    const diskui::mem_estimate e = eng.probe_memory(g_cli.n_ctx, g_cli.n_ubatch);
+    const diskui::mem_estimate e = eng.probe_memory(g_cli.n_ctx, g_cli.n_ubatch, g_cli.kv_type_k, g_cli.kv_type_v, g_cli.flash_attn);
     if (!e.ok) {
         fprintf(stderr, "mem-probe: %s\n", e.err.c_str());
         return 1;

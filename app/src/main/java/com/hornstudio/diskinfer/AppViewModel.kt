@@ -780,7 +780,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             new.diskCache != old.diskCache ||
             new.apiPort != old.apiPort ||
             new.apiLan != old.apiLan ||
-            new.threads != old.threads
+            new.threads != old.threads ||
+            new.kvCacheType != old.kvCacheType ||
+            new.flashAttn != old.flashAttn
 
         if (serverRelevant) {
             engineLoaded = false
