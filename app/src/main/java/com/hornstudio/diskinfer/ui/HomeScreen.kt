@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.hornstudio.diskinfer.data.AppSettings
+import com.hornstudio.diskinfer.data.EngineMemory
 import com.hornstudio.diskinfer.data.ModelEntry
 import com.hornstudio.diskinfer.data.ParallelModelConfig
 import com.hornstudio.diskinfer.data.SystemStats
@@ -73,6 +74,7 @@ fun HomeScreen(
     engineLoaded: Boolean,
     loadHighlight: Boolean,
     systemStats: SystemStats,
+    engineMemory: EngineMemory? = null,
     onLoadModel: () -> Unit,
     onUnloadModel: () -> Unit,
     onOpenChat: () -> Unit,
@@ -108,7 +110,7 @@ fun HomeScreen(
             )
         }
 
-        item { SystemStatusCard(stats = systemStats) }
+        item { SystemStatusCard(stats = systemStats, engineMemory = engineMemory) }
 
         item {
             Row(
@@ -518,8 +520,32 @@ private fun StatusHero(
 
 }
 
+private fun fmtMem(mib: Double): String =
+    if (mib >= 100.0) String.format("%.0f MiB", mib) else String.format("%.1f MiB", mib)
+
 @Composable
-private fun SystemStatusCard(stats: SystemStats) {
+private fun engineBreakdown(stats: SystemStats, mem: EngineMemory?): String? {
+    if (mem == null) return null
+    val peak = stats.enginePeakMiB ?: mem.peakMiB
+    val head = if (peak > 0) "${Tr.ui("峰值")} ${fmtMem(peak)}  ·  " else ""
+    val parts = ArrayList<String>(6)
+    parts += "${Tr.ui("内存池")} ${fmtMem(mem.arenaMiB)}"
+    parts += "${Tr.ui("词表/元数据")} ${fmtMem(mem.vocabMiB)}"
+    if (mem.active) {
+        // the engine holds a llama_context right now: KV cache and compute buffers are resident
+        parts += "${Tr.ui("KV 缓存")} ${fmtMem(mem.kvMiB)}${if (mem.kvEstimated) " ≈" else ""}"
+        if (mem.probeOk) parts += "${Tr.ui("运行缓冲")} ${fmtMem(mem.runtimeMiB)}"
+    }
+    parts += "${Tr.ui("其它")} ≈${fmtMem(mem.otherMiB)}"
+    val body = head + parts.joinToString("  ·  ")
+    if (mem.active || !mem.probeOk) return body
+    // idle: show what the next generation will add on top
+    return body + "\n" + "${Tr.ui("生成时加")} KV ${fmtMem(mem.kvMiB)}${if (mem.kvEstimated) " ≈" else ""} · " +
+        "${Tr.ui("运行缓冲")} ${fmtMem(mem.runtimeMiB)}"
+}
+
+@Composable
+private fun SystemStatusCard(stats: SystemStats, engineMemory: EngineMemory?) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = MaterialTheme.shapes.large,
@@ -556,6 +582,38 @@ private fun SystemStatusCard(stats: SystemStats) {
                 val write = stats.writeMiBs?.let { String.format("%.1f MB/s", it) } ?: "—"
                 MetricItem("磁盘读", read, Modifier.weight(1f))
                 MetricItem("磁盘写", write, Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(8.dp))
+            Row {
+                MetricItem(
+                    Tr.ui("应用"),
+                    stats.appPssMiB?.let { fmtMem(it) } ?: "—",
+                    Modifier.weight(1f),
+                )
+                MetricItem(
+                    Tr.ui("推理引擎"),
+                    (stats.engineRssMiB ?: engineMemory?.rssMiB)?.let { fmtMem(it) } ?: "—",
+                    Modifier.weight(1.2f),
+                )
+                MetricItem(
+                    Tr.ui("可用"),
+                    if (stats.memTotalMiB > 0) fmtMem(stats.memAvailMiB) else "—",
+                    Modifier.weight(1f),
+                )
+            }
+            val breakdown = engineBreakdown(stats, engineMemory)
+            if (breakdown != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = Tr.ui("引擎明细"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = breakdown,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

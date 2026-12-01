@@ -26,12 +26,14 @@ import com.hornstudio.diskinfer.data.ModelFiles
 import com.hornstudio.diskinfer.data.ModelsRepository
 import com.hornstudio.diskinfer.data.SessionStore
 import com.hornstudio.diskinfer.data.SettingsStore
+import com.hornstudio.diskinfer.data.EngineMemory
 import com.hornstudio.diskinfer.data.SystemMonitor
 import com.hornstudio.diskinfer.data.SystemStats
 import com.hornstudio.diskinfer.data.StoredMessage
 import com.hornstudio.diskinfer.data.iconKeyFor
 import com.hornstudio.diskinfer.engine.ChatTurn
 import com.hornstudio.diskinfer.engine.EngineController
+import com.hornstudio.diskinfer.engine.EngineMetrics
 import com.hornstudio.diskinfer.engine.EnginePackInstaller
 import com.hornstudio.diskinfer.engine.EnginePhase
 import com.hornstudio.diskinfer.engine.EngineProgress
@@ -113,6 +115,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val systemMonitor = SystemMonitor(app)
     var systemStats by mutableStateOf(SystemStats())
         private set
+    var engineMemory by mutableStateOf<EngineMemory?>(null)
+        private set
+    private var engineMetricsProbed = false
 
     var loadUi by mutableStateOf<LoadUi?>(null)
         private set
@@ -247,11 +252,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.Default) {
             while (isActive) {
                 delay(1000)
+                val st = controller.status.value
                 val stats = withContext(Dispatchers.IO) {
                     val pids = listOfNotNull(runCatching { controller.enginePid() }.getOrNull())
                     runCatching { systemMonitor.sample(pids) }.getOrDefault(SystemStats())
                 }
                 systemStats = stats
+                if (st.phase == EnginePhase.READY && st.port > 0) {
+                    // first poll after a load also asks the engine to measure the
+                    // KV / recurrent / compute sizes with a throw-away context
+                    val probeNow = !engineMetricsProbed && !isGenerating && loadUi == null
+                    val mem = withContext(Dispatchers.IO) {
+                        runCatching { EngineMetrics.fetch(st.port, probeNow) }.getOrNull()
+                    }
+                    if (mem != null) {
+                        engineMemory = mem
+                        if (probeNow) engineMetricsProbed = true
+                    }
+                } else {
+                    engineMemory = null
+                    engineMetricsProbed = false
+                }
             }
         }
     }

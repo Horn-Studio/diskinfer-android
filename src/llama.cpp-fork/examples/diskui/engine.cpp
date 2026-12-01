@@ -78,6 +78,32 @@ unsigned long long rss_bytes() {
 #endif
 }
 
+// peak resident set size of this process (0 when the platform cannot report it)
+unsigned long long rss_hwm_bytes() {
+#if defined(_WIN32)
+    PROCESS_MEMORY_COUNTERS pmc;
+    if (GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof(pmc))) {
+        return (unsigned long long) pmc.PeakWorkingSetSize;
+    }
+    return 0;
+#else
+    FILE * f = fopen("/proc/self/status", "r");
+    if (f == nullptr) {
+        return 0;
+    }
+    char line[256];
+    unsigned long long kb = 0;
+    while (fgets(line, sizeof(line), f) != nullptr) {
+        if (strncmp(line, "VmHWM:", 6) == 0) {
+            kb = strtoull(line + 6, nullptr, 10);
+            break;
+        }
+    }
+    fclose(f);
+    return kb * 1024ull;
+#endif
+}
+
 // MemAvailable in bytes (0 when unknown)
 unsigned long long mem_available_bytes() {
 #if defined(_WIN32)
@@ -742,6 +768,11 @@ mem_estimate engine::probe_memory(int n_ctx, int n_ubatch,
         m_mem_cache_kv_v  = kv_type_v;
         m_mem_cache_fa    = flash_attn;
         m_mem_cache_model = model;
+        // the monitor reads the last known run parameters; a probe is exactly the
+        // parameter set the next run will use, so publish it here as well
+        m_last_n_ctx = n_ctx;
+        m_last_kv_k  = (int) kv_type_k;
+        m_last_kv_v  = (int) kv_type_v;
     }
     return e;
 }
@@ -780,6 +811,100 @@ int engine::chat_template_extra_tokens() {
 }
 
 // ---- live state ------------------------------------------------------------
+
+std::string engine::memory_json() {
+    llama_model * model = nullptr;
+    {
+        std::lock_guard<std::mutex> lk(m_model_mtx);
+        model = m_model;
+    }
+
+    const unsigned long long rss = rss_bytes();
+    const unsigned long long hwm = rss_hwm_bytes();
+
+    llama_disk::llama_disk_stats ds{};
+    llama_disk::get_stats(&ds);
+
+    const int n_ctx    = m_last_n_ctx.load();
+    const int kv_k     = m_last_kv_k.load();
+    const int kv_v     = m_last_kv_v.load();
+
+    int n_layer = 0, n_embd = 0, n_head = 0, n_head_kv = 0;
+    if (model != nullptr) {
+        n_layer    = llama_model_n_layer(model);
+        n_embd     = llama_model_n_embd(model);
+        n_head     = llama_model_n_head(model);
+        n_head_kv  = llama_model_n_head_kv(model);
+    }
+    const int head_dim = n_head > 0 ? n_embd / n_head : 0;
+
+    // KV cache estimate: ctx * layers * (K + V) * kv_heads * head_dim * type size.
+    // Hybrid models (some layers are recurrent) overestimate here; when a probe
+    // for the same parameters is cached its measured value is used instead.
+    auto type_sizef = [] (ggml_type t) -> double {
+        const int blck = ggml_blck_size(t);
+        return blck > 0 ? (double) ggml_type_size(t) / (double) blck : 0.0;
+    };
+    const double sz_k = model != nullptr ? type_sizef((ggml_type) kv_k) : 0.0;
+    const double sz_v = model != nullptr ? type_sizef((ggml_type) kv_v) : 0.0;
+    unsigned long long kv_est = 0;
+    if (n_ctx > 0 && n_layer > 0 && head_dim > 0) {
+        kv_est = (unsigned long long) ((double) n_ctx * (double) n_layer *
+                                       (double) n_head_kv * (double) head_dim * (sz_k + sz_v));
+    }
+
+    bool probe_ok = false;
+    unsigned long long p_kv = 0, p_recurrent = 0, p_compute = 0, p_scratch = 0, p_base = 0;
+    {
+        std::lock_guard<std::mutex> lk(m_model_mtx);
+        if (m_mem_cache.ok && m_mem_cache_model == model &&
+                m_mem_cache_ctx == n_ctx &&
+                m_mem_cache_kv_k == (ggml_type) kv_k && m_mem_cache_kv_v == (ggml_type) kv_v) {
+            probe_ok   = true;
+            p_kv       = m_mem_cache.kv;
+            p_recurrent = m_mem_cache.recurrent;
+            p_compute  = m_mem_cache.compute;
+            p_scratch  = m_mem_cache.scratch;
+            p_base     = m_mem_cache.base_rss;
+        }
+    }
+    const unsigned long long kv_out = probe_ok ? p_kv : kv_est;
+
+    const size_t lm_start   = llama_load_mem_rss_kb(LLAMA_LOAD_MEM_START);
+    const size_t lm_loader  = llama_load_mem_rss_kb(LLAMA_LOAD_MEM_LOADER);
+    const size_t lm_vocab   = llama_load_mem_rss_kb(LLAMA_LOAD_MEM_VOCAB);
+    const size_t lm_tensors = llama_load_mem_rss_kb(LLAMA_LOAD_MEM_TENSORS);
+    auto delta = [](size_t hi, size_t lo) -> size_t { return hi >= lo ? hi - lo : 0; };
+
+    char buf[2048];
+    snprintf(buf, sizeof(buf),
+        "{\"ok\":%d,\"rss_kb\":%llu,\"hwm_kb\":%llu,"
+        "\"arena_kb\":%llu,\"registered_kb\":%llu,\"tiny\":%d,"
+        "\"n_ctx\":%d,\"n_layer\":%d,\"n_embd\":%d,\"n_head\":%d,\"n_head_kv\":%d,"
+        "\"kv_type_k\":\"%s\",\"kv_type_v\":\"%s\",\"kv_kb\":%llu,\"kv_is_estimate\":%d,"
+        "\"active\":%d,"
+        "\"load\":{\"start_kb\":%llu,\"loader_kb\":%llu,\"vocab_kb\":%llu,\"tensors_kb\":%llu,"
+        "\"meta_kb\":%llu,\"vocab_delta_kb\":%llu,\"tensors_delta_kb\":%llu},"
+        "\"probe\":{\"ok\":%d,\"kv_kb\":%llu,\"recurrent_kb\":%llu,\"compute_kb\":%llu,"
+        "\"scratch_kb\":%llu,\"base_rss_kb\":%llu}}",
+        model != nullptr ? 1 : 0,
+        (unsigned long long) rss / 1024, (unsigned long long) hwm / 1024,
+        (unsigned long long) ds.arena_bytes / 1024,
+        (unsigned long long) ds.registered_bytes / 1024,
+        ds.tiny,
+        n_ctx, n_layer, n_embd, n_head, n_head_kv,
+        ggml_type_name((ggml_type) kv_k), ggml_type_name((ggml_type) kv_v),
+        (unsigned long long) kv_out / 1024, probe_ok ? 0 : 1,
+        busy() ? 1 : 0,
+        (unsigned long long) lm_start, (unsigned long long) lm_loader,
+        (unsigned long long) lm_vocab, (unsigned long long) lm_tensors,
+        (unsigned long long) delta(lm_loader, lm_start),
+        (unsigned long long) delta(lm_vocab, lm_loader),
+        (unsigned long long) delta(lm_tensors, lm_vocab),
+        probe_ok ? 1 : 0,
+        p_kv / 1024, p_recurrent / 1024, p_compute / 1024, p_scratch / 1024, p_base / 1024);
+    return std::string(buf);
+}
 
 live_state engine::snapshot() const {
     std::lock_guard<std::mutex> lk(m_live_mtx);
@@ -1172,6 +1297,9 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
         res.error  = "failed to create a llama_context";
         return res;
     }
+    m_last_n_ctx = n_ctx;
+    m_last_kv_k  = (int) gp.kv_type_k;
+    m_last_kv_v  = (int) gp.kv_type_v;
 
     if (m_cluster_master && !m_cluster_link.connected()) {
         if (!m_cluster_link.connect_master(m_cluster_host, m_cluster_port)) {

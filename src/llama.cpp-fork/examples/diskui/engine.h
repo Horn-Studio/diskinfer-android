@@ -157,6 +157,11 @@ public:
                               int flash_attn = -1);
     unsigned long long model_ram() const;
 
+    // live memory breakdown for the monitor UI, as a JSON object:
+    // process RSS/peak, disk arena, KV cache, and the model-load checkpoints
+    // (metadata / vocab / tensor deltas) reported by llama.cpp
+    std::string memory_json();
+
     // route llama.cpp's log (the TUI installs its callback here so that probe_memory()
     // can capture the memory-size lines)
     using llama_logger_t = void (*)(enum ggml_log_level, const char *, void *);
@@ -218,6 +223,9 @@ private:
     std::atomic<bool>   m_moe_loaded{ false };
     int                 m_arena_mb = 0;          // requested arena, 0 = auto
     unsigned long long  m_model_ram = 0;         // RSS delta of llama_model_load_from_file()
+    std::atomic<int>    m_last_n_ctx{ 0 };       // context size of the last run
+    std::atomic<int>    m_last_kv_k{ (int) GGML_TYPE_F16 };
+    std::atomic<int>    m_last_kv_v{ (int) GGML_TYPE_F16 };
     unsigned long long  m_base_rss  = 0;         // process RSS right after the model load
     mem_estimate        m_mem_cache;
     int                 m_mem_cache_ctx  = -1;

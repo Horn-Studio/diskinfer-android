@@ -606,6 +606,16 @@ extern "C" {
     LLAMA_API int32_t llama_model_n_head_kv    (const struct llama_model * model);
     LLAMA_API int32_t llama_model_n_swa        (const struct llama_model * model);
 
+// diagnostic RSS checkpoints (KiB) recorded by the model loader; 0 when unknown
+enum llama_load_mem_stage {
+    LLAMA_LOAD_MEM_START   = 0, // before the GGUF metadata is read
+    LLAMA_LOAD_MEM_LOADER  = 1, // after the GGUF metadata + tensor table is in memory
+    LLAMA_LOAD_MEM_VOCAB   = 2, // after the tokenizer / vocab has been built
+    LLAMA_LOAD_MEM_TENSORS = 3, // after tensor registration, model load finished
+    LLAMA_LOAD_MEM_COUNT   = 4,
+};
+LLAMA_API size_t llama_load_mem_rss_kb(enum llama_load_mem_stage stage);
+
     // Get the model's RoPE frequency scaling factor
     LLAMA_API float llama_model_rope_freq_scale_train(const struct llama_model * model);
 

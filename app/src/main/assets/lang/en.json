@@ -416,7 +416,7 @@
   "吊销「${key.name}」后，使用该密钥的客户端会立即收到 401。": "After revoking \"${key.name}\", clients using this key will immediately receive a 401.",
   "删除「${key.name}」后无法恢复。": "Deleting \"${key.name}\" cannot be undone.",
   "生成中": "Generating",
-  "可用": "Available",
+  "可用": "Free",
   "已吊销": "Revoked",
   "sk-你的密钥": "sk-your-key",
   "模型id": "Model ID",
@@ -661,7 +661,7 @@
   "引擎加载中…": "Loading engine…",
   "当前模型": "Current Model",
   "未选择": "Not Selected",
-  "内存池": "Memory Pool",
+  "内存池": "Arena",
   "自动": "Auto",
   "上下文": "Context",
   "请先加载模型，再发送消息": "Please load a model before sending messages",
@@ -874,5 +874,12 @@
   "自动按内存档位（32–256 MiB），省内存优先": "Auto window by RAM tier (32-256 MiB); memory first",
   "自动（8–64 MiB）": "Auto (8-64 MiB)",
   "自动 8–64 MiB（按内存档位），可手动 1 MiB 起；root 后上限 8192 MiB": "Auto 8-64 MiB by RAM tier; manual from 1 MiB; up to 8192 MiB with root",
-  "自动 8–64 MiB（按内存档位），可手动 1 MiB 起，极致省内存": "Auto 8-64 MiB by RAM tier; manual from 1 MiB; minimum RSS"
+  "自动 8–64 MiB（按内存档位），可手动 1 MiB 起，极致省内存": "Auto 8-64 MiB by RAM tier; manual from 1 MiB; minimum RSS",
+  "推理引擎": "Engine",
+  "引擎明细": "Engine breakdown",
+  "KV 缓存": "KV cache",
+  "词表/元数据": "Vocab/meta",
+  "运行缓冲": "Runtime buffers",
+  "其它": "Other",
+  "生成时加": "Adds when generating"
 }

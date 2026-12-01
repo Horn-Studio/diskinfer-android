@@ -2161,16 +2161,16 @@ struct llama_vocab::impl {
     std::vector<llama_token>                     sorted_token_ids; // id_to_token ids sorted by text
 
     std::vector<llama_token> cache_special_tokens;
-    std::string           cache_piece_buf;  // llama_token_to_piece(special = true), packed
-    std::vector<uint32_t> cache_piece_off;  // n_tokens + 1 offsets into cache_piece_buf
+    // NOTE: there is no up-front token-to-piece cache any more: detokenize calls
+    // token_to_piece() once per emitted token, so pre-rendering all 250k pieces only
+    // wasted ~2.7 MiB. The fallback path rebuilds a piece on demand instead.
 
     // BPE merges, packed: all merge parts live in one char buffer and the index is a
     // hash-sorted vector (24 bytes/merge) instead of a pair<string_view> hash map plus
     // a deque of duplicated strings (~100 bytes/merge for large vocabs).
     struct bpe_rank_entry {
-        uint64_t hash;
+        uint32_t hash;
         uint32_t off_left;
-        uint32_t off_right;
         uint16_t len_left;
         uint16_t len_right;
         int32_t  rank;
@@ -2178,7 +2178,7 @@ struct llama_vocab::impl {
     std::string                bpe_rank_buf;
     std::vector<bpe_rank_entry> bpe_ranks; // sorted by (hash, rank)
 
-    static uint64_t bpe_hash(std::string_view l, std::string_view r);
+    static uint32_t bpe_hash(std::string_view l, std::string_view r);
     int bpe_rank(std::string_view l, std::string_view r) const;
 
     // set of all tokens that cause "end of generation"
@@ -2234,9 +2234,7 @@ struct llama_vocab::impl {
 
     void tokenizer_st_partition(std::forward_list<fragment_buffer_variant> & buffer, bool parse_special) const;
 
-    std::string token_to_piece_for_cache(
-                  llama_token   token,
-                         bool   special) const;
+    // (the old token_to_piece_for_cache helper is gone)
 
 
     std::vector<llama_token> tokenize(
@@ -2260,8 +2258,6 @@ struct llama_vocab::impl {
                       int32_t   lstrip,
                          bool   special) const;
 
-    // use cached data
-    std::string_view token_to_piece_view(llama_token token) const;
     std::string token_to_piece(llama_token token) const;
 
     int32_t detokenize(
@@ -2351,9 +2347,8 @@ bool llama_vocab::impl::load_bpe_ranks(const gguf_context * ctx, const LLM_KV & 
         e.hash      = bpe_hash(left, right);
         e.off_left  = (uint32_t) bpe_rank_buf.size();
         e.len_left  = (uint16_t) left.size();
-        bpe_rank_buf.append(left);
-        e.off_right = (uint32_t) bpe_rank_buf.size();
         e.len_right = (uint16_t) right.size();
+        bpe_rank_buf.append(left);
         bpe_rank_buf.append(right);
         e.rank      = i;
         bpe_ranks.push_back(e);
@@ -2368,29 +2363,30 @@ bool llama_vocab::impl::load_bpe_ranks(const gguf_context * ctx, const LLM_KV & 
     return true;
 }
 
-uint64_t llama_vocab::impl::bpe_hash(std::string_view l, std::string_view r) {
-    // FNV-1a over both parts, with a separator mix so ("ab","c") != ("a","bc")
-    uint64_t h = 1469598103934665603ull;
+uint32_t llama_vocab::impl::bpe_hash(std::string_view l, std::string_view r) {
+    // FNV-1a over both parts, with a separator mix so ("ab","c") != ("a","bc").
+    // 32-bit is enough for a lookup index: equal hashes are verified byte-wise.
+    uint32_t h = 2166136261u;
     for (char c : l) {
         h ^= (unsigned char) c;
-        h *= 1099511628211ull;
+        h *= 16777619u;
     }
-    h ^= 0x9e3779b97f4a7c15ull;
+    h ^= 0x9e3779b9u;
     for (char c : r) {
         h ^= (unsigned char) c;
-        h *= 1099511628211ull;
+        h *= 16777619u;
     }
     return h;
 }
 
 int llama_vocab::impl::bpe_rank(std::string_view l, std::string_view r) const {
-    const uint64_t h = bpe_hash(l, r);
+    const uint32_t h = bpe_hash(l, r);
     auto it = std::lower_bound(bpe_ranks.begin(), bpe_ranks.end(), h,
-        [] (const bpe_rank_entry & e, uint64_t v) { return e.hash < v; });
+        [] (const bpe_rank_entry & e, uint32_t v) { return e.hash < v; });
     for (; it != bpe_ranks.end() && it->hash == h; ++it) {
         if (it->len_left == l.size() && it->len_right == r.size() &&
-                memcmp(bpe_rank_buf.data() + it->off_left,  l.data(), l.size()) == 0 &&
-                memcmp(bpe_rank_buf.data() + it->off_right, r.data(), r.size()) == 0) {
+                memcmp(bpe_rank_buf.data() + it->off_left, l.data(), l.size()) == 0 &&
+                memcmp(bpe_rank_buf.data() + it->off_left + it->len_left, r.data(), r.size()) == 0) {
             return it->rank;
         }
     }
@@ -3568,31 +3564,6 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
         LLAMA_LOG_INFO("%s: special tokens cache size = %u\n", __func__, (uint32_t) cache_special_tokens.size());
     }
 
-    // build token to piece cache (packed: one buffer + offsets keeps ~7 MiB less than
-    // a std::vector<std::string> for 250k-token vocabs)
-    {
-        size_t size_cache = 0;
-
-        // build into locals and publish only at the end: token_to_piece_for_cache()
-        // itself uses the fast path and must not see a half-filled cache
-        std::vector<uint32_t> off(n_tokens + 1, 0);
-        std::string buf;
-
-        for (uint32_t id = 0; id < n_tokens; ++id) {
-            const std::string piece = token_to_piece_for_cache(id, true);
-
-            off[id] = (uint32_t) buf.size();
-            buf += piece;
-
-            size_cache += piece.size();
-        }
-        off[n_tokens] = (uint32_t) buf.size();
-
-        cache_piece_off.swap(off);
-        cache_piece_buf.swap(buf);
-
-        LLAMA_LOG_INFO("%s: token to piece cache size = %.4f MB\n", __func__, size_cache / 1024.0 / 1024.0);
-    }
     llama_mem_trace("vocab: done");
 
     // Handle per token attributes
@@ -3906,22 +3877,6 @@ void llama_vocab::impl::tokenizer_st_partition(std::forward_list<fragment_buffer
 }
 
 // NOTE: avoid ever using this except for building the token_to_piece caches
-std::string llama_vocab::impl::token_to_piece_for_cache(llama_token token, bool special) const {
-    std::string piece;
-    piece.resize(piece.capacity());  // using string internal cache
-    const int n_chars = vocab.token_to_piece(token, &piece[0], piece.size(), 0, special);
-    if (n_chars < 0) {
-        piece.resize(-n_chars);
-        int check = vocab.token_to_piece(token, &piece[0], piece.size(), 0, special);
-        GGML_ASSERT(check == -n_chars);
-    }
-    else {
-        piece.resize(n_chars);
-    }
-
-    return piece;
-}
-
 static void llama_escape_whitespace(std::string & text) {
     replace_all(text, " ", escaped_space);
 }
@@ -4240,14 +4195,6 @@ int32_t llama_vocab::impl::token_to_piece(llama_token token, char * buf, int32_t
         return (int32_t) size;
     };
 
-    // if we have a cache - use it
-    {
-        if (!cache_piece_off.empty()) {
-            const std::string_view result = token_to_piece_view(token);
-            return _try_copy(result.data(), result.size());
-        }
-    }
-
     if (0 <= token && token < (int32_t) id_to_token.size()) {
         const std::string & token_text = id_to_token[token].text;
         switch (get_type()) {
@@ -4341,14 +4288,20 @@ int32_t llama_vocab::impl::token_to_piece(llama_token token, char * buf, int32_t
     return 0;
 }
 
-std::string_view llama_vocab::impl::token_to_piece_view(llama_token token) const {
-    GGML_ASSERT(token >= 0 && token + 1 < (llama_token) cache_piece_off.size());
-    const uint32_t off = cache_piece_off[token];
-    return std::string_view(cache_piece_buf.data() + off, cache_piece_off[token + 1] - off);
-}
-
 std::string llama_vocab::impl::token_to_piece(llama_token token) const {
-    return std::string(token_to_piece_view(token));
+    // detokenize() is the only hot caller and it decodes each token exactly once,
+    // so rendering the piece on demand is cheaper in RAM than caching all of them
+    std::string piece;
+    piece.resize(piece.capacity());
+    const int n_chars = token_to_piece(token, &piece[0], piece.size(), 0, true);
+    if (n_chars < 0) {
+        piece.resize(-n_chars);
+        const int check = token_to_piece(token, &piece[0], piece.size(), 0, true);
+        GGML_ASSERT(check == -n_chars);
+    } else {
+        piece.resize(n_chars);
+    }
+    return piece;
 }
 
 int32_t llama_vocab::impl::detokenize(
@@ -4778,8 +4731,8 @@ std::vector<std::string> llama_vocab::get_bpe_merges() const {
     std::vector<std::string> result(max_rank + 1);
 
     for (const auto & e : pimpl->bpe_ranks) {
-        result[e.rank] = std::string(pimpl->bpe_rank_buf.data() + e.off_left,  e.len_left) + " " +
-                         std::string(pimpl->bpe_rank_buf.data() + e.off_right, e.len_right);
+        result[e.rank] = std::string(pimpl->bpe_rank_buf.data() + e.off_left, e.len_left) + " " +
+                         std::string(pimpl->bpe_rank_buf.data() + e.off_left + e.len_left, e.len_right);
     }
 
     return result;

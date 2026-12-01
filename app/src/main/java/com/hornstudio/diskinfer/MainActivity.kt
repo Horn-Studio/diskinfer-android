@@ -370,6 +370,7 @@ private fun DiskinferAppContent(vm: AppViewModel) {
                     settings = vm.settings,
                     engineLabel = vm.engineLabel,
                     status = engineStatus,
+                    engineMemory = vm.engineMemory,
                     onAddModel = { pickModel() },
                     onAddRemoteModel = {
                         settingsRemoteToken += 1

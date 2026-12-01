@@ -261,6 +261,18 @@ struct server::impl {
         reply_json(res, 200, models_json(created));
     }
 
+    // memory monitor endpoint used by the app's home status card.
+    // ?probe=1 additionally creates a throw-away context so the KV / recurrent /
+    // compute sizes are measured by llama.cpp instead of estimated; only done
+    // while the engine is idle (it costs a few hundred ms).
+    void handle_metrics(const httplib::Request & req, httplib::Response & res) {
+        engine & eng = engine::get();
+        if (req.has_param("probe") && !eng.busy() && eng.loaded()) {
+            eng.probe_memory(opt.n_ctx, opt.n_ubatch, opt.kv_type_k, opt.kv_type_v, opt.flash_attn);
+        }
+        res.set_content(eng.memory_json(), "application/json");
+    }
+
     void handle_health(const httplib::Request &, httplib::Response & res) {
         const std::string id = model_id();
         reply_json(res, 200, json{
@@ -648,6 +660,9 @@ bool server::start(const options & opt, std::string & err) {
     });
     m->svr->Get("/health", [m](const httplib::Request & req, httplib::Response & res) {
         m->handle_health(req, res);
+    });
+    m->svr->Get("/metrics", [m](const httplib::Request & req, httplib::Response & res) {
+        m->handle_metrics(req, res);
     });
     m->svr->Post("/v1/chat/completions", [m](const httplib::Request & req, httplib::Response & res) {
         m->handle_chat(req, res);

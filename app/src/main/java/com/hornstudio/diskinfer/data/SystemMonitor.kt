@@ -8,9 +8,16 @@ data class SystemStats(
     val cpuPercent: Double? = null,
     val memUsedMiB: Double = 0.0,
     val memTotalMiB: Double = 0.0,
+    val memAvailMiB: Double = 0.0,
     val readMiBs: Double? = null,
     val writeMiBs: Double? = null,
     val scope: String = "应用 + 引擎",
+    // per-process memory (app = this process, engine = the native inference child)
+    val appPssMiB: Double? = null,
+    val appRssMiB: Double? = null,
+    val enginePssMiB: Double? = null,
+    val engineRssMiB: Double? = null,
+    val enginePeakMiB: Double? = null,
 )
 
 /**
@@ -18,7 +25,8 @@ data class SystemStats(
  *
  * Android 10+ hides system-wide /proc/stat and /proc/diskstats from normal apps,
  * so CPU and disk throughput are sampled from the app process plus the engine
- * child process (same UID). Memory comes from ActivityManager and is system-wide.
+ * child process (same UID). Memory comes from ActivityManager (system-wide) and
+ * from /proc/<pid>/status + /proc/<pid>/smaps_rollup for the two processes.
  */
 class SystemMonitor(context: Context) {
     private val activityManager = context.applicationContext
@@ -32,14 +40,18 @@ class SystemMonitor(context: Context) {
         val now = System.currentTimeMillis()
         val dt = if (lastAt > 0) (now - lastAt).coerceAtLeast(1) else 1000L
         lastAt = now
-        val pids = (listOf(android.os.Process.myPid()) + extraPids).distinct()
+        val appPid = android.os.Process.myPid()
+        val enginePid = extraPids.firstOrNull()
+        val pids = (listOf(appPid) + extraPids).distinct()
 
         var memUsed = 0.0
         var memTotal = 0.0
+        var memAvail = 0.0
         runCatching {
             val info = ActivityManager.MemoryInfo()
             activityManager?.getMemoryInfo(info)
             memTotal = info.totalMem / 1024.0 / 1024.0
+            memAvail = info.availMem / 1024.0 / 1024.0
             memUsed = (info.totalMem - info.availMem) / 1024.0 / 1024.0
         }
 
@@ -87,8 +99,14 @@ class SystemMonitor(context: Context) {
             cpuPercent = cpu,
             memUsedMiB = memUsed,
             memTotalMiB = memTotal,
+            memAvailMiB = memAvail,
             readMiBs = read,
             writeMiBs = write,
+            appPssMiB = readPssMiB(appPid),
+            appRssMiB = readStatusMiB(appPid, "VmRSS:"),
+            enginePssMiB = enginePid?.let { readPssMiB(it) },
+            engineRssMiB = enginePid?.let { readStatusMiB(it, "VmRSS:") },
+            enginePeakMiB = enginePid?.let { readStatusMiB(it, "VmHWM:") },
         )
     }
 
@@ -122,5 +140,29 @@ class SystemMonitor(context: Context) {
             }
         }
         return if (found) longArrayOf(read, write) else null
+    }
+
+    /** one of the /proc/<pid>/status keys, in MiB (VmRSS, VmHWM, ...) */
+    private fun readStatusMiB(pid: Int, key: String): Double? {
+        val lines = runCatching { File("/proc/$pid/status").readLines() }.getOrNull() ?: return null
+        for (line in lines) {
+            if (!line.startsWith(key)) continue
+            val kb = line.substringAfter(':').trim().split(Regex("\\s+")).firstOrNull()
+                ?.toLongOrNull() ?: return null
+            return kb / 1024.0
+        }
+        return null
+    }
+
+    /** proportional set size from smaps_rollup, which accounts shared pages per process */
+    private fun readPssMiB(pid: Int): Double? {
+        val lines = runCatching { File("/proc/$pid/smaps_rollup").readLines() }.getOrNull() ?: return null
+        for (line in lines) {
+            if (!line.startsWith("Pss:")) continue
+            val kb = line.substringAfter(':').trim().split(Regex("\\s+")).firstOrNull()
+                ?.toLongOrNull() ?: return null
+            return kb / 1024.0
+        }
+        return null
     }
 }
