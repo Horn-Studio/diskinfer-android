@@ -204,7 +204,7 @@ struct llama_vocab {
                          bool   special) const;
 
     // use cached data
-    const std::string & token_to_piece(llama_token token) const;
+    std::string token_to_piece(llama_token token) const;
 
     int32_t detokenize(
             const llama_token * tokens,
