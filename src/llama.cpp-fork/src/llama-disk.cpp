@@ -175,10 +175,12 @@ struct remote_cfg_t {
     std::atomic<bool> enabled{false};
     std::string host;
     int port = 0;
-    std::string path = "/model";
+    std::string path = "/model"; // "{}" is replaced with the model file index
 };
 
 static remote_cfg_t g_remote;
+// disk handle -> model file index, for split GGUFs served as individual URLs
+static std::unordered_map<int, int> g_remote_file;
 
 static bool remote_parse_url(const char * url) {
     if (url == nullptr) return false;
@@ -202,9 +204,15 @@ static bool remote_parse_url(const char * url) {
     return true;
 }
 
-static int64_t remote_read_at(uint8_t * dst, size_t n, size_t off) {
+static int64_t remote_read_at(int file_idx, uint8_t * dst, size_t n, size_t off) {
     if (n == 0) return 0;
     if (n > (64u << 20)) n = 64u << 20;
+
+    std::string path = g_remote.path;
+    const auto ph = path.find("{}");
+    if (ph != std::string::npos) {
+        path.replace(ph, 2, std::to_string(file_idx));
+    }
 
     struct addrinfo hints{};
     hints.ai_family = AF_UNSPEC;
@@ -230,7 +238,7 @@ static int64_t remote_read_at(uint8_t * dst, size_t n, size_t off) {
     if (sock < 0) return -1;
 
     const std::string request =
-        "GET " + g_remote.path + " HTTP/1.1\r\n" +
+        "GET " + path + " HTTP/1.1\r\n" +
         "Host: " + g_remote.host + ":" + port + "\r\n" +
         "Range: bytes=" + std::to_string(off) + "-" + std::to_string(off + n - 1) + "\r\n" +
         "Connection: close\r\n\r\n";
@@ -285,7 +293,10 @@ static int64_t remote_read_at(uint8_t * dst, size_t n, size_t off) {
 static int64_t read_at(disk_handle h, uint8_t * dst, size_t n, size_t off) {
 #if !defined(_WIN32)
     if (g_remote.enabled.load(std::memory_order_relaxed)) {
-        return remote_read_at(dst, n, off);
+        int file_idx = 0;
+        const auto it = g_remote_file.find((int) h);
+        if (it != g_remote_file.end()) file_idx = it->second;
+        return remote_read_at(file_idx, dst, n, off);
     }
 #endif
     return (int64_t) pread(h, dst, n, (off_t) (off));
@@ -2301,6 +2312,12 @@ void register_tensor(ggml_tensor * t, int fd, size_t off, size_t nbytes) {
         const int idx = (int) S.fds.size();
         S.fds.push_back(info);
         it = S.fd_map.emplace(fd, idx).first;
+#if !defined(_WIN32)
+        if (g_remote.enabled.load(std::memory_order_relaxed)) {
+            g_remote_file[(int) info.fd_buf] = idx;
+            if (info.fd != info.fd_buf) g_remote_file[(int) info.fd] = idx;
+        }
+#endif
     }
 
     disk_tensor dt;
@@ -2453,6 +2470,9 @@ void cleanup() {
     // so leave the state the way it was before init()
     S.fds.clear();
     S.fd_map.clear();
+#if !defined(_WIN32)
+    g_remote_file.clear();
+#endif
     S.tensors.clear();
     S.windows.clear();
     S.window_saved.clear();
