@@ -147,6 +147,12 @@ fun SettingsScreen(
                         checked = settings.keepScreenOn,
                         onCheckedChange = { onChange(settings.copy(keepScreenOn = it)) },
                     )
+                    SwitchRow(
+                        title = "极简模式",
+                        subtitle = "加载模型后进入极简聊天界面：只有输入、发送和生成状态，减少界面开销",
+                        checked = settings.minimalMode,
+                        onCheckedChange = { onChange(settings.copy(minimalMode = it)) },
+                    )
                     val context = LocalContext.current
                     var lang by remember { mutableStateOf(Tr.current()) }
                     Text(

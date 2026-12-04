@@ -50,6 +50,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +68,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -79,6 +81,7 @@ import com.hornstudio.diskinfer.ui.ModelBrowserScreen
 import com.hornstudio.diskinfer.ui.RunScreen
 import com.hornstudio.diskinfer.ui.SettingsScreen
 import com.hornstudio.diskinfer.ui.ClusterScreen
+import com.hornstudio.diskinfer.ui.MinimalChatScreen
 import androidx.compose.runtime.collectAsState
 import com.hornstudio.diskinfer.ui.RemoteWebViewDialog
 import com.hornstudio.diskinfer.ui.theme.DiskinferTheme
@@ -136,6 +139,22 @@ private fun DiskinferApp(vm: AppViewModel = viewModel()) {
         else -> systemDark
     }
     DiskinferTheme(darkTheme = dark, dynamicColor = settings.dynamicColor) {
+        // 设置里的主题可以覆盖系统深浅色，系统栏颜色/图标要跟着应用主题走，
+        // 否则强制深色时状态栏会保留浅色主题的白底。
+        val view = LocalView.current
+        val activityContext = LocalContext.current
+        val backgroundColor = MaterialTheme.colorScheme.background
+        SideEffect {
+            val window = (activityContext as? android.app.Activity)?.window ?: return@SideEffect
+            @Suppress("DEPRECATION")
+            window.statusBarColor = backgroundColor.toArgb()
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = backgroundColor.toArgb()
+            androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
         DiskinferAppContent(vm)
     }
 }
@@ -151,6 +170,8 @@ private fun DiskinferAppContent(vm: AppViewModel) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // 极简模式：在设置里打开后，点「加载模型」进入只有输入/发送/状态的极简界面
+    var minimalActive by rememberSaveable { mutableStateOf(false) }
     var showSessions by remember { mutableStateOf(false) }
     var showModelSearch by remember { mutableStateOf(false) }
     var showApiManager by remember { mutableStateOf(false) }
@@ -242,6 +263,27 @@ private fun DiskinferAppContent(vm: AppViewModel) {
             tab = 0
             vm.consumeRedirectToModels()
         }
+    }
+
+    // 极简模式全屏接管：不渲染顶栏、底部导航、snackbar 和底部面板，
+    // 用一个纯文本界面把 Compose 的界面开销压到最低。
+    if (minimalActive) {
+        BackHandler { minimalActive = false }
+        MinimalChatScreen(
+            modelName = vm.currentModel?.displayName ?: "",
+            engineLabel = vm.engineLabel,
+            status = engineStatus,
+            loadUi = vm.loadUi,
+            messages = vm.messages,
+            isGenerating = vm.isGenerating,
+            generation = vm.generationUi,
+            engineReady = vm.engineLoaded,
+            error = vm.lastError,
+            onSend = { text -> vm.sendMessage(text) },
+            onStop = { vm.stopGeneration() },
+            onExit = { minimalActive = false },
+        )
+        return
     }
 
     if (vm.clusterMonitor) {
@@ -392,7 +434,10 @@ private fun DiskinferAppContent(vm: AppViewModel) {
                     engineLoaded = vm.engineLoaded,
                     loadHighlight = vm.loadHighlight,
                     systemStats = vm.systemStats,
-                    onLoadModel = { vm.loadModel() },
+                    onLoadModel = {
+                        if (vm.settings.minimalMode) minimalActive = true
+                        vm.loadModel()
+                    },
                     onUnloadModel = { vm.unloadModel() },
                     onOpenChat = { tab = 1 },
                     onOpenSettings = { tab = settingsTab },

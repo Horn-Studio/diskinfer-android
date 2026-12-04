@@ -39,6 +39,8 @@ data class AppSettings(
     val themeMode: String = "system", // system | light | dark
     val dynamicColor: Boolean = true,
     val keepScreenOn: Boolean = false,
+    // 极简模式：加载模型后进入只有输入/发送/状态的极简聊天界面
+    val minimalMode: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("engineId", engineId)
@@ -74,6 +76,7 @@ data class AppSettings(
         put("themeMode", themeMode)
         put("dynamicColor", dynamicColor)
         put("keepScreenOn", keepScreenOn)
+        put("minimalMode", minimalMode)
     }
 
     companion object {
@@ -117,6 +120,7 @@ data class AppSettings(
             },
             dynamicColor = o.optBoolean("dynamicColor", true),
             keepScreenOn = o.optBoolean("keepScreenOn", false),
+            minimalMode = o.optBoolean("minimalMode", false),
         )
     }
 }

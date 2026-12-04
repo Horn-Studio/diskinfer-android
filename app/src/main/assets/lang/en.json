@@ -881,5 +881,12 @@
   "词表/元数据": "Vocab/meta",
   "运行缓冲": "Runtime buffers",
   "其它": "Other",
-  "生成时加": "Adds when generating"
+  "生成时加": "Adds when generating",
+  "极简模式": "Minimal mode",
+  "加载模型后进入极简聊天界面：只有输入、发送和生成状态，减少界面开销": "After loading a model, enter a minimal chat UI: only input, send, and generation status, to reduce UI overhead",
+  "输入文字开始对话": "Type to start chatting",
+  "你：": "You: ",
+  "AI：": "AI: ",
+  "等待首个 token…": "Waiting for first token…",
+  "未选择模型": "No model selected"
 }
