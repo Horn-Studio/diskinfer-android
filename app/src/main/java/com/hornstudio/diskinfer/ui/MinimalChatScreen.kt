@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -40,28 +39,34 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hornstudio.diskinfer.GenerationUi
 import com.hornstudio.diskinfer.LoadUi
+import com.hornstudio.diskinfer.data.EngineMemory
 import com.hornstudio.diskinfer.data.StoredMessage
-import com.hornstudio.diskinfer.engine.EnginePhase
-import com.hornstudio.diskinfer.engine.EngineStatus
+import com.hornstudio.diskinfer.data.SystemStats
 import com.hornstudio.diskinfer.i18n.Tr
+import java.util.Locale
 
 /**
- * 极简模式：只有一个输入框、发送按钮和生成状态。
+ * 极简模式：只有一个输入框、发送按钮和生成/系统状态。
  *
  * 不画顶部栏、底部导航、气泡、卡片、Markdown，纯文本流式输出，用来把
  * Compose 的界面开销压到最低。颜色全部取自 MaterialTheme，所以设置里的
  * 主题（跟随系统/浅色/深色）和动态取色会照常生效。
+ *
+ * 状态区显示：计算到第几层、生成速度、CPU 占用、磁盘读写、内存占用明细。
  */
 @Composable
 fun MinimalChatScreen(
     modelName: String,
     engineLabel: String,
-    status: EngineStatus,
     loadUi: LoadUi?,
     messages: List<StoredMessage>,
     isGenerating: Boolean,
     generation: GenerationUi?,
     engineReady: Boolean,
+    layerProgressSupported: Boolean,
+    stats: SystemStats,
+    engineMemory: EngineMemory?,
+    engineReadMiBs: Double?,
     error: String?,
     onSend: (String) -> Unit,
     onStop: () -> Unit,
@@ -86,6 +91,85 @@ fun MinimalChatScreen(
         keyboard?.hide()
         onSend(text)
         input = ""
+    }
+
+    fun fmt1(v: Double?): String = if (v == null || v <= 0.0) "—" else String.format(Locale.US, "%.1f", v)
+
+    // 状态第一行：层进度 / 生成 / 加载 / 错误
+    val stateLine: String = when {
+        error != null -> error
+        loadUi != null -> {
+            val pct = (loadUi.progress * 100f).toInt().coerceIn(0, 100)
+            "${pct}% · ${loadUi.stage}"
+        }
+        isGenerating -> {
+            val g = generation
+            val layer = if (layerProgressSupported && g != null && g.layer >= 0 && g.nLayer > 0) {
+                "第 ${(g.layer + 1).coerceAtMost(g.nLayer)}/${g.nLayer} 层 · "
+            } else {
+                ""
+            }
+            val tokens = g?.tokens ?: 0
+            val elapsed = (g?.elapsedMs ?: 0L) / 1000.0
+            if (tokens <= 0) {
+                "${layer}${Tr.ui("等待首个 token…")}"
+            } else {
+                val tps = if (elapsed > 0.1) tokens / elapsed else 0.0
+                String.format(
+                    Locale.US, "%s%s · %d tok · %.0fs · %.1f t/s",
+                    layer, Tr.ui("生成中"), tokens, elapsed, tps,
+                )
+            }
+        }
+        engineReady -> Tr.ui("就绪")
+        else -> Tr.ui("引擎未启动")
+    }
+
+    // 状态第二行：CPU + 磁盘（读速优先用引擎 /metrics 的实时差分，
+    // 因为 Android 普通应用读不到 /proc/<pid>/io）
+    val readMiBs = engineReadMiBs ?: stats.readMiBs
+    val ioLine = buildString {
+        append("CPU ")
+        append(stats.cpuPercent?.let { String.format(Locale.US, "%.0f%%", it) } ?: "—")
+        append("  ·  读 ")
+        append(fmt1(readMiBs))
+        append(" MB/s  ·  写 ")
+        append(fmt1(stats.writeMiBs))
+        append(" MB/s")
+    }
+
+    // 状态第三行：内存
+    val memLine = buildString {
+        append("应用 ")
+        append(stats.appPssMiB?.let { String.format(Locale.US, "%.1f", it) } ?: "—")
+        append("M  ·  引擎 ")
+        append(stats.engineRssMiB?.let { String.format(Locale.US, "%.1f", it) } ?: "—")
+        append("M  ·  可用 ")
+        append(String.format(Locale.US, "%.0f", stats.memAvailMiB))
+        append("M/")
+        append(String.format(Locale.US, "%.1f", stats.memTotalMiB / 1024.0))
+        append("G")
+    }
+
+    // 状态第四行：引擎内存明细
+    val detailLine: String? = engineMemory?.let { m ->
+        buildString {
+            append("池 ")
+            append(fmt1(m.arenaMiB))
+            append("  ·  词表 ")
+            append(fmt1(m.vocabMiB))
+            if (m.active) {
+                append("  ·  KV ")
+                append(fmt1(m.kvMiB))
+                if (m.probeOk) {
+                    append("  ·  运行 ")
+                    append(fmt1(m.runtimeMiB))
+                }
+            }
+            append("  ·  峰值 ")
+            append(fmt1(m.peakMiB))
+            append(" MiB")
+        }
     }
 
     Surface(
@@ -124,11 +208,55 @@ fun MinimalChatScreen(
                 )
             }
 
+            // 状态区：层进度 / CPU / 磁盘 / 内存明细
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                Text(
+                    text = stateLine,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = when {
+                        error != null -> MaterialTheme.colorScheme.error
+                        isGenerating -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = ioLine,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = memLine,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (detailLine != null) {
+                    Text(
+                        text = detailLine,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
             // 消息：纯文本，一行一条，没有气泡和圆角卡片
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .padding(top = 2.dp),
             ) {
                 if (messages.isEmpty()) {
                     Text(
@@ -165,49 +293,6 @@ fun MinimalChatScreen(
                     }
                 }
             }
-
-            // 状态行：加载进度 / 生成状态 / 错误 / 就绪
-            Text(
-                text = when {
-                    error != null -> error
-                    loadUi != null -> {
-                        val pct = (loadUi.progress * 100f).toInt().coerceIn(0, 100)
-                        "${pct}% · ${loadUi.stage}"
-                    }
-                    isGenerating -> {
-                        val tokens = generation?.tokens ?: 0
-                        val elapsed = (generation?.elapsedMs ?: 0L) / 1000.0
-                        if (tokens <= 0) {
-                            Tr.ui("等待首个 token…")
-                        } else {
-                            val tps = if (elapsed > 0.1) tokens / elapsed else 0.0
-                            String.format(
-                                java.util.Locale.US,
-                                "%s · %d tok · %s · %.1ft/s",
-                                Tr.ui("生成中"),
-                                tokens,
-                                String.format(java.util.Locale.US, "%.0fs", elapsed),
-                                tps,
-                            )
-                        }
-                    }
-                    engineReady -> Tr.t("就绪")
-                    else -> Tr.ui("引擎未启动")
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = if (error != null) {
-                    MaterialTheme.colorScheme.error
-                } else if (isGenerating) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 2.dp),
-            )
 
             // 输入：一个单行输入框 + 发送/停止
             Row(

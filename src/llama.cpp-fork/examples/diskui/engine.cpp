@@ -883,6 +883,7 @@ std::string engine::memory_json() {
         "\"n_ctx\":%d,\"n_layer\":%d,\"n_embd\":%d,\"n_head\":%d,\"n_head_kv\":%d,"
         "\"kv_type_k\":\"%s\",\"kv_type_v\":\"%s\",\"kv_kb\":%llu,\"kv_is_estimate\":%d,"
         "\"active\":%d,"
+        "\"disk\":{\"read_bytes\":%llu,\"read_ops\":%llu,\"io_us\":%llu},"
         "\"load\":{\"start_kb\":%llu,\"loader_kb\":%llu,\"vocab_kb\":%llu,\"tensors_kb\":%llu,"
         "\"meta_kb\":%llu,\"vocab_delta_kb\":%llu,\"tensors_delta_kb\":%llu},"
         "\"probe\":{\"ok\":%d,\"kv_kb\":%llu,\"recurrent_kb\":%llu,\"compute_kb\":%llu,"
@@ -896,6 +897,8 @@ std::string engine::memory_json() {
         ggml_type_name((ggml_type) kv_k), ggml_type_name((ggml_type) kv_v),
         (unsigned long long) kv_out / 1024, probe_ok ? 0 : 1,
         busy() ? 1 : 0,
+        (unsigned long long) ds.bytes, (unsigned long long) ds.loads,
+        (unsigned long long) ds.io_us,
         (unsigned long long) lm_start, (unsigned long long) lm_loader,
         (unsigned long long) lm_vocab, (unsigned long long) lm_tensors,
         (unsigned long long) delta(lm_loader, lm_start),

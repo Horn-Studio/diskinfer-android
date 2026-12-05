@@ -153,6 +153,12 @@ fun SettingsScreen(
                         checked = settings.minimalMode,
                         onCheckedChange = { onChange(settings.copy(minimalMode = it)) },
                     )
+                    SwitchRow(
+                        title = "省内存模式",
+                        subtitle = "上下文≤512、批大小≤2、内存池 4 MiB、单次输出≤256；重新加载模型后生效，牺牲速度换内存",
+                        checked = settings.lowMemoryMode,
+                        onCheckedChange = { onChange(settings.copy(lowMemoryMode = it)) },
+                    )
                     val context = LocalContext.current
                     var lang by remember { mutableStateOf(Tr.current()) }
                     Text(

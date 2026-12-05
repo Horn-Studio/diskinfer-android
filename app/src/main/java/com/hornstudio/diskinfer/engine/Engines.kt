@@ -561,9 +561,9 @@ class EngineController(
             "llamacpp" -> {
                 args += listOf(
                     "-m", model.path,
-                    "-c", settings.contextLength.toString(),
+                    "-c", settings.effectiveContextLength.toString(),
                     "-t", settings.threads.toString(),
-                    "-ub", settings.prefillBatch.toString(),
+                    "-ub", settings.effectivePrefillBatch.toString(),
                     "--host", host,
                     "--port", port.toString(),
                     "--no-webui",
@@ -581,8 +581,8 @@ class EngineController(
                 args += listOf(
                     "--api-only",
                     "-m", model.path,
-                    "-c", settings.contextLength.toString(),
-                    "-ub", settings.prefillBatch.toString(),
+                    "-c", settings.effectiveContextLength.toString(),
+                    "-ub", settings.effectivePrefillBatch.toString(),
                     "-t", settings.threads.toString(),
                     "--host", host,
                     "--port", port.toString(),
@@ -596,7 +596,10 @@ class EngineController(
                     else -> settings.flashAttn
                 }
                 if (flash != "auto") args += listOf("--flash-attn", flash)
-                if (!settings.arenaAuto) {
+                if (settings.lowMemoryMode) {
+                    // 省内存模式：把权重窗口压到 4 MiB，牺牲吞吐换生成期 RAM
+                    env["LLAMA_DISK_STREAM_MB"] = "4"
+                } else if (!settings.arenaAuto) {
                     env["LLAMA_DISK_STREAM_MB"] = settings.arenaMiB.toString()
                 } else {
                     // Auto arena is deliberately small: tiny-chunked streaming keeps
@@ -798,7 +801,7 @@ class EngineController(
                 val body = JSONObject().apply {
                     put("prompt", prompt)
                     put("stream", true)
-                    put("max_tokens", settings.maxTokens)
+                    put("max_tokens", settings.effectiveMaxTokens)
                     put("temperature", if (settings.greedy) 0.0 else settings.temperature.toDouble())
                     put("top_k", settings.topK)
                     put("top_p", settings.topP.toDouble())
@@ -835,7 +838,7 @@ class EngineController(
                 val body = JSONObject().apply {
                     put("messages", arr)
                     put("stream", true)
-                    put("max_tokens", settings.maxTokens)
+                    put("max_tokens", settings.effectiveMaxTokens)
                     put("temperature", if (settings.greedy) 0.0 else settings.temperature.toDouble())
                     put("top_k", settings.topK)
                     put("top_p", settings.topP.toDouble())

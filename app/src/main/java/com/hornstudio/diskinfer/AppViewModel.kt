@@ -117,6 +117,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var engineMemory by mutableStateOf<EngineMemory?>(null)
         private set
+    // 引擎磁盘流式读取的实时速度（由 /metrics 的累计读字节数做差分）
+    var engineDiskReadMiBs by mutableStateOf<Double?>(null)
+        private set
+    private var lastDiskBytes = -1L
+    private var lastDiskAt = 0L
     private var engineMetricsProbed = false
 
     var loadUi by mutableStateOf<LoadUi?>(null)
@@ -268,9 +273,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     if (mem != null) {
                         engineMemory = mem
                         if (probeNow) engineMetricsProbed = true
+                        val now = System.currentTimeMillis()
+                        if (lastDiskBytes >= 0L && mem.diskReadBytes >= lastDiskBytes && now > lastDiskAt) {
+                            val dt = (now - lastDiskAt).coerceAtLeast(200L)
+                            engineDiskReadMiBs = (mem.diskReadBytes - lastDiskBytes) / 1048576.0 / (dt / 1000.0)
+                        } else {
+                            engineDiskReadMiBs = 0.0
+                        }
+                        lastDiskBytes = mem.diskReadBytes
+                        lastDiskAt = now
                     }
                 } else {
                     engineMemory = null
+                    engineDiskReadMiBs = null
+                    lastDiskBytes = -1L
+                    lastDiskAt = 0L
                     engineMetricsProbed = false
                 }
             }

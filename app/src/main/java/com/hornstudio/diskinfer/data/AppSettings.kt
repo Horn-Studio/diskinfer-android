@@ -41,7 +41,16 @@ data class AppSettings(
     val keepScreenOn: Boolean = false,
     // 极简模式：加载模型后进入只有输入/发送/状态的极简聊天界面
     val minimalMode: Boolean = false,
+    // 省内存模式：上下文≤512、批≤2、内存池 4 MiB、单次输出≤256（重启引擎后生效）
+    val lowMemoryMode: Boolean = false,
 ) {
+    val effectiveContextLength: Int
+        get() = if (lowMemoryMode) minOf(contextLength, 512) else contextLength
+    val effectivePrefillBatch: Int
+        get() = if (lowMemoryMode) minOf(prefillBatch, 2) else prefillBatch
+    val effectiveMaxTokens: Int
+        get() = if (lowMemoryMode) minOf(maxTokens, 256) else maxTokens
+
     fun toJson(): JSONObject = JSONObject().apply {
         put("engineId", engineId)
         put("selectedModelId", selectedModelId ?: JSONObject.NULL)
@@ -77,6 +86,7 @@ data class AppSettings(
         put("dynamicColor", dynamicColor)
         put("keepScreenOn", keepScreenOn)
         put("minimalMode", minimalMode)
+        put("lowMemoryMode", lowMemoryMode)
     }
 
     companion object {
@@ -120,6 +130,7 @@ data class AppSettings(
             },
             dynamicColor = o.optBoolean("dynamicColor", true),
             keepScreenOn = o.optBoolean("keepScreenOn", false),
+            lowMemoryMode = o.optBoolean("lowMemoryMode", false),
             minimalMode = o.optBoolean("minimalMode", false),
         )
     }

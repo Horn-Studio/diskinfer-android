@@ -33,6 +33,7 @@ object EngineMetrics {
         if (root.optInt("ok", 0) != 1) return null
         val load = root.optJSONObject("load") ?: JSONObject()
         val probe = root.optJSONObject("probe") ?: JSONObject()
+        val disk = root.optJSONObject("disk") ?: JSONObject()
 
         fun mb(obj: JSONObject, key: String): Double = obj.optDouble(key, 0.0) / 1024.0
 
@@ -49,6 +50,9 @@ object EngineMetrics {
             recurrentMiB = mb(probe, "recurrent_kb"),
             computeMiB = mb(probe, "compute_kb"),
             scratchMiB = mb(probe, "scratch_kb"),
+            diskReadBytes = disk.optLong("read_bytes", 0L),
+            diskReadOps = disk.optLong("read_ops", 0L),
+            diskIoUs = disk.optLong("io_us", 0L),
             active = root.optInt("active", 0) == 1,
         )
     }

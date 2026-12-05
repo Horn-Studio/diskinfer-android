@@ -21,6 +21,10 @@ data class EngineMemory(
     val recurrentMiB: Double = 0.0,
     val computeMiB: Double = 0.0,
     val scratchMiB: Double = 0.0,
+    // 引擎磁盘流式读的累计字节数（/metrics 的 disk.read_bytes，用来算实时读速）
+    val diskReadBytes: Long = 0,
+    val diskReadOps: Long = 0,
+    val diskIoUs: Long = 0,
     // true while the engine holds a llama_context (KV cache + compute buffers resident)
     val active: Boolean = false,
 ) {
