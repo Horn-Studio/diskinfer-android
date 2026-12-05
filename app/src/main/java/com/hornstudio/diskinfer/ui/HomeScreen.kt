@@ -437,10 +437,14 @@ private fun StatusHero(
                 MetricItem("当前模型", selectedModel?.displayName ?: "未选择", Modifier.weight(1.3f))
                 MetricItem(
                     "内存池",
-                    if (settings.arenaAuto) Tr.ui("自动") else "${settings.arenaMiB} MiB",
+                    if (settings.lowMemoryMode) "4 MiB · 省内存" else if (settings.arenaAuto) Tr.ui("自动") else "${settings.arenaMiB} MiB",
                     Modifier.weight(0.9f),
                 )
-                MetricItem("上下文", "${settings.contextLength} tok", Modifier.weight(0.8f))
+                MetricItem(
+                    "上下文",
+                    "${settings.effectiveContextLength} tok" + if (settings.lowMemoryMode) " · 省内存" else "",
+                    Modifier.weight(0.8f),
+                )
             }
             if (loadUi != null) {
                 Spacer(Modifier.height(12.dp))
