@@ -437,6 +437,7 @@ private fun DiskinferAppContent(vm: AppViewModel) {
                     engineLoaded = vm.engineLoaded,
                     loadHighlight = vm.loadHighlight,
                     systemStats = vm.systemStats,
+                    engineReadMiBs = vm.engineDiskReadMiBs,
                     onLoadModel = {
                         if (vm.settings.minimalMode) minimalActive = true
                         vm.loadModel()

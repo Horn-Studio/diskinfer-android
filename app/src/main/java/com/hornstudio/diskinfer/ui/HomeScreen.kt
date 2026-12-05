@@ -75,6 +75,7 @@ fun HomeScreen(
     loadHighlight: Boolean,
     systemStats: SystemStats,
     engineMemory: EngineMemory? = null,
+    engineReadMiBs: Double? = null,
     onLoadModel: () -> Unit,
     onUnloadModel: () -> Unit,
     onOpenChat: () -> Unit,
@@ -110,7 +111,7 @@ fun HomeScreen(
             )
         }
 
-        item { SystemStatusCard(stats = systemStats, engineMemory = engineMemory) }
+        item { SystemStatusCard(stats = systemStats, engineMemory = engineMemory, engineReadMiBs = engineReadMiBs) }
 
         item {
             Row(
@@ -549,7 +550,7 @@ private fun engineBreakdown(stats: SystemStats, mem: EngineMemory?): String? {
 }
 
 @Composable
-private fun SystemStatusCard(stats: SystemStats, engineMemory: EngineMemory?) {
+private fun SystemStatusCard(stats: SystemStats, engineMemory: EngineMemory?, engineReadMiBs: Double? = null) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = MaterialTheme.shapes.large,
@@ -582,7 +583,8 @@ private fun SystemStatusCard(stats: SystemStats, engineMemory: EngineMemory?) {
             }
             Spacer(Modifier.height(8.dp))
             Row {
-                val read = stats.readMiBs?.let { String.format("%.1f MB/s", it) } ?: "—"
+                val readMiBs = engineReadMiBs ?: stats.readMiBs
+        val read = readMiBs?.let { String.format("%.1f MB/s", it) } ?: "—"
                 val write = stats.writeMiBs?.let { String.format("%.1f MB/s", it) } ?: "—"
                 MetricItem("磁盘读", read, Modifier.weight(1f))
                 MetricItem("磁盘写", write, Modifier.weight(1f))
