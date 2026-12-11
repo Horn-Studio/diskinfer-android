@@ -7,4 +7,25 @@
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:windowBackground">#FFF8FAFC</item>
     </style>
+
+    <!-- 极简聊天 Activity：独立 :minimal 进程，纯 framework 控件，不加载 Compose/MD3 -->
+    <style name="Theme.Diskinfer.Minimal" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#FFF8FAFC</item>
+        <item name="android:navigationBarColor">#FFF8FAFC</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowBackground">#FFF8FAFC</item>
+        <item name="android:colorAccent">#FF3B6FD4</item>
+    </style>
+
+    <style name="Theme.Diskinfer.Minimal.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#FF121212</item>
+        <item name="android:navigationBarColor">#FF121212</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowBackground">#FF121212</item>
+        <item name="android:colorAccent">#FF8AB4F8</item>
+    </style>
 </resources>

@@ -2,6 +2,7 @@
 
 #include "llama.h"
 
+#include <cassert>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -92,9 +93,93 @@ struct llama_model_loader;
 
 struct llama_vocab {
     struct token_data {
-        std::string      text;
-        float            score;
-        llama_token_attr attr;
+        std::string_view text;
+        float            score = 0.0f;
+        llama_token_attr attr  = LLAMA_TOKEN_ATTR_NORMAL;
+    };
+
+    // Compact token table. Token bytes are packed into a single arena and the
+    // per-token offsets / scores / attrs live in parallel arrays. For a 248k
+    // token vocab this costs ~9 bytes/token + the text bytes, versus 40 bytes
+    // per token for a std::vector<token_data> (~6 MiB less resident memory).
+    // Texts are stored NUL-terminated so text_cstr() can be used directly.
+    class token_table {
+    public:
+        token_data operator[](size_t i) const { return at(i); }
+        token_data at(size_t i) const {
+            assert(i < score_.size());
+            const uint32_t begin = off_[i];
+            const uint32_t end   = off_[i + 1];
+            return { std::string_view(buf_.data() + begin, end - begin - 1), score_[i], (llama_token_attr) attr_[i] };
+        }
+
+        size_t size() const { return score_.size(); }
+        bool   empty() const { return score_.empty(); }
+
+        void clear() {
+            buf_.clear();
+            off_.clear();
+            score_.clear();
+            attr_.clear();
+        }
+
+        void resize(size_t n) {
+            if (n <= size()) {
+                return;
+            }
+            if (off_.empty()) {
+                off_.push_back(0);
+            }
+            for (size_t i = size(); i < n; ++i) {
+                score_.push_back(0.0f);
+                attr_.push_back((uint8_t) LLAMA_TOKEN_ATTR_UNDEFINED);
+                off_.push_back((uint32_t) buf_.size());
+                buf_.push_back('\0');
+            }
+        }
+
+        void append(std::string_view text, float score, llama_token_attr attr) {
+            if (off_.empty()) {
+                off_.push_back(0);
+            }
+            buf_.append(text.data(), text.size());
+            buf_.push_back('\0');
+            off_.push_back((uint32_t) buf_.size());
+            score_.push_back(score);
+            attr_.push_back((uint8_t) attr);
+        }
+
+        void set_attr(size_t i, llama_token_attr attr) {
+            assert(i < attr_.size());
+            attr_[i] = (uint8_t) attr;
+        }
+
+        // Rebuild the text arena from a vector of replacement strings (same
+        // length as the table). Used by tokenizer-specific marker stripping.
+        void replace_texts(const std::vector<std::string> & texts) {
+            assert(texts.size() == score_.size());
+            buf_.clear();
+            off_.clear();
+            off_.push_back(0);
+            for (const auto & t : texts) {
+                buf_.append(t);
+                buf_.push_back('\0');
+                off_.push_back((uint32_t) buf_.size());
+            }
+        }
+
+        const char * text_cstr(size_t i) const {
+            assert(i < score_.size());
+            return buf_.data() + off_[i];
+        }
+
+        std::string_view text_of(size_t i) const { return at(i).text; }
+
+    private:
+        std::string           buf_;
+        std::vector<uint32_t> off_;   // size() + 1 entries: start offsets, NUL-terminated texts
+        std::vector<float>    score_;
+        std::vector<uint8_t>  attr_;
     };
 
     struct normalizer_options {
@@ -133,7 +218,7 @@ struct llama_vocab {
 
     llama_token text_to_token(const std::string & text) const;
 
-    const token_data & get_token_data(llama_token id) const;
+    token_data get_token_data(llama_token id) const;
 
     const char *     token_get_text (llama_token id) const;
     float            token_get_score(llama_token id) const;

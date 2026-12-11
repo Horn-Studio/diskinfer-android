@@ -361,9 +361,20 @@ class EngineController(
                 val pid = dir.name.toIntOrNull() ?: return@forEach
                 if (pid == myPid) return@forEach
                 val cmdline = runCatching { File(dir, "cmdline").readText().replace('\u0000', ' ') }.getOrNull() ?: return@forEach
-                if (markers.any { cmdline.contains(it) }) {
-                    runCatching { android.os.Process.killProcess(pid) }
-                }
+                if (!markers.any { cmdline.contains(it) }) return@forEach
+                // Only kill engines that belong to this process or are orphaned
+                // (parent == init). Engines owned by another live process of the
+                // same app (e.g. the :minimal chat process) must not be touched:
+                // AppViewModel.onCleared() runs in the main process when the user
+                // enters minimal mode and used to kill the lightweight process's
+                // engine by accident.
+                val ppid = runCatching {
+                    val stat = File(dir, "stat").readText()
+                    val close = stat.lastIndexOf(')')
+                    stat.substring(close + 2).trim().split(Regex("\\s+")).getOrNull(1)?.toIntOrNull()
+                }.getOrNull()
+                if (ppid != null && ppid != 1 && ppid != myPid) return@forEach
+                runCatching { android.os.Process.killProcess(pid) }
             }
         }
     }

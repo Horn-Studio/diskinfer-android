@@ -81,7 +81,6 @@ import com.hornstudio.diskinfer.ui.ModelBrowserScreen
 import com.hornstudio.diskinfer.ui.RunScreen
 import com.hornstudio.diskinfer.ui.SettingsScreen
 import com.hornstudio.diskinfer.ui.ClusterScreen
-import com.hornstudio.diskinfer.ui.MinimalChatScreen
 import androidx.compose.runtime.collectAsState
 import com.hornstudio.diskinfer.ui.RemoteWebViewDialog
 import com.hornstudio.diskinfer.ui.theme.DiskinferTheme
@@ -89,6 +88,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import android.os.Handler
+import android.os.Looper
+import android.os.Process
+import com.hornstudio.diskinfer.data.ModelEntry
+import com.hornstudio.diskinfer.engine.EngineSpec
+import com.hornstudio.diskinfer.minimal.MinimalChatActivity
 
 const val APP_VERSION = "1.1.1"
 
@@ -125,6 +130,27 @@ class MainActivity : ComponentActivity() {
                 DiskinferApp()
             }
         }
+    }
+
+    /**
+     * 极简模式：把模型和引擎信息交给 :minimal 进程里的 MinimalChatActivity，
+     * 然后结束主界面。主进程只用于 Compose UI，启动完极简 Activity 后直接杀掉，
+     * 省掉整个 Compose/Material3 运行时的内存；引擎由 :minimal 进程自己拉起。
+     */
+    fun launchMinimalChat(model: ModelEntry?, engine: EngineSpec) {
+        if (model == null) return
+        val intent = Intent(this, MinimalChatActivity::class.java).apply {
+            putExtra(MinimalChatActivity.EXTRA_MODEL_JSON, model.toJson().toString())
+            putExtra(MinimalChatActivity.EXTRA_ENGINE_ID, engine.id)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }
+        startActivity(intent)
+        finishAndRemoveTask()
+        // 等极简 Activity 和它自己的引擎起来后，释放主进程（Compose 运行时）。
+        // 引擎属于 :minimal 进程，主进程退出不会影响它。
+        Handler(Looper.getMainLooper()).postDelayed({
+            Process.killProcess(Process.myPid())
+        }, 1500)
     }
 }
 
@@ -170,8 +196,6 @@ private fun DiskinferAppContent(vm: AppViewModel) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    // 极简模式：在设置里打开后，点「加载模型」进入只有输入/发送/状态的极简界面
-    var minimalActive by rememberSaveable { mutableStateOf(false) }
     var showSessions by remember { mutableStateOf(false) }
     var showModelSearch by remember { mutableStateOf(false) }
     var showApiManager by remember { mutableStateOf(false) }
@@ -263,30 +287,6 @@ private fun DiskinferAppContent(vm: AppViewModel) {
             tab = 0
             vm.consumeRedirectToModels()
         }
-    }
-
-    // 极简模式全屏接管：不渲染顶栏、底部导航、snackbar 和底部面板，
-    // 用一个纯文本界面把 Compose 的界面开销压到最低。
-    if (minimalActive) {
-        BackHandler { minimalActive = false }
-        MinimalChatScreen(
-            modelName = vm.currentModel?.displayName ?: "",
-            engineLabel = vm.engineLabel,
-            loadUi = vm.loadUi,
-            messages = vm.messages,
-            isGenerating = vm.isGenerating,
-            generation = vm.generationUi,
-            engineReady = vm.engineLoaded,
-            layerProgressSupported = vm.engineSpec.supportsLayerProgress,
-            stats = vm.systemStats,
-            engineMemory = vm.engineMemory,
-            engineReadMiBs = vm.engineDiskReadMiBs,
-            error = vm.lastError,
-            onSend = { text -> vm.sendMessage(text) },
-            onStop = { vm.stopGeneration() },
-            onExit = { minimalActive = false },
-        )
-        return
     }
 
     if (vm.clusterMonitor) {
@@ -439,8 +439,12 @@ private fun DiskinferAppContent(vm: AppViewModel) {
                     systemStats = vm.systemStats,
                     engineReadMiBs = vm.engineDiskReadMiBs,
                     onLoadModel = {
-                        if (vm.settings.minimalMode) minimalActive = true
-                        vm.loadModel()
+                        if (vm.settings.minimalMode) {
+                            // 极简模式：启动独立轻量 Activity，关掉主界面（Compose）并杀掉主进程
+                            (context as? MainActivity)?.launchMinimalChat(vm.currentModel, vm.engineSpec)
+                        } else {
+                            vm.loadModel()
+                        }
                     },
                     onUnloadModel = { vm.unloadModel() },
                     onOpenChat = { tab = 1 },

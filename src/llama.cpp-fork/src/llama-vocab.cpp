@@ -1431,7 +1431,7 @@ struct llm_tokenizer_rwkv : llm_tokenizer {
         // build trie
         for (uint32_t id = 0; id < vocab.n_tokens(); ++id) {
             const auto & data = vocab.get_token_data(id);
-            const auto text = llama_unescape_rwkv_token(data.text);
+            const auto text = llama_unescape_rwkv_token(std::string(data.text));
             token_matcher.insert((const char *) text.data(), text.size(), id);
         }
     }
@@ -1503,13 +1503,13 @@ struct llm_tokenizer_plamo2 : llm_tokenizer {
 
         for (size_t token_id = 0; token_id < vocab.n_tokens(); ++token_id) {
             const auto & entry = vocab.get_token_data(token_id);
-            tokens_.push_back(entry.text);
+            tokens_.push_back(std::string(entry.text));
             token_to_id[entry.text] = static_cast<llama_token>(token_id);
 
             // Handle byte tokens
             if (vocab.is_byte(token_id)) {
                 if (entry.text.length() == 6 && entry.text.substr(0, 3) == "<0x" && entry.text.back() == '>') {
-                    std::string hex_str = entry.text.substr(3, 2);
+                    std::string hex_str(entry.text.substr(3, 2));
                     if (std::isxdigit(static_cast<unsigned char>(hex_str[0])) && std::isxdigit(static_cast<unsigned char>(hex_str[1]))) {
                         int byte_val = std::stoi(hex_str, nullptr, 16);
                         bytes_[byte_val] = static_cast<llama_token>(token_id);
@@ -2157,7 +2157,7 @@ struct llama_vocab::impl {
 
     llama_metaspace_prepend_scheme metaspace_prepend_scheme = LLAMA_METASPACE_PREPEND_SCHEME_NEVER;
 
-    std::vector<token_data>                      id_to_token;
+    token_table                                   id_to_token;
     std::vector<llama_token>                     sorted_token_ids; // id_to_token ids sorted by text
 
     std::vector<llama_token> cache_special_tokens;
@@ -2979,7 +2979,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
         toktypes = (const int * ) gguf_get_arr_data(ctx, toktype_idx);
     }
 
-    id_to_token.resize(n_tokens);
+    id_to_token.clear();
 
     for (uint32_t i = 0; i < n_tokens; i++) {
         std::string word = gguf_get_arr_str(ctx, token_idx, i);
@@ -2990,29 +2990,28 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
 
         max_token_len = std::max(max_token_len, (int) word.size());
 
-        auto & token_data = id_to_token[i];
-        token_data.text  = std::move(word);
+        float token_score = 0.0f;
         if (scores) {
-            token_data.score = scores[i];
+            token_score = scores[i];
         } else if (iscores) {
-            token_data.score = static_cast<float>(iscores[i]);
-        } else {
-            token_data.score = 0.0f;
+            token_score = static_cast<float>(iscores[i]);
         }
-        token_data.attr  = LLAMA_TOKEN_ATTR_NORMAL;
 
+        llama_token_attr token_attr = LLAMA_TOKEN_ATTR_NORMAL;
         if (toktypes) {  //TODO: remove, required until per token attributes are available from GGUF file
             switch(toktypes[i]) {
-                case LLAMA_TOKEN_TYPE_UNKNOWN:      token_data.attr = LLAMA_TOKEN_ATTR_UNKNOWN;      break;
-                case LLAMA_TOKEN_TYPE_UNUSED:       token_data.attr = LLAMA_TOKEN_ATTR_UNUSED;       break;
-                case LLAMA_TOKEN_TYPE_NORMAL:       token_data.attr = LLAMA_TOKEN_ATTR_NORMAL;       break;
-                case LLAMA_TOKEN_TYPE_CONTROL:      token_data.attr = LLAMA_TOKEN_ATTR_CONTROL;      break;
-                case LLAMA_TOKEN_TYPE_USER_DEFINED: token_data.attr = LLAMA_TOKEN_ATTR_USER_DEFINED; break;
-                case LLAMA_TOKEN_TYPE_BYTE:         token_data.attr = LLAMA_TOKEN_ATTR_BYTE;         break;
-                case LLAMA_TOKEN_TYPE_UNDEFINED:    token_data.attr = LLAMA_TOKEN_ATTR_UNDEFINED;    break;
-                default:                            token_data.attr = LLAMA_TOKEN_ATTR_UNDEFINED;    break;
+                case LLAMA_TOKEN_TYPE_UNKNOWN:      token_attr = LLAMA_TOKEN_ATTR_UNKNOWN;      break;
+                case LLAMA_TOKEN_TYPE_UNUSED:       token_attr = LLAMA_TOKEN_ATTR_UNUSED;       break;
+                case LLAMA_TOKEN_TYPE_NORMAL:       token_attr = LLAMA_TOKEN_ATTR_NORMAL;       break;
+                case LLAMA_TOKEN_TYPE_CONTROL:      token_attr = LLAMA_TOKEN_ATTR_CONTROL;      break;
+                case LLAMA_TOKEN_TYPE_USER_DEFINED: token_attr = LLAMA_TOKEN_ATTR_USER_DEFINED; break;
+                case LLAMA_TOKEN_TYPE_BYTE:         token_attr = LLAMA_TOKEN_ATTR_BYTE;         break;
+                case LLAMA_TOKEN_TYPE_UNDEFINED:    token_attr = LLAMA_TOKEN_ATTR_UNDEFINED;    break;
+                default:                            token_attr = LLAMA_TOKEN_ATTR_UNDEFINED;    break;
             }
         }
+
+        id_to_token.append(word, token_score, token_attr);
     }
     GGML_ASSERT(id_to_token.size() == n_tokens);
 
@@ -3034,9 +3033,12 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
     if (tokenizer_model == "hybriddna") {
         const llama_token oov_id = text_to_token_impl("<oov>");
         if (oov_id != LLAMA_TOKEN_NULL) {
-            auto it = id_to_token.begin() + oov_id + 1;
-            for (; it != id_to_token.end(); ++it) {
-                std::string & text = it->text;
+            std::vector<std::string> texts(id_to_token.size());
+            for (size_t i = 0; i < texts.size(); ++i) {
+                texts[i] = std::string(id_to_token[i].text);
+            }
+            for (size_t i = (size_t) oov_id + 1; i < texts.size(); ++i) {
+                std::string & text = texts[i];
                 if (text.size() > dna_kmer_marker.size()
                         && text.compare(text.size() - dna_kmer_marker.size(), dna_kmer_marker.size(), dna_kmer_marker) == 0) {
                     text.erase(text.size() - dna_kmer_marker.size());
@@ -3048,6 +3050,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
                     }
                 }
             }
+            id_to_token.replace_texts(texts);
         }
     }
 
@@ -3198,7 +3201,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
         //       for now, we apply this workaround to find the tokens based on their text
 
         for (llama_token t_id = 0; t_id < (llama_token) id_to_token.size(); ++t_id) {
-            auto & attr = id_to_token[t_id].attr;
+            llama_token_attr attr = id_to_token[t_id].attr;
 
             // find EOT token: "<|eot_id|>", "<|im_end|>", "<end_of_turn>", etc.
             if (special_eot_id == LLAMA_TOKEN_NULL) {
@@ -3218,7 +3221,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
                     special_eot_id = t_id;
                     if ((attr & LLAMA_TOKEN_ATTR_CONTROL) == 0) {
                         LLAMA_LOG_WARN("%s: control-looking token: %6d '%s' was not control-type; this is probably a bug in the model. its type will be overridden\n",
-                                __func__, t_id, id_to_token[t_id].text.c_str());
+                                __func__, t_id, id_to_token[t_id].text.data());
                         attr = (llama_token_attr) (attr | LLAMA_TOKEN_ATTR_CONTROL);
                     }
                 }
@@ -3232,7 +3235,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
                     special_eom_id = t_id;
                     if ((attr & LLAMA_TOKEN_ATTR_CONTROL) == 0) {
                         LLAMA_LOG_WARN("%s: control-looking token: %6d '%s' was not control-type; this is probably a bug in the model. its type will be overridden\n",
-                                __func__, t_id, id_to_token[t_id].text.c_str());
+                                __func__, t_id, id_to_token[t_id].text.data());
                         attr = (llama_token_attr) (attr | LLAMA_TOKEN_ATTR_CONTROL);
                     }
                 }
@@ -3254,7 +3257,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
                     special_fim_pre_id = t_id;
                     if ((attr & LLAMA_TOKEN_ATTR_CONTROL) == 0) {
                         LLAMA_LOG_WARN("%s: control-looking token: %6d '%s' was not control-type; this is probably a bug in the model. its type will be overridden\n",
-                                __func__, t_id, id_to_token[t_id].text.c_str());
+                                __func__, t_id, id_to_token[t_id].text.data());
                         attr = (llama_token_attr) (attr | LLAMA_TOKEN_ATTR_CONTROL);
                     }
                 }
@@ -3276,7 +3279,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
                     special_fim_suf_id = t_id;
                     if ((attr & LLAMA_TOKEN_ATTR_CONTROL) == 0) {
                         LLAMA_LOG_WARN("%s: control-looking token: %6d '%s' was not control-type; this is probably a bug in the model. its type will be overridden\n",
-                                __func__, t_id, id_to_token[t_id].text.c_str());
+                                __func__, t_id, id_to_token[t_id].text.data());
                         attr = (llama_token_attr) (attr | LLAMA_TOKEN_ATTR_CONTROL);
                     }
                 }
@@ -3298,7 +3301,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
                     special_fim_mid_id = t_id;
                     if ((attr & LLAMA_TOKEN_ATTR_CONTROL) == 0) {
                         LLAMA_LOG_WARN("%s: control-looking token: %6d '%s' was not control-type; this is probably a bug in the model. its type will be overridden\n",
-                                __func__, t_id, id_to_token[t_id].text.c_str());
+                                __func__, t_id, id_to_token[t_id].text.data());
                         attr = (llama_token_attr) (attr | LLAMA_TOKEN_ATTR_CONTROL);
                     }
                 }
@@ -3316,7 +3319,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
                     special_fim_pad_id = t_id;
                     if ((attr & LLAMA_TOKEN_ATTR_CONTROL) == 0) {
                         LLAMA_LOG_WARN("%s: control-looking token: %6d '%s' was not control-type; this is probably a bug in the model. its type will be overridden\n",
-                                __func__, t_id, id_to_token[t_id].text.c_str());
+                                __func__, t_id, id_to_token[t_id].text.data());
                         attr = (llama_token_attr) (attr | LLAMA_TOKEN_ATTR_CONTROL);
                     }
                 }
@@ -3334,7 +3337,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
                     special_fim_rep_id = t_id;
                     if ((attr & LLAMA_TOKEN_ATTR_CONTROL) == 0) {
                         LLAMA_LOG_WARN("%s: control-looking token: %6d '%s' was not control-type; this is probably a bug in the model. its type will be overridden\n",
-                                __func__, t_id, id_to_token[t_id].text.c_str());
+                                __func__, t_id, id_to_token[t_id].text.data());
                         attr = (llama_token_attr) (attr | LLAMA_TOKEN_ATTR_CONTROL);
                     }
                 }
@@ -3349,11 +3352,12 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
                     special_fim_sep_id = t_id;
                     if ((attr & LLAMA_TOKEN_ATTR_CONTROL) == 0) {
                         LLAMA_LOG_WARN("%s: control-looking token: %6d '%s' was not control-type; this is probably a bug in the model. its type will be overridden\n",
-                                __func__, t_id, id_to_token[t_id].text.c_str());
+                                __func__, t_id, id_to_token[t_id].text.data());
                         attr = (llama_token_attr) (attr | LLAMA_TOKEN_ATTR_CONTROL);
                     }
                 }
             }
+                    id_to_token.set_attr(t_id, attr);
         }
 
         // auto-detect unused tokens: e.g. control tokens with the word "unused"
@@ -3362,14 +3366,14 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
             uint32_t n_unused = 0;
 
             for (llama_token t_id = 0; t_id < (llama_token) id_to_token.size(); ++t_id) {
-                auto & attr = id_to_token[t_id].attr;
+                llama_token_attr attr = id_to_token[t_id].attr;
 
                 if ((attr & LLAMA_TOKEN_ATTR_CONTROL) == 0) {
                     continue;
                 }
 
                 if ((attr & LLAMA_TOKEN_ATTR_UNUSED) == 0) {
-                    if (strstr(id_to_token[t_id].text.c_str(), "unused") != NULL) {
+                    if (strstr(id_to_token[t_id].text.data(), "unused") != NULL) {
                         attr = (llama_token_attr) (attr | LLAMA_TOKEN_ATTR_UNUSED);
                     }
                 }
@@ -3399,7 +3403,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
         }
 
         for (llama_token t_id = 0; t_id < (llama_token) id_to_token.size(); ++t_id) {
-            auto & attr = id_to_token[t_id].attr;
+            llama_token_attr attr = id_to_token[t_id].attr;
 
             if (false
                     || id_to_token[t_id].text == "<|eot_id|>"
@@ -3431,7 +3435,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
                 special_eog_ids.insert(t_id);
                 if ((attr & LLAMA_TOKEN_ATTR_CONTROL) == 0) {
                     LLAMA_LOG_WARN("%s: control-looking token: %6d '%s' was not control-type; this is probably a bug in the model. its type will be overridden\n",
-                            __func__, t_id, id_to_token[t_id].text.c_str());
+                            __func__, t_id, id_to_token[t_id].text.data());
                     attr = (llama_token_attr) (attr | LLAMA_TOKEN_ATTR_CONTROL);
                 }
             } else {
@@ -3439,7 +3443,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
                     // token is control, but not marked as EOG -> print a debug log
                     if (special_eog_ids.count(t_id) == 0) {
                         LLAMA_LOG_DEBUG("%s: control token: %6d '%s' is not marked as EOG\n",
-                                __func__, t_id, id_to_token[t_id].text.c_str());
+                                __func__, t_id, id_to_token[t_id].text.data());
                     }
                 }
             }
@@ -3447,11 +3451,11 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
 
         // @ngxson : quick hack for gpt-oss, always render these tokens
         for (llama_token t_id = 0; t_id < (llama_token) id_to_token.size(); ++t_id) {
-            auto & attr = id_to_token[t_id].attr;
+            llama_token_attr attr = id_to_token[t_id].attr;
 
             if (id_to_token[t_id].text == "<|channel|>" || id_to_token[t_id].text == "<|message|>" || id_to_token[t_id].text == "<|start|>" || id_to_token[t_id].text == "<|constrain|>") {
                 LLAMA_LOG_WARN("%s: setting token '%s' (%d) attribute to USER_DEFINED (%u), old attributes: %u\n",
-                        __func__, id_to_token[t_id].text.c_str(), t_id, LLAMA_TOKEN_ATTR_USER_DEFINED, attr);
+                        __func__, id_to_token[t_id].text.data(), t_id, LLAMA_TOKEN_ATTR_USER_DEFINED, attr);
 
                 attr = LLAMA_TOKEN_ATTR_USER_DEFINED;
             }
@@ -3495,9 +3499,9 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
                             __func__, tid, id_to_token.size());
                     continue;
                 }
-                auto & text = id_to_token[tid].text;
+                const auto text = id_to_token[tid].text;
 
-                LLAMA_LOG_INFO("%s:   - %d ('%s')\n", __func__, tid, text.c_str());
+                LLAMA_LOG_INFO("%s:   - %d ('%s')\n", __func__, tid, text.data());
 
                 if (text == "<|return|>") {
                     has_return = true;
@@ -3514,8 +3518,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
             if ((has_return && has_call && has_end) || (has_call && has_flush && has_end)) {
                 special_eog_ids.erase(end_id);
 
-                auto & attr = id_to_token[end_id].attr;
-                attr = LLAMA_TOKEN_ATTR_USER_DEFINED;
+                id_to_token.set_attr(end_id, LLAMA_TOKEN_ATTR_USER_DEFINED);
 
                 LLAMA_LOG_WARN("%s: special_eog_ids contains both '<|return|>' and '<|call|>', or '<|calls|>' and '<|flush|>' tokens, removing '<|end|>' token from EOG list\n", __func__);
             }
@@ -3545,8 +3548,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
             if (has_normal_s_marker && has_s) {
                 special_eog_ids.erase(s_id);
 
-                auto & attr = id_to_token[s_id].attr;
-                attr = LLAMA_TOKEN_ATTR_NORMAL;
+                id_to_token.set_attr(s_id, LLAMA_TOKEN_ATTR_NORMAL);
 
                 LLAMA_LOG_WARN("%s: '</s>' is a normal token here, removing it from EOG list\n", __func__);
             }
@@ -3589,7 +3591,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
         auto _set_tokenid_attr = [&] (const llama_token id, llama_token_attr attr, bool value) {
             uint32_t current = id_to_token.at(id).attr;
             current = value ? (current | attr) : (current & ~attr);
-            id_to_token[id].attr = (llama_token_attr) current;
+            id_to_token.set_attr(id, (llama_token_attr) current);
         };
 
         auto _set_token_attr = [&] (const std::string & token, llama_token_attr attr, bool value) {
@@ -3704,12 +3706,12 @@ uint8_t llama_vocab::impl::token_to_byte(llama_token id) const {
     switch (get_type()) {
         case LLAMA_VOCAB_TYPE_SPM:
         case LLAMA_VOCAB_TYPE_UGM: {
-            auto buf = token_data.text.substr(3, 2);
+            auto buf = std::string(token_data.text.substr(3, 2));
             return strtol(buf.c_str(), NULL, 16);
         }
         case LLAMA_VOCAB_TYPE_BPE: {
             // Gemma4 uses BPE with SPM-style byte fallback tokens (<0xXX>)
-            auto buf = token_data.text.substr(3, 2);
+            auto buf = std::string(token_data.text.substr(3, 2));
             return strtol(buf.c_str(), NULL, 16);
         }
         case LLAMA_VOCAB_TYPE_WPM: {
@@ -4202,7 +4204,7 @@ int32_t llama_vocab::impl::token_to_piece(llama_token token, char * buf, int32_t
     };
 
     if (0 <= token && token < (int32_t) id_to_token.size()) {
-        const std::string & token_text = id_to_token[token].text;
+        const std::string_view token_text = id_to_token[token].text;
         switch (get_type()) {
             case LLAMA_VOCAB_TYPE_WPM:
             case LLAMA_VOCAB_TYPE_SPM:
@@ -4213,7 +4215,7 @@ int32_t llama_vocab::impl::token_to_piece(llama_token token, char * buf, int32_t
                     return _try_copy(token_text.data(), token_text.size());
                 }
                 if (attr & LLAMA_TOKEN_ATTR_NORMAL) {
-                    std::string result = token_text;
+                    std::string result(token_text);
                     llama_unescape_whitespace(result);
                     return _try_copy(result.data(), result.size());
                 }
@@ -4235,11 +4237,11 @@ int32_t llama_vocab::impl::token_to_piece(llama_token token, char * buf, int32_t
                     }
                     if (escape_whitespaces) {
                         // SPM-style BPE: tokens contain ▁ for spaces
-                        std::string result = token_text;
+                        std::string result(token_text);
                         llama_unescape_whitespace(result);
                         return _try_copy(result.data(), result.size());
                     }
-                    std::string result = llama_decode_text(token_text);
+                    std::string result = llama_decode_text(std::string(token_text));
                     return _try_copy(result.data(), result.size());
                 }
                 if (attr & LLAMA_TOKEN_ATTR_BYTE) {
@@ -4249,7 +4251,7 @@ int32_t llama_vocab::impl::token_to_piece(llama_token token, char * buf, int32_t
                 break;
             }
             case LLAMA_VOCAB_TYPE_RWKV: {
-                std::vector<uint8_t> result = llama_unescape_rwkv_token(token_text);
+                std::vector<uint8_t> result = llama_unescape_rwkv_token(std::string(token_text));
 
                 // If we don't have enough space, return an error
                 if (result.size() > (size_t)length) {
@@ -4270,7 +4272,7 @@ int32_t llama_vocab::impl::token_to_piece(llama_token token, char * buf, int32_t
                 if (vocab.is_byte(token)) {
                     // Handle byte tokens like <0xXX>
                     if (token_text.length() == 6 && token_text.substr(0, 3) == "<0x" && token_text.back() == '>') {
-                        std::string hex_str = token_text.substr(3, 2);
+                        std::string hex_str(token_text.substr(3, 2));
                         if (std::isxdigit(static_cast<unsigned char>(hex_str[0])) && std::isxdigit(static_cast<unsigned char>(hex_str[1]))) {
                             int hex_val = std::stoi(hex_str, nullptr, 16);
                             if (length < 1) {
@@ -4283,7 +4285,7 @@ int32_t llama_vocab::impl::token_to_piece(llama_token token, char * buf, int32_t
                 }
 
                 // Normal token - just copy the text
-                std::string result = token_text;
+                std::string result(token_text);
                 return _try_copy(result.data(), result.size());
             }
             default:
@@ -4436,26 +4438,26 @@ void llama_vocab::impl::print_info() const {
     LLAMA_LOG_INFO("%s: n_merges              = %u\n",     __func__, (uint32_t) bpe_ranks.size());
 
     // special tokens
-    if (special_bos_id  != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: BOS token             = %d '%s'\n", __func__, special_bos_id,     id_to_token.at(special_bos_id).text.c_str() );  }
-    if (special_eos_id  != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: EOS token             = %d '%s'\n", __func__, special_eos_id,     id_to_token.at(special_eos_id).text.c_str() );  }
-    if (special_eot_id  != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: EOT token             = %d '%s'\n", __func__, special_eot_id,     id_to_token.at(special_eot_id).text.c_str() );  }
-    if (special_eom_id  != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: EOM token             = %d '%s'\n", __func__, special_eom_id,     id_to_token.at(special_eom_id).text.c_str() );  }
-    if (special_unk_id  != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: UNK token             = %d '%s'\n", __func__, special_unk_id,     id_to_token.at(special_unk_id).text.c_str() );  }
-    if (special_sep_id  != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: SEP token             = %d '%s'\n", __func__, special_sep_id,     id_to_token.at(special_sep_id).text.c_str() );  }
-    if (special_pad_id  != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: PAD token             = %d '%s'\n", __func__, special_pad_id,     id_to_token.at(special_pad_id).text.c_str() );  }
-    if (special_mask_id != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: MASK token            = %d '%s'\n", __func__, special_mask_id,    id_to_token.at(special_mask_id).text.c_str() ); }
+    if (special_bos_id  != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: BOS token             = %d '%s'\n", __func__, special_bos_id,     id_to_token.at(special_bos_id).text.data() );  }
+    if (special_eos_id  != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: EOS token             = %d '%s'\n", __func__, special_eos_id,     id_to_token.at(special_eos_id).text.data() );  }
+    if (special_eot_id  != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: EOT token             = %d '%s'\n", __func__, special_eot_id,     id_to_token.at(special_eot_id).text.data() );  }
+    if (special_eom_id  != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: EOM token             = %d '%s'\n", __func__, special_eom_id,     id_to_token.at(special_eom_id).text.data() );  }
+    if (special_unk_id  != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: UNK token             = %d '%s'\n", __func__, special_unk_id,     id_to_token.at(special_unk_id).text.data() );  }
+    if (special_sep_id  != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: SEP token             = %d '%s'\n", __func__, special_sep_id,     id_to_token.at(special_sep_id).text.data() );  }
+    if (special_pad_id  != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: PAD token             = %d '%s'\n", __func__, special_pad_id,     id_to_token.at(special_pad_id).text.data() );  }
+    if (special_mask_id != LLAMA_TOKEN_NULL)    { LLAMA_LOG_INFO( "%s: MASK token            = %d '%s'\n", __func__, special_mask_id,    id_to_token.at(special_mask_id).text.data() ); }
 
-    if (linefeed_id != LLAMA_TOKEN_NULL)        { LLAMA_LOG_INFO( "%s: LF token              = %d '%s'\n", __func__, linefeed_id,        id_to_token.at(linefeed_id).text.c_str() ); }
+    if (linefeed_id != LLAMA_TOKEN_NULL)        { LLAMA_LOG_INFO( "%s: LF token              = %d '%s'\n", __func__, linefeed_id,        id_to_token.at(linefeed_id).text.data() ); }
 
-    if (special_fim_pre_id != LLAMA_TOKEN_NULL) { LLAMA_LOG_INFO( "%s: FIM PRE token         = %d '%s'\n", __func__, special_fim_pre_id, id_to_token.at(special_fim_pre_id).text.c_str() ); }
-    if (special_fim_suf_id != LLAMA_TOKEN_NULL) { LLAMA_LOG_INFO( "%s: FIM SUF token         = %d '%s'\n", __func__, special_fim_suf_id, id_to_token.at(special_fim_suf_id).text.c_str() ); }
-    if (special_fim_mid_id != LLAMA_TOKEN_NULL) { LLAMA_LOG_INFO( "%s: FIM MID token         = %d '%s'\n", __func__, special_fim_mid_id, id_to_token.at(special_fim_mid_id).text.c_str() ); }
-    if (special_fim_pad_id != LLAMA_TOKEN_NULL) { LLAMA_LOG_INFO( "%s: FIM PAD token         = %d '%s'\n", __func__, special_fim_pad_id, id_to_token.at(special_fim_pad_id).text.c_str() ); }
-    if (special_fim_rep_id != LLAMA_TOKEN_NULL) { LLAMA_LOG_INFO( "%s: FIM REP token         = %d '%s'\n", __func__, special_fim_rep_id, id_to_token.at(special_fim_rep_id).text.c_str() ); }
-    if (special_fim_sep_id != LLAMA_TOKEN_NULL) { LLAMA_LOG_INFO( "%s: FIM SEP token         = %d '%s'\n", __func__, special_fim_sep_id, id_to_token.at(special_fim_sep_id).text.c_str() ); }
+    if (special_fim_pre_id != LLAMA_TOKEN_NULL) { LLAMA_LOG_INFO( "%s: FIM PRE token         = %d '%s'\n", __func__, special_fim_pre_id, id_to_token.at(special_fim_pre_id).text.data() ); }
+    if (special_fim_suf_id != LLAMA_TOKEN_NULL) { LLAMA_LOG_INFO( "%s: FIM SUF token         = %d '%s'\n", __func__, special_fim_suf_id, id_to_token.at(special_fim_suf_id).text.data() ); }
+    if (special_fim_mid_id != LLAMA_TOKEN_NULL) { LLAMA_LOG_INFO( "%s: FIM MID token         = %d '%s'\n", __func__, special_fim_mid_id, id_to_token.at(special_fim_mid_id).text.data() ); }
+    if (special_fim_pad_id != LLAMA_TOKEN_NULL) { LLAMA_LOG_INFO( "%s: FIM PAD token         = %d '%s'\n", __func__, special_fim_pad_id, id_to_token.at(special_fim_pad_id).text.data() ); }
+    if (special_fim_rep_id != LLAMA_TOKEN_NULL) { LLAMA_LOG_INFO( "%s: FIM REP token         = %d '%s'\n", __func__, special_fim_rep_id, id_to_token.at(special_fim_rep_id).text.data() ); }
+    if (special_fim_sep_id != LLAMA_TOKEN_NULL) { LLAMA_LOG_INFO( "%s: FIM SEP token         = %d '%s'\n", __func__, special_fim_sep_id, id_to_token.at(special_fim_sep_id).text.data() ); }
 
     for (const auto & id : special_eog_ids) {
-        LLAMA_LOG_INFO( "%s: EOG token             = %d '%s'\n", __func__, id, id_to_token.at(id).text.c_str() );
+        LLAMA_LOG_INFO( "%s: EOG token             = %d '%s'\n", __func__, id, id_to_token.at(id).text.data() );
     }
 
     LLAMA_LOG_INFO("%s: max token length      = %d\n", __func__, max_token_len);
@@ -4575,14 +4577,14 @@ llama_token llama_vocab::text_to_token(const std::string & text) const {
     return pimpl->text_to_token_impl(text);
 }
 
-const llama_vocab::token_data & llama_vocab::get_token_data(llama_token id) const {
+llama_vocab::token_data llama_vocab::get_token_data(llama_token id) const {
     GGML_ASSERT(pimpl->type != LLAMA_VOCAB_TYPE_NONE);
     return pimpl->id_to_token.at(id);
 }
 
 const char * llama_vocab::token_get_text(llama_token id) const {
     GGML_ASSERT(pimpl->type != LLAMA_VOCAB_TYPE_NONE);
-    return pimpl->id_to_token.at(id).text.c_str();
+    return pimpl->id_to_token.text_cstr(id);
 }
 
 float llama_vocab::token_get_score(llama_token id) const {

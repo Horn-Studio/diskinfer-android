@@ -149,7 +149,7 @@ fun SettingsScreen(
                     )
                     SwitchRow(
                         title = "极简模式",
-                        subtitle = "加载模型后进入极简聊天界面：只有输入、发送和生成状态，减少界面开销",
+                        subtitle = "点「加载模型」后关闭主界面，在独立轻量进程里打开纯文本聊天（无 Compose/Material3），大幅降低界面内存",
                         checked = settings.minimalMode,
                         onCheckedChange = { onChange(settings.copy(minimalMode = it)) },
                     )

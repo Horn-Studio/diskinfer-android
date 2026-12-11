@@ -137,7 +137,7 @@ void llama_model_saver::add_kv_from_model() {
         for (int32_t id = 0; id < n_vocab; ++id) {
             const llama_vocab::token_data & token_data = vocab.get_token_data(id);
 
-            tokens[id] = token_data.text;
+            tokens[id] = std::string(token_data.text);
             scores[id] = token_data.score;
 
             // FIXME should this be treated as flags?

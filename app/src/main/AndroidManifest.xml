@@ -30,6 +30,15 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- 极简模式：独立进程、纯 framework View、不加载 Compose/Material3 -->
+        <activity
+            android:name=".minimal.MinimalChatActivity"
+            android:process=":minimal"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Diskinfer.Minimal" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
