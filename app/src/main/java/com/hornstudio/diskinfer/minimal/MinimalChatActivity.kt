@@ -415,7 +415,16 @@ class MinimalChatActivity : Activity() {
     }
 
     private fun exitToPrevious() {
+        // 退出时先停引擎，再回到正常主界面；最后把 :minimal 进程也释放掉。
+        runCatching { controller.stop() }
+        runCatching {
+            startActivity(
+                Intent(this, com.hornstudio.diskinfer.MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            )
+        }
         finish()
+        main.postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 800)
     }
 
     override fun onBackPressed() {
