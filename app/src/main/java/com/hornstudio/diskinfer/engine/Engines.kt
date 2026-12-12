@@ -598,7 +598,11 @@ class EngineController(
                     "--host", host,
                     "--port", port.toString(),
                 )
-                if (settings.moe) args += "--moe"
+                // Qwen4 35B (qwen4exp) needs the MoE fast path: without it the tiny
+                // arena has to hold a whole 98-189 MiB expert tensor and the engine
+                // aborts on the first MUL_MAT_ID node.
+                val qwen4exp = model.arch.equals("qwen4exp", ignoreCase = true)
+                if (settings.moe || qwen4exp) args += "--moe"
                 val kvType = resolvedKvType(settings)
                 kvType?.let { args += listOf("--kv-type", it) }
                 // quantized V needs flash attention; never send "off" in that case
@@ -607,17 +611,20 @@ class EngineController(
                     else -> settings.flashAttn
                 }
                 if (flash != "auto") args += listOf("--flash-attn", flash)
-                if (settings.lowMemoryMode) {
-                    // 省内存模式：把权重窗口压到 4 MiB，牺牲吞吐换生成期 RAM
-                    env["LLAMA_DISK_STREAM_MB"] = "4"
-                } else if (!settings.arenaAuto) {
-                    env["LLAMA_DISK_STREAM_MB"] = settings.arenaMiB.toString()
-                } else {
+                var arenaMiB = when {
+                    settings.lowMemoryMode -> 4
+                    !settings.arenaAuto -> settings.arenaMiB
                     // Auto arena is deliberately small: tiny-chunked streaming keeps
                     // RSS low, and a larger window mostly buys prefetch, not speed,
                     // once the model no longer fits. Power users can still raise it.
-                    env["LLAMA_DISK_STREAM_MB"] = autoArenaMiB().toString()
+                    else -> autoArenaMiB()
                 }
+                if (qwen4exp) {
+                    // the Qwen4 MoE fast path needs at least ~32 MiB for a compact
+                    // 8-expert block plus the router/remap scratch
+                    arenaMiB = maxOf(arenaMiB, 32)
+                }
+                env["LLAMA_DISK_STREAM_MB"] = arenaMiB.toString()
                 env["LLAMA_DISK_TINY_ARENA"] = "1"
                 // explicit user control: 0 = buffered reads (page cache), 1 = O_DIRECT
                 env["LLAMA_DISK_ODIRECT"] = if (settings.diskCache) "0" else "1"
