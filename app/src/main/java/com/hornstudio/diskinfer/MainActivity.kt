@@ -567,6 +567,27 @@ private fun DiskinferAppContent(vm: AppViewModel) {
                     rootBusy = vm.rootBusy,
                     rootMessage = vm.rootMessage,
                     onRequestRoot = { vm.requestRoot() },
+                    componentUpdates = vm.componentUpdates,
+                    componentCheckBusy = vm.componentCheckBusy,
+                    componentCheckError = vm.componentCheckError,
+                    componentChecked = vm.componentChecked,
+                    componentInstallBusy = vm.componentInstallBusy,
+                    componentInstallKey = vm.componentInstallKey,
+                    componentDownloadState = vm.componentDownloadState,
+                    onCheckComponentUpdates = { vm.checkComponentUpdates() },
+                    onInstallComponentUpdate = { info, file ->
+                        vm.installComponentUpdate(info, file) { result ->
+                            result.onSuccess { spec ->
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("已安装组件 ${spec.displayName} ${spec.version}")
+                                }
+                            }.onFailure { e ->
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("组件安装失败：${e.message ?: "未知错误"}")
+                                }
+                            }
+                        }
+                    },
                 )
                 else -> Unit
             }

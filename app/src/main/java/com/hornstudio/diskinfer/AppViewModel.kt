@@ -2,12 +2,14 @@ package com.hornstudio.diskinfer
 
 import android.app.Application
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.hornstudio.diskinfer.cluster.ClusterForegroundService
@@ -40,6 +42,7 @@ import com.hornstudio.diskinfer.engine.EngineRegistry
 import com.hornstudio.diskinfer.engine.EngineSpec
 import com.hornstudio.diskinfer.engine.EngineStatus
 import com.hornstudio.diskinfer.engine.GenerationStats
+import com.hornstudio.diskinfer.update.UpdateManager
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -167,6 +170,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var generationUi by mutableStateOf<GenerationUi?>(null)
         private set
     var lastError by mutableStateOf<String?>(null)
+
+    // ---------------------------------------------------- component updates
+    // engines/backends published in the ModelScope manifest; only files that
+    // are ABI-compatible with this device are kept, engines sorted first.
+    var componentUpdates by mutableStateOf<List<UpdateManager.ComponentInfo>>(emptyList())
+        private set
+    var componentCheckBusy by mutableStateOf(false)
+        private set
+    var componentCheckError by mutableStateOf("")
+        private set
+    var componentChecked by mutableStateOf(false)
+        private set
+    var componentInstallBusy by mutableStateOf(false)
+        private set
+    var componentInstallKey by mutableStateOf("")
+        private set
+
+    /** status line for the component card, e.g. 「正在下载 llama.cpp 1.1.1…」 */
+    var componentDownloadState by mutableStateOf("")
+        private set
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var apiSyncJob: Job? = null
@@ -907,6 +930,219 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteImportedEngine(id: String) {
         if (packInstaller.uninstall(id)) {
             refreshEngines()
+        }
+    }
+
+    // ----------------------------------------------- component update flow
+
+    /**
+     * Fetches the ModelScope manifest and keeps the engine/backend packages that
+     * can run on this device (universal files or a supported ABI). Engine
+     * entries are listed before backends, and the file matching the primary ABI
+     * is put first so the UI can offer a single download per component.
+     *
+     * The manifest also publishes collection packs that are not engine packs;
+     * those are still listed (they are what the release uploads) and the existing
+     * [EnginePackInstaller] reports a readable error when they lack engine.json.
+     */
+    fun checkComponentUpdates() {
+        if (componentCheckBusy) return
+        componentCheckBusy = true
+        componentCheckError = ""
+        componentChecked = false
+        componentUpdates = emptyList()
+        componentDownloadState = ""
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { UpdateManager.checkComponents() }
+            }
+            componentChecked = true
+            result.onSuccess { list ->
+                componentUpdates = compatibleComponents(list)
+            }.onFailure { e ->
+                componentCheckError = "检查组件更新失败：${e.message ?: "网络错误"}"
+            }
+            componentCheckBusy = false
+        }
+    }
+
+    /**
+     * Downloads [file] (a zip in the manifest) to cacheDir/component-updates/,
+     * checks its size and sha256, then hands a FileProvider content Uri to the
+     * existing [importEnginePack] so the normal engine-pack installer validates
+     * engine.json / the ELF binary and reports errors for non-engine zips.
+     */
+    fun installComponentUpdate(
+        info: UpdateManager.ComponentInfo,
+        file: UpdateManager.ComponentFile,
+        onDone: (Result<EngineSpec>) -> Unit,
+    ) {
+        if (componentInstallBusy) {
+            onDone(Result.failure(IllegalStateException("正在安装其他组件，请稍候")))
+            return
+        }
+        val app = getApplication<Application>()
+        val label = componentLabel(info)
+        componentInstallBusy = true
+        componentInstallKey = componentKey(info)
+        componentDownloadState = "正在下载 $label ${info.latest}…"
+        viewModelScope.launch {
+            val prepared = withContext(Dispatchers.IO) {
+                runCatching {
+                    val zip = downloadComponentFile(file) { done, total ->
+                        val text = if (total > 0L) {
+                            val pct = (done * 100L / total).toInt().coerceIn(0, 100)
+                            "正在下载 $label ${info.latest}… $pct%"
+                        } else {
+                            "正在下载 $label ${info.latest}… ${done / 1048576} MiB"
+                        }
+                        mainHandler.post {
+                            if (componentInstallBusy) componentDownloadState = text
+                        }
+                    }
+                    try {
+                        verifyComponentFile(zip, file)
+                    } catch (t: Throwable) {
+                        // a corrupt / stale cached file must not be reused next time
+                        runCatching { zip.delete() }
+                        throw t
+                    }
+                    zip
+                }
+            }
+            val zip = prepared.getOrElse { e ->
+                componentInstallBusy = false
+                componentInstallKey = ""
+                componentDownloadState = "下载失败：${e.message ?: "网络错误"}"
+                onDone(Result.failure(e))
+                return@launch
+            }
+            componentDownloadState = "正在安装 $label ${info.latest}…"
+            val uriResult = runCatching {
+                // cache-path in res/xml/file_paths.xml already exposes cacheDir
+                FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", zip)
+            }
+            val uri = uriResult.getOrElse { e ->
+                runCatching { zip.delete() }
+                componentInstallBusy = false
+                componentInstallKey = ""
+                componentDownloadState = "安装失败：${e.message ?: "无法读取下载的文件"}"
+                onDone(Result.failure(e))
+                return@launch
+            }
+            importEnginePack(uri) { result ->
+                runCatching { zip.delete() }
+                componentInstallBusy = false
+                componentInstallKey = ""
+                result.onSuccess { spec ->
+                    componentDownloadState =
+                        "已安装 ${spec.displayName} ${spec.version}（组件 ${info.name} ${info.latest}）"
+                }.onFailure { e ->
+                    componentDownloadState = "安装失败：${e.message ?: "不是有效的引擎包"}"
+                }
+                onDone(result)
+            }
+        }
+    }
+
+    private fun componentKey(info: UpdateManager.ComponentInfo): String = "${info.kind}:${info.name}"
+
+    /** manifest names are repo group names; keep the status text readable */
+    private fun componentLabel(info: UpdateManager.ComponentInfo): String = when (info.name) {
+        "llamacpp" -> "llama.cpp"
+        "llamacpp-vulkan" -> "llama.cpp Vulkan"
+        "llamacpp-npu" -> "llama.cpp NPU"
+        "diskinfer-llamacpp" -> "diskinfer + llama.cpp"
+        "optional-engines" -> "可选引擎合集"
+        else -> info.name
+    }
+
+    private fun compatibleComponents(
+        list: List<UpdateManager.ComponentInfo>,
+    ): List<UpdateManager.ComponentInfo> {
+        val supported = Build.SUPPORTED_ABIS.map { it.lowercase() }
+        val primary = supported.firstOrNull().orEmpty()
+        return list.mapNotNull { info ->
+            val files = info.files
+                .filter { f -> f.abi.isBlank() || supported.any { it == f.abi.lowercase() } }
+                .sortedBy { f ->
+                    when {
+                        f.abi.isBlank() -> 2
+                        f.abi.equals(primary, ignoreCase = true) -> 0
+                        else -> 1
+                    }
+                }
+            if (files.isEmpty()) null else info.copy(files = files)
+        }.sortedBy { if (it.kind == "engine") 0 else 1 }
+    }
+
+    /**
+     * Streams [file] into cacheDir/component-updates/. A complete file from a
+     * previous attempt is reused; the caller still verifies it. Redirects are
+     * left enabled because ModelScope answers with a 302 to its CDN.
+     */
+    private fun downloadComponentFile(
+        file: UpdateManager.ComponentFile,
+        onProgress: (Long, Long) -> Unit,
+    ): File {
+        val app = getApplication<Application>()
+        val dir = File(app.cacheDir, "component-updates").apply { mkdirs() }
+        val safeName = file.path.substringAfterLast('/')
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .ifBlank { "component.zip" }
+        val target = File(dir, safeName)
+        if (target.isFile && target.length() > 0L &&
+            (file.size <= 0L || target.length() == file.size)
+        ) {
+            return target
+        }
+        target.delete()
+        val conn = URL(file.url).openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 20_000
+            conn.readTimeout = 60_000
+            conn.instanceFollowRedirects = true
+            conn.requestMethod = "GET"
+            conn.setRequestProperty("User-Agent", "diskinfer-android/$APP_VERSION")
+            conn.setRequestProperty("Accept", "*/*")
+            val code = conn.responseCode
+            if (code !in 200..299) throw IllegalStateException("下载服务器返回 HTTP $code")
+            val total = if (conn.contentLengthLong > 0L) conn.contentLengthLong else file.size
+            var done = 0L
+            var reported = 0L
+            conn.inputStream.use { input ->
+                target.outputStream().buffered().use { output ->
+                    val buf = ByteArray(256 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        output.write(buf, 0, n)
+                        done += n
+                        if (done - reported >= 1024 * 1024) {
+                            reported = done
+                            onProgress(done, total)
+                        }
+                    }
+                }
+            }
+            if (done <= 0L) throw IllegalStateException("下载到空文件")
+            onProgress(done, total)
+        } finally {
+            runCatching { conn.disconnect() }
+        }
+        return target
+    }
+
+    private fun verifyComponentFile(zip: File, expected: UpdateManager.ComponentFile) {
+        if (!zip.isFile || zip.length() <= 0L) throw IllegalStateException("下载的文件不存在")
+        if (expected.size > 0L && zip.length() != expected.size) {
+            throw IllegalStateException("文件大小校验失败（${zip.length()} / ${expected.size} 字节）")
+        }
+        if (expected.sha256.isNotBlank()) {
+            val actual = UpdateManager.sha256(zip)
+            if (!actual.equals(expected.sha256, ignoreCase = true)) {
+                throw IllegalStateException("sha256 校验失败")
+            }
         }
     }
 

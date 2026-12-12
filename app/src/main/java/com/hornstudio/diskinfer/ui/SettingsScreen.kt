@@ -59,6 +59,7 @@ import com.hornstudio.diskinfer.data.ModelEntry
 import com.hornstudio.diskinfer.data.ModelsRepository
 import com.hornstudio.diskinfer.engine.EngineSpec
 import com.hornstudio.diskinfer.engine.EngineStatus
+import com.hornstudio.diskinfer.update.UpdateManager
 import kotlin.math.roundToInt
 
 @Composable
@@ -82,6 +83,16 @@ fun SettingsScreen(
     rootBusy: Boolean = false,
     rootMessage: String = "",
     onRequestRoot: () -> Unit = {},
+    componentUpdates: List<UpdateManager.ComponentInfo> = emptyList(),
+    componentCheckBusy: Boolean = false,
+    componentCheckError: String = "",
+    componentChecked: Boolean = false,
+    componentInstallBusy: Boolean = false,
+    componentInstallKey: String = "",
+    componentDownloadState: String = "",
+    onCheckComponentUpdates: () -> Unit = {},
+    onInstallComponentUpdate: (UpdateManager.ComponentInfo, UpdateManager.ComponentFile) -> Unit =
+        { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val engine = engines.firstOrNull { it.id == settings.engineId } ?: engines.firstOrNull()
@@ -92,6 +103,15 @@ fun SettingsScreen(
     val greedy = settings.greedy
     var moreOpen by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    // The manifest groups use repo names; an engine with the same id is the
+    // installed counterpart, so its version can be shown next to the latest one.
+    val installedComponentVersion: (UpdateManager.ComponentInfo) -> String = { info ->
+        engines.firstOrNull { it.id == info.name }?.version.orEmpty()
+    }
+    val componentUpdateCount = componentUpdates.count { info ->
+        val installed = installedComponentVersion(info)
+        installed.isBlank() || installed != info.latest
+    }
 
     LazyColumn(
         state = listState,
@@ -266,6 +286,103 @@ fun SettingsScreen(
                             Tr.ui("选择 zip"),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                shape = MaterialTheme.shapes.large,
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            ) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = !componentCheckBusy && !componentInstallBusy) {
+                                onCheckComponentUpdates()
+                            }
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(Tr.ui("检查组件更新"), style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                Tr.ui("从 ModelScope 清单获取引擎与后端的最新版本，下载后按引擎包导入"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (componentCheckBusy) {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(
+                            if (componentCheckBusy) Tr.ui("检查中…") else Tr.ui("检查"),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    if (componentCheckError.isNotBlank()) {
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+                        Text(
+                            text = componentCheckError,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                        )
+                    } else if (componentChecked && componentUpdates.isEmpty()) {
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+                        Text(
+                            text = Tr.ui("没有可更新的组件包，当前已是最新。"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                        )
+                    }
+                    if (componentUpdates.isNotEmpty()) {
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+                        Text(
+                            text = if (componentUpdateCount > 0) {
+                                Tr.ui("发现 ${componentUpdates.size} 个组件包，其中 $componentUpdateCount 个可更新")
+                            } else {
+                                Tr.ui("没有可更新的组件包，仍可重新下载安装")
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        )
+                        Column(Modifier.padding(bottom = 6.dp)) {
+                            componentUpdates.forEach { info ->
+                                ComponentUpdateRow(
+                                    info = info,
+                                    installedVersion = installedComponentVersion(info),
+                                    busy = componentInstallBusy &&
+                                        componentInstallKey == "${info.kind}:${info.name}",
+                                    enabled = !componentCheckBusy && !componentInstallBusy,
+                                    onInstall = {
+                                        info.files.firstOrNull()?.let { file ->
+                                            onInstallComponentUpdate(info, file)
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    if (componentDownloadState.isNotBlank()) {
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
+                        Text(
+                            text = componentDownloadState,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (componentDownloadState.contains("失败")) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                         )
                     }
                 }
@@ -977,6 +1094,58 @@ private fun EngineRow(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ComponentUpdateRow(
+    info: UpdateManager.ComponentInfo,
+    installedVersion: String,
+    busy: Boolean,
+    enabled: Boolean,
+    onInstall: () -> Unit,
+) {
+    val file = info.files.firstOrNull()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = "${if (info.kind == "engine") Tr.ui("引擎") else Tr.ui("后端")} · ${info.name}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                text = buildString {
+                    append(Tr.ui("最新版本"))
+                    append(" ")
+                    append(info.latest.ifBlank { "?" })
+                    if (file != null) {
+                        append(" · ABI ")
+                        append(file.abi.ifBlank { Tr.ui("通用") })
+                    }
+                    if (installedVersion.isNotBlank()) {
+                        append(" · ")
+                        append(Tr.ui("已装"))
+                        append(" ")
+                        append(installedVersion)
+                    }
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Button(onClick = onInstall, enabled = enabled && file != null) {
+            if (busy) {
+                CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(if (busy) Tr.ui("安装中…") else Tr.ui("下载并安装"))
         }
     }
 }

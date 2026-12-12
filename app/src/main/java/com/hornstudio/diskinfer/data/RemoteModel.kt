@@ -44,6 +44,12 @@ class RemoteRangeProxy(
     val urlPattern: String = "http://127.0.0.1:$port/model{}"
     private var thread: Thread? = null
     private val pools: List<UpstreamPool> = upstreams.map { UpstreamPool(it, auth) }
+    // big engine reads are split into parallel Range sub-requests: several TCP
+    // flows aggregate better over emulator/Wi-Fi NAT than one serial stream
+    private val fetchPool = Executors.newFixedThreadPool(8)
+    private val startedAt = System.currentTimeMillis()
+    private val requestCount = java.util.concurrent.atomic.AtomicLong()
+    private val byteCount = java.util.concurrent.atomic.AtomicLong()
 
     fun start() {
         android.util.Log.i("RemoteProxy", "listening $urlPattern -> $upstreams")
@@ -65,7 +71,13 @@ class RemoteRangeProxy(
         runCatching { server.close() }
         thread?.interrupt()
         workers.shutdownNow()
+        fetchPool.shutdownNow()
         pools.forEach { it.close() }
+        val seconds = ((System.currentTimeMillis() - startedAt) / 1000.0).coerceAtLeast(0.001)
+        android.util.Log.i(
+            "RemoteProxy",
+            "closed: ${requestCount.get()} requests, ${byteCount.get() / 1048576.0} MiB in ${"%.1f".format(seconds)} s (${"%.1f".format(byteCount.get() / 1048576.0 / seconds)} MiB/s)",
+        )
     }
 
     private fun handle(socket: Socket) {
@@ -120,7 +132,9 @@ class RemoteRangeProxy(
                 }
                 val (start, end) = parsed
                 try {
-                    val fetched = pool.fetch(start, end)
+                    val fetched = fetchParallel(pool, start, end)
+                    requestCount.incrementAndGet()
+                    byteCount.addAndGet(fetched.first.size.toLong())
                     writeRange(out, fetched.first, start, fetched.second, closeAfter)
                 } catch (e: Exception) {
                     android.util.Log.w("RemoteProxy", "range $start-$end failed: ${e.message}")
@@ -130,6 +144,31 @@ class RemoteRangeProxy(
                 if (closeAfter) break
             }
         }
+    }
+
+    /** Splits a large Range request into up to 4 parallel sub-requests. */
+    private fun fetchParallel(pool: UpstreamPool, start: Long, end: Long): Pair<ByteArray, Long> {
+        val totalLen = end - start + 1
+        if (totalLen < 2L * 1024 * 1024) return pool.fetch(start, end)
+        val parts = 4
+        val chunk = (totalLen + parts - 1) / parts
+        val futures = ArrayList<java.util.concurrent.Future<Pair<ByteArray, Long>>>(parts)
+        for (i in 0 until parts) {
+            val s = start + i * chunk
+            if (s > end) break
+            val e = minOf(s + chunk - 1, end)
+            futures.add(fetchPool.submit(java.util.concurrent.Callable { pool.fetch(s, e) }))
+        }
+        val data = ByteArray(totalLen.toInt())
+        var total = -1L
+        var offset = 0
+        for (f in futures) {
+            val (chunkData, chunkTotal) = f.get()
+            chunkData.copyInto(data, offset, 0, minOf(chunkData.size, data.size - offset))
+            offset += chunkData.size
+            if (chunkTotal > 0) total = chunkTotal
+        }
+        return Pair(if (offset == data.size) data else data.copyOf(offset), total)
     }
 
     private fun writeRange(out: java.io.OutputStream, data: ByteArray, start: Long, total: Long, close: Boolean) {
@@ -235,7 +274,7 @@ private class UpstreamPool(private val urlText: String, private val auth: String
 
     private fun release(c: Conn) {
         synchronized(lock) {
-            if (idle.size < 4 && !c.socket.isClosed) idle.addLast(c) else runCatching { c.socket.close() }
+            if (idle.size < 16 && !c.socket.isClosed) idle.addLast(c) else runCatching { c.socket.close() }
         }
     }
 
