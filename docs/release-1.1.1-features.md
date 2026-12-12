@@ -117,7 +117,7 @@
 - 完整版：https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/app/diskinfer-full-1.1.1.apk
   （sha256 93d09ab0ec8db093096c16b047ce5adb4d96f1939d099f18b3346945288c6af1）
 - manifest：https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/manifest.json
-  （sha256 df099c1d687c73280a4d583017a6d923d7c892e8ef0f478bd65f3061cdad4380，19 个文件）
+  （sha256 1be175953102c08aad3d9b6c72a16a3b1b8a078af31c465fecf24e77e800ce4d，19 个文件）
 - 引擎 13 个包、后端 4 个包在 `engines/<name>/1.1.1/`、`backends/<name>/1.0.0/`。
 - 风险：两个 APK 目前仍是 debug 签名，公开生产分发前需换正式 keystore；ModelScope 不适合作为唯一分发渠道。
 
