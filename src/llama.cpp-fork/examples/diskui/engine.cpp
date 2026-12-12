@@ -1546,6 +1546,7 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
         const int gen_pos = n_past;
         n_past++;
         n_gen++;
+        llama_disk::hot_tick();
 
         llama_disk::llama_disk_stats s0, s1;
         llama_disk::get_stats(&s0);
@@ -1640,6 +1641,22 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
         log(i18n::trf("eng.gen_done_fmt", n_gen, fmt_seconds(gen_s).c_str(),
                       gen_s > 0.0 ? n_gen / gen_s : 0.0, finish_text(res.finish),
                       fmt_seconds(m_io_acc).c_str(), fmt_seconds(m_cmp_acc).c_str()));
+    }
+
+    if (getenv("LLAMA_DISK_TRACE_TENSORS") != nullptr) {
+        llama_disk::dump_tensor_stats(30);
+    }
+    if (getenv("LLAMA_DISK_HOT_MB") != nullptr) {
+        llama_disk::llama_disk_stats hs;
+        llama_disk::get_stats(&hs);
+        fprintf(stderr, "llama-disk[hot]: tokens=%llu epochs=%llu hits=%llu misses=%llu saved=%.2f MiB used=%.2f MiB budget=%.0f MiB\n",
+                (unsigned long long) hs.hot_tokens,
+                (unsigned long long) hs.hot_epochs,
+                (unsigned long long) hs.hot_hits,
+                (unsigned long long) hs.hot_misses,
+                hs.hot_saved_bytes / 1048576.0,
+                hs.hot_used_bytes / 1048576.0,
+                hs.hot_budget_bytes / 1048576.0);
     }
 
     live_end();

@@ -12,12 +12,14 @@
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <list>
 #include <map>
 #include <mutex>
 #include <thread>
 #include <atomic>
 #include <chrono>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #if defined(_WIN32)
@@ -44,6 +46,11 @@
 #endif
 
 namespace llama_disk {
+
+// research instrumentation forward declarations (definition below, before init())
+static void trace_add(const char * name, size_t bytes);
+void dump_tensor_stats(int top);
+
 
 namespace {
 
@@ -386,6 +393,11 @@ struct state {
     bool     window_views = true;  // view windows
     bool     verbose = false;  // periodic counter dumps
     bool     moe     = false;  // experimental: only the selected experts are streamed
+    // research instrumentation: per-tensor read accounting + selected expert ids
+    bool     trace_tensors = false; // LLAMA_DISK_TRACE_TENSORS=1
+    bool     trace_moe     = false; // LLAMA_DISK_MOE_TRACE=1
+    std::mutex trace_mtx;
+    std::unordered_map<std::string, std::pair<uint64_t, uint64_t>> trace_map; // name -> (bytes, loads)
     size_t   align_io = ALIGN;
     size_t   lookahead = 16;
     size_t   arena_size = 0;
@@ -444,6 +456,29 @@ struct state {
     uint64_t n_moe_bytes    = 0; // bytes read for those slices
     uint64_t n_moe_fallback = 0; // nodes that had to use the whole-tensor load
 
+    // hot expert cache (Qwen4 35B): per-layer top-K experts kept in RAM so the
+    // selected expert slices do not have to be read from disk on every token
+    bool     hot_enabled  = false; // LLAMA_DISK_HOT_MB > 0
+    size_t   hot_budget   = 0;     // bytes
+    size_t   hot_used     = 0;     // bytes currently stored
+    uint32_t hot_warmup   = 4;     // decode tokens to observe before the first lock
+    uint32_t hot_refresh  = 4;     // recompute the hot set every N decode tokens
+    uint64_t hot_token    = 0;     // decode tokens seen
+    uint64_t hot_epochs   = 0;     // hot set rebuilds
+    uint64_t n_hot_hits   = 0;     // expert slices served from the hot cache
+    uint64_t n_hot_misses = 0;     // expert slices still read from disk
+    uint64_t n_hot_saved  = 0;     // bytes avoided on disk
+    uint64_t n_hot_unknown = 0;    // MUL_MAT_ID nodes whose weight was not in hot_tinfo
+    bool     hot_lru_mode = true;  // LLAMA_DISK_HOT_MODE=lru (default) | epoch
+    std::list<uint64_t> hot_lru;   // front = most recently used key
+    std::unordered_map<uint64_t, std::list<uint64_t>::iterator> hot_lru_pos;
+    struct hot_entry { std::vector<uint8_t> data; };
+    std::unordered_map<uint64_t, hot_entry> hot_map;              // key -> slice bytes
+    struct hot_tensor_info { int layer = -1; int kind = -1; size_t expert_bytes = 0; };
+    std::unordered_map<ggml_tensor *, hot_tensor_info> hot_tinfo; // streamed expert tensors
+    std::unordered_map<uint64_t, ggml_tensor *> hot_by_layer;     // (layer<<3|kind) -> tensor
+    std::unordered_map<uint64_t, uint64_t> hot_counts;            // key -> selections this epoch
+
     size_t max_tensor = 0;
     size_t max_row_bytes = 0;   // widest row among the registered tensors (chunk sizing)
     int    auto_chunk_rows = 0; // row chunk picked to fit ~1/5 of a tiny arena
@@ -479,6 +514,8 @@ thread_local ggml_tensor * tls_cur_node = nullptr; // node being prepared by thi
 thread_local std::vector<int32_t> tls_moe_ids;   // ids as read from the router
 thread_local std::vector<int32_t> tls_moe_sel;   // deduplicated expert ids
 thread_local std::vector<int32_t> tls_moe_remap; // original id -> compact slot
+thread_local std::vector<uint8_t>  tls_hot_hit;   // 1 = this slot comes from the hot cache
+thread_local std::vector<const uint8_t *> tls_hot_ptr; // cached slice bytes
 
 void diag_set(const char * name, int what) {
     if (!tls_slot_set) {
@@ -900,6 +937,7 @@ bool load_into(std::unique_lock<std::mutex> & lk, ggml_tensor * t, disk_tensor &
         S.n_pf_load++;
     }
     S.bytes_loaded += dt.size;
+    trace_add(ggml_get_name(t), dt.size);
 
     S.cv_done.notify_all();
 
@@ -1356,6 +1394,124 @@ void unpin_tree(ggml_tensor * t) {
     unpin(t);
 }
 
+// --------------------------------------------------------------- hot expert cache
+
+static inline uint64_t hot_key(int layer, int kind, int64_t expert) {
+    return ((uint64_t) (uint32_t) layer << 40) | ((uint64_t) (uint32_t) kind << 32) | (uint32_t) expert;
+}
+static inline int     hot_key_layer (uint64_t k) { return (int) ((k >> 40) & 0xff); }
+static inline int     hot_key_kind  (uint64_t k) { return (int) ((k >> 32) & 0xff); }
+static inline int64_t hot_key_expert(uint64_t k) { return (int64_t) (uint32_t) k; }
+
+// rebuild the per-layer hot set from the selection counts of the last epoch
+static void hot_rebuild_locked() {
+    if (!S.hot_enabled || S.hot_budget == 0 || S.hot_counts.empty()) {
+        return;
+    }
+    struct unit { int layer = -1; int64_t expert = -1; uint64_t score = 0; size_t size = 0; };
+    std::unordered_map<uint64_t, unit> units;
+    for (const auto & kv : S.hot_counts) {
+        const uint64_t k = kv.first;
+        const int layer = hot_key_layer(k);
+        const int64_t ex = hot_key_expert(k);
+        const uint64_t uk = ((uint64_t) (uint32_t) layer << 32) | (uint32_t) ex;
+        auto & u = units[uk];
+        u.layer  = layer;
+        u.expert = ex;
+        u.score += kv.second;
+    }
+    for (auto & kv : units) {
+        unit & u = kv.second;
+        size_t size = 0;
+        for (int kind = 0; kind < 3; ++kind) {
+            auto it = S.hot_by_layer.find(((uint64_t) (uint32_t) u.layer << 3) | (uint64_t) kind);
+            if (it == S.hot_by_layer.end()) { size = 0; break; }
+            auto ti = S.hot_tinfo.find(it->second);
+            if (ti == S.hot_tinfo.end()) { size = 0; break; }
+            size += ti->second.expert_bytes;
+        }
+        u.size = size;
+    }
+    if (S.verbose) {
+        size_t mn = (size_t) -1, mx = 0;
+        for (const auto & kv : units) {
+            mn = std::min(mn, kv.second.size);
+            mx = std::max(mx, kv.second.size);
+        }
+        const unit * first = units.empty() ? nullptr : &units.begin()->second;
+        dmsg("llama-disk[hot]: unit sizes min=%zu max=%zu bytes (budget %zu), maps by_layer=%zu tinfo=%zu, first %d/%lld kind0=%d kind1=%d kind2=%d\n",
+             mn == (size_t) -1 ? 0 : mn, mx, S.hot_budget, S.hot_by_layer.size(), S.hot_tinfo.size(),
+             first ? first->layer : -1, first ? (long long) first->expert : -1,
+             first ? (int) (S.hot_by_layer.count(((uint64_t) (uint32_t) first->layer << 3) | 0)) : -1,
+             first ? (int) (S.hot_by_layer.count(((uint64_t) (uint32_t) first->layer << 3) | 1)) : -1,
+             first ? (int) (S.hot_by_layer.count(((uint64_t) (uint32_t) first->layer << 3) | 2)) : -1);
+    }
+    std::vector<const unit *> list;
+    list.reserve(units.size());
+    for (const auto & kv : units) {
+        if (kv.second.size > 0 && kv.second.size <= S.hot_budget) list.push_back(&kv.second);
+    }
+    std::sort(list.begin(), list.end(), [](const unit * a, const unit * b) {
+        const double ra = (double) a->score / (double) a->size;
+        const double rb = (double) b->score / (double) b->size;
+        return ra != rb ? ra > rb : a->score > b->score;
+    });
+    std::unordered_set<uint64_t> keep;
+    size_t total = 0;
+    for (const unit * u : list) {
+        if (total + u->size > S.hot_budget) continue;
+        keep.insert(((uint64_t) (uint32_t) u->layer << 32) | (uint32_t) u->expert);
+        total += u->size;
+    }
+    for (auto it = S.hot_map.begin(); it != S.hot_map.end(); ) {
+        const uint64_t k = it->first;
+        const uint64_t uk = ((uint64_t) (uint32_t) hot_key_layer(k) << 32) | (uint32_t) hot_key_expert(k);
+        if (keep.count(uk) == 0) {
+            S.hot_used -= it->second.data.size();
+            it = S.hot_map.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    for (uint64_t uk : keep) {
+        const int layer = (int) (uk >> 32);
+        const int64_t ex = (int64_t) (uint32_t) uk;
+        for (int kind = 0; kind < 3; ++kind) {
+            auto it = S.hot_by_layer.find(((uint64_t) (uint32_t) layer << 3) | (uint64_t) kind);
+            if (it == S.hot_by_layer.end()) continue;
+            ggml_tensor * tensor = it->second;
+            const uint64_t k = hot_key(layer, kind, ex);
+            if (S.hot_map.count(k) != 0) continue;
+            auto ti = S.hot_tinfo.find(tensor);
+            if (ti == S.hot_tinfo.end()) continue;
+            const size_t eb = ti->second.expert_bytes;
+            auto dtit = S.tensors.find(tensor);
+            if (dtit == S.tensors.end()) continue;
+            disk_tensor & dt = dtit->second;
+            if ((size_t) ex * eb + eb > dt.size) continue;
+            if (S.hot_used + eb > S.hot_budget) continue;
+            state::hot_entry e;
+            e.data.resize(eb);
+            if (!read_exact(dt.fd_buf, e.data.data(), eb, dt.off + (size_t) ex * eb)) {
+                continue;
+            }
+            S.hot_used += eb;
+            S.hot_map.emplace(k, std::move(e));
+        }
+    }
+    const size_t debug_counts = S.hot_counts.size();
+    S.hot_counts.clear();
+    S.hot_epochs++;
+    if (S.verbose) {
+        dmsg("llama-disk[hot]: epoch %llu, cache %zu/%zu MiB, keep %zu of %zu units (counts %zu), unknown %llu, tokens %llu, hits %llu, misses %llu\n",
+             (unsigned long long) S.hot_epochs, S.hot_used >> 20, S.hot_budget >> 20,
+             (size_t) keep.size(), units.size(), debug_counts,
+             (unsigned long long) S.n_hot_unknown,
+             (unsigned long long) S.hot_token, (unsigned long long) S.n_hot_hits,
+             (unsigned long long) S.n_hot_misses);
+    }
+}
+
 // --------------------------------------------------------------- MoE fast path
 //
 // A MUL_MAT_ID node only multiplies the experts the router picked, but its weight tensor
@@ -1482,6 +1638,31 @@ bool moe_try_node(std::unique_lock<std::mutex> & lk, ggml_tensor * node) {
         return no("expert block does not fit in the arena");
     }
 
+    // hot expert cache: look up which of the selected slices are already in RAM
+    bool hot_ok = false;
+    int  hot_layer = -1;
+    int  hot_kind  = -1;
+    tls_hot_hit.assign((size_t) n_sel, 0);
+    tls_hot_ptr.assign((size_t) n_sel, nullptr);
+    if (S.hot_enabled && S.moe) {
+        auto hti = S.hot_tinfo.find(w);
+        if (hti == S.hot_tinfo.end()) {
+            S.n_hot_unknown++;
+        }
+        if (hti != S.hot_tinfo.end() && hti->second.expert_bytes == expert_bytes) {
+            hot_layer = hti->second.layer;
+            hot_kind  = hti->second.kind;
+            hot_ok    = true;
+            for (int64_t i = 0; i < n_sel; ++i) {
+                auto hit = S.hot_map.find(hot_key(hot_layer, hot_kind, tls_moe_sel[(size_t) i]));
+                if (hit != S.hot_map.end() && hit->second.data.size() == expert_bytes) {
+                    tls_hot_hit[(size_t) i] = 1;
+                    tls_hot_ptr[(size_t) i] = hit->second.data.data();
+                }
+            }
+        }
+    }
+
     // original id -> compact slot, in the order the kernel reads the ids; -1 stays -1
     tls_moe_remap.resize((size_t) n_ids);
     for (int64_t i = 0; i < n_ids; ++i) {
@@ -1566,15 +1747,23 @@ bool moe_try_node(std::unique_lock<std::mutex> & lk, ggml_tensor * node) {
     lk.unlock();
     const uint64_t t0 = now_us();
     bool ok = true;
-    for (int64_t i = 0; ok && i < n_sel; ) {
+    size_t hot_hits_node = 0;
+    for (int64_t i = 0; ok && i < n_sel; ++i) {
+        if (tls_hot_hit[(size_t) i] != 0) {
+            memcpy(base + (size_t) i * expert_bytes, tls_hot_ptr[(size_t) i], expert_bytes);
+            hot_hits_node++;
+            continue;
+        }
+        // adjacent experts that are all misses: one read for the whole run
         int64_t j = i + 1;
-        while (j < n_sel && tls_moe_sel[(size_t) j] == tls_moe_sel[(size_t) j - 1] + 1) {
-            j++; // adjacent experts: one read for the run
+        while (j < n_sel && tls_hot_hit[(size_t) j] == 0 &&
+               tls_moe_sel[(size_t) j] == tls_moe_sel[(size_t) j - 1] + 1) {
+            j++;
         }
         ok = read_exact(dt.fd_buf, base + (size_t) i * expert_bytes,
                 (size_t) (j - i) * expert_bytes,
                 dt.off + (size_t) tls_moe_sel[(size_t) i] * expert_bytes);
-        i = j;
+        i = j - 1;
     }
     const uint64_t dt_us = now_us() - t0;
     lk.lock();
@@ -1621,15 +1810,78 @@ bool moe_try_node(std::unique_lock<std::mutex> & lk, ggml_tensor * node) {
     }
     wit->second.state = MOE_WIN_READY;
 
+    if (S.hot_enabled && S.hot_lru_mode && hot_ok) {
+        for (int64_t i = 0; i < n_sel; ++i) {
+            if (tls_hot_hit[(size_t) i] == 0) continue;
+            const uint64_t key = hot_key(hot_layer, hot_kind, tls_moe_sel[(size_t) i]);
+            auto pos = S.hot_lru_pos.find(key);
+            if (pos != S.hot_lru_pos.end()) {
+                S.hot_lru.splice(S.hot_lru.begin(), S.hot_lru, pos->second);
+            }
+        }
+    }
+    const size_t hot_hit_bytes = hot_hits_node * expert_bytes;
+    const size_t read_bytes    = data_bytes - hot_hit_bytes;
     S.n_load++;
-    S.bytes_loaded += data_bytes;
+    S.bytes_loaded += read_bytes;
     S.n_moe_nodes++;
     S.n_moe_experts += (uint64_t) n_sel;
-    S.n_moe_bytes   += data_bytes;
+    S.n_moe_bytes   += read_bytes;
+    S.n_hot_hits    += (uint64_t) hot_hits_node;
+    S.n_hot_misses  += (uint64_t) (n_sel - (int64_t) hot_hits_node);
+    S.n_hot_saved   += (uint64_t) hot_hit_bytes;
+    if (hot_ok) {
+        for (int64_t i = 0; i < n_sel; ++i) {
+            S.hot_counts[hot_key(hot_layer, hot_kind, tls_moe_sel[(size_t) i])] += 1;
+        }
+    }
+    // LRU hot cache: remember the slices we just read so the next token can reuse them
+    if (S.hot_enabled && S.hot_lru_mode && hot_ok && S.hot_token >= S.hot_warmup) {
+        for (int64_t i = 0; i < n_sel; ++i) {
+            const uint64_t key = hot_key(hot_layer, hot_kind, tls_moe_sel[(size_t) i]);
+            auto pos = S.hot_lru_pos.find(key);
+            if (pos != S.hot_lru_pos.end()) {
+                S.hot_lru.splice(S.hot_lru.begin(), S.hot_lru, pos->second);
+                continue;
+            }
+            if (S.hot_used + expert_bytes > S.hot_budget) {
+                // evict least recently used slices until the new one fits
+                while (S.hot_used + expert_bytes > S.hot_budget && !S.hot_lru.empty()) {
+                    const uint64_t old_key = S.hot_lru.back();
+                    S.hot_lru.pop_back();
+                    auto oit = S.hot_map.find(old_key);
+                    if (oit != S.hot_map.end()) {
+                        S.hot_used -= oit->second.data.size();
+                        S.hot_map.erase(oit);
+                    }
+                    S.hot_lru_pos.erase(old_key);
+                }
+                if (S.hot_used + expert_bytes > S.hot_budget) {
+                    break;
+                }
+            }
+            state::hot_entry e;
+            e.data.assign(base + (size_t) i * expert_bytes, base + (size_t) (i + 1) * expert_bytes);
+            S.hot_used += e.data.size();
+            S.hot_map.emplace(key, std::move(e));
+            S.hot_lru.push_front(key);
+            S.hot_lru_pos.emplace(key, S.hot_lru.begin());
+        }
+    }
+    trace_add(ggml_get_name(w), read_bytes);
+
+    if (S.trace_moe) {
+        fprintf(stderr, "llama-disk[moe-trace]: %s n=%d ids=", ggml_get_name(w), (int) n_sel);
+        for (size_t i = 0; i < tls_moe_sel.size(); ++i) {
+            fprintf(stderr, "%s%d", i == 0 ? "" : ",", (int) tls_moe_sel[i]);
+        }
+        fprintf(stderr, "\n");
+    }
 
     if (S.verbose) {
-        dmsg("llama-disk[moe]: '%s' selected %d/%d experts, %zu KiB, %d ids\n",
-                ggml_get_name(w), (int) n_sel, (int) n_expert, data_bytes >> 10, (int) n_ids);
+        dmsg("llama-disk[moe]: '%s' selected %d/%d experts, %zu KiB read, %zu hot hits, %d ids\n",
+                ggml_get_name(w), (int) n_sel, (int) n_expert, read_bytes >> 10,
+                hot_hits_node, (int) n_ids);
     }
 
     tls_moe_w    = w;
@@ -2089,6 +2341,11 @@ void init() {
     const char * env_v = getenv("LLAMA_DISK_VERBOSE");
     S.verbose = env_v != nullptr && atoi(env_v) == 1;
 
+    const char * env_tt = getenv("LLAMA_DISK_TRACE_TENSORS");
+    S.trace_tensors = env_tt != nullptr && atoi(env_tt) == 1;
+    const char * env_tm = getenv("LLAMA_DISK_MOE_TRACE");
+    S.trace_moe = env_tm != nullptr && atoi(env_tm) == 1;
+
     const char * env_win = getenv("LLAMA_DISK_WINDOW");
     const int    win_mode = env_win != nullptr ? atoi(env_win) : 0;
     const char * env_wdbg = getenv("LLAMA_DISK_WINDOW_DEBUG");
@@ -2101,6 +2358,27 @@ void init() {
     S.debug = env_dbg != nullptr && atoi(env_dbg) == 1;
 
     S.moe = moe_enabled();
+    const char * env_hot_mb = getenv("LLAMA_DISK_HOT_MB");
+    if (S.moe && env_hot_mb != nullptr && atoi(env_hot_mb) > 0) {
+        S.hot_enabled = true;
+        S.hot_budget  = (size_t) atoi(env_hot_mb) << 20;
+    }
+    const char * env_hot_mode = getenv("LLAMA_DISK_HOT_MODE");
+    if (env_hot_mode != nullptr) {
+        S.hot_lru_mode = strcmp(env_hot_mode, "epoch") != 0;
+    }
+    const char * env_hot_warm = getenv("LLAMA_DISK_HOT_WARMUP");
+    if (env_hot_warm != nullptr && atoi(env_hot_warm) > 0) {
+        S.hot_warmup = (uint32_t) atoi(env_hot_warm);
+    }
+    const char * env_hot_ref = getenv("LLAMA_DISK_HOT_REFRESH");
+    if (env_hot_ref != nullptr && atoi(env_hot_ref) > 0) {
+        S.hot_refresh = (uint32_t) atoi(env_hot_ref);
+    }
+    if (S.hot_enabled) {
+        dmsg("llama-disk[hot]: enabled budget=%zu MiB warmup=%u refresh=%u\n",
+             S.hot_budget >> 20, (unsigned) S.hot_warmup, (unsigned) S.hot_refresh);
+    }
     if (S.moe) {
         dmsg("llama-disk: MoE fast path on, only the experts selected by the router are streamed\n");
         if (S.prefetch) {
@@ -2124,6 +2402,40 @@ void init() {
     S.placeholder = g_dummy;
     S.slots.reserve(8192); // never reallocate, load_into indexes into it across an unlock
     S.on = true;
+}
+
+// research instrumentation: attribute streamed bytes to the tensor name
+static void trace_add(const char * name, size_t bytes) {
+    if (!S.trace_tensors || name == nullptr || bytes == 0) {
+        return;
+    }
+    std::lock_guard<std::mutex> lk(S.trace_mtx);
+    auto & e = S.trace_map[name];
+    e.first  += bytes;
+    e.second += 1;
+}
+
+void dump_tensor_stats(int top) {
+    std::lock_guard<std::mutex> lk(S.trace_mtx);
+    std::vector<std::pair<std::string, std::pair<uint64_t, uint64_t>>> rows;
+    rows.reserve(S.trace_map.size());
+    for (const auto & kv : S.trace_map) {
+        rows.push_back(kv);
+    }
+    std::sort(rows.begin(), rows.end(), [](const auto & a, const auto & b) {
+        return a.second.first > b.second.first;
+    });
+    fprintf(stderr, "llama-disk[trace]: per-tensor reads (top %d of %zu)\n",
+            top, rows.size());
+    uint64_t total = 0;
+    for (const auto & kv : rows) total += kv.second.first;
+    int n = 0;
+    for (const auto & kv : rows) {
+        if (n++ >= top) break;
+        fprintf(stderr, "llama-disk[trace]: %12.2f MiB  %8llu loads  %s\n",
+                kv.second.first / 1048576.0, (unsigned long long) kv.second.second, kv.first.c_str());
+    }
+    fprintf(stderr, "llama-disk[trace]: total %.2f MiB\n", total / 1048576.0);
 }
 
 // one value out of /proc/meminfo, in kB
@@ -2333,6 +2645,25 @@ void register_tensor(ggml_tensor * t, int fd, size_t off, size_t nbytes) {
 
     S.tensors.emplace(t, dt);
 
+    if (S.hot_enabled && S.moe) {
+        int hot_layer = -1;
+        int hot_kind  = -1;
+        const char * hot_name = ggml_get_name(t);
+        if (sscanf(hot_name, "blk.%d.", &hot_layer) == 1) {
+            if      (strstr(hot_name, ".ffn_gate_exps.") != nullptr) hot_kind = 0;
+            else if (strstr(hot_name, ".ffn_up_exps.")   != nullptr) hot_kind = 1;
+            else if (strstr(hot_name, ".ffn_down_exps.") != nullptr) hot_kind = 2;
+        }
+        if (hot_layer >= 0 && hot_kind >= 0 && t->ne[2] > 1 && t->nb[2] > 0) {
+            state::hot_tensor_info info;
+            info.layer = hot_layer;
+            info.kind  = hot_kind;
+            info.expert_bytes = (size_t) t->nb[2];
+            S.hot_tinfo.emplace(t, info);
+            S.hot_by_layer.emplace(((uint64_t) (uint32_t) hot_layer << 3) | (uint64_t) hot_kind, t);
+        }
+    }
+
     t->data = S.placeholder;
 
     S.bytes_registered += nbytes;
@@ -2348,6 +2679,9 @@ void finish_register() {
         return;
     }
 
+    if (S.hot_enabled) {
+        dmsg("llama-disk[hot]: %zu expert tensors mapped for the cache\n", S.hot_tinfo.size());
+    }
     dmsg("llama-disk: %zu tensors registered, %llu MiB to stream, largest tensor '%s' %zu MiB\n",
             S.tensors.size(), (unsigned long long) (S.bytes_registered >> 20), S.name_max.c_str(), S.max_tensor >> 20);
 
@@ -2515,6 +2849,21 @@ void cleanup() {
     S.n_moe_bytes      = 0;
     S.n_moe_fallback   = 0;
     S.moe              = false;
+    S.hot_enabled      = false;
+    S.hot_budget       = 0;
+    S.hot_used         = 0;
+    S.hot_token        = 0;
+    S.hot_epochs       = 0;
+    S.n_hot_hits       = 0;
+    S.n_hot_misses     = 0;
+    S.n_hot_saved      = 0;
+    S.hot_map.clear();
+    S.hot_lru.clear();
+    S.hot_lru_pos.clear();
+    S.hot_lru_mode = true;
+    S.hot_tinfo.clear();
+    S.hot_by_layer.clear();
+    S.hot_counts.clear();
 }
 
 void set_msg_cb(void (*cb)(const char *)) {
@@ -2525,6 +2874,17 @@ void reset_layer() {
     if (!S.on) return;
     std::lock_guard<std::mutex> lk(S.mtx);
     S.cur_layer = -1;
+}
+
+// hot expert cache: called once per generated token
+void hot_tick() {
+    if (!S.on || !S.hot_enabled) return;
+    std::lock_guard<std::mutex> lk(S.mtx);
+    S.hot_token++;
+    if (S.hot_lru_mode) return; // LRU mode inserts on demand, no periodic rebuild
+    if (S.hot_token < S.hot_warmup) return;
+    if ((S.hot_token - S.hot_warmup) % S.hot_refresh != 0) return;
+    hot_rebuild_locked();
 }
 
 void get_stats(struct llama_disk_stats * out) {
@@ -2559,6 +2919,14 @@ void get_stats(struct llama_disk_stats * out) {
     out->moe_nodes        = S.n_moe_nodes;
     out->moe_experts      = S.n_moe_experts;
     out->moe_expert_bytes = S.n_moe_bytes;
+    out->hot              = S.hot_enabled ? 1 : 0;
+    out->hot_budget_bytes = S.hot_budget;
+    out->hot_used_bytes   = S.hot_used;
+    out->hot_hits         = S.n_hot_hits;
+    out->hot_misses       = S.n_hot_misses;
+    out->hot_saved_bytes  = S.n_hot_saved;
+    out->hot_epochs       = S.hot_epochs;
+    out->hot_tokens       = S.hot_token;
 
     if (S.debug) {
         static int n = 0;
