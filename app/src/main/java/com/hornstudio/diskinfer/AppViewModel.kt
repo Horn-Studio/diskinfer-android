@@ -43,6 +43,7 @@ import com.hornstudio.diskinfer.engine.EngineSpec
 import com.hornstudio.diskinfer.engine.EngineStatus
 import com.hornstudio.diskinfer.engine.GenerationStats
 import com.hornstudio.diskinfer.update.UpdateManager
+import com.hornstudio.diskinfer.i18n.Tr
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -973,7 +974,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             result.onSuccess { list ->
                 componentUpdates = compatibleComponents(list)
             }.onFailure { e ->
-                componentCheckError = "检查组件更新失败：${e.message ?: "网络错误"}"
+                componentCheckError = Tr.f("检查组件更新失败：%s", e.message ?: Tr.t("网络错误"))
             }
             componentCheckBusy = false
         }
@@ -998,16 +999,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val label = componentLabel(info)
         componentInstallBusy = true
         componentInstallKey = componentKey(info)
-        componentDownloadState = "正在下载 $label ${info.latest}…"
+        componentDownloadState = Tr.f("正在下载 %s %s…", label, info.latest)
         viewModelScope.launch {
             val prepared = withContext(Dispatchers.IO) {
                 runCatching {
                     val zip = downloadComponentFile(file) { done, total ->
                         val text = if (total > 0L) {
                             val pct = (done * 100L / total).toInt().coerceIn(0, 100)
-                            "正在下载 $label ${info.latest}… $pct%"
+                            Tr.f("正在下载 %s %s… %s%%", label, info.latest, pct)
                         } else {
-                            "正在下载 $label ${info.latest}… ${done / 1048576} MiB"
+                            Tr.f("正在下载 %s %s… %s MiB", label, info.latest, done / 1048576)
                         }
                         mainHandler.post {
                             if (componentInstallBusy) componentDownloadState = text
@@ -1026,11 +1027,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val zip = prepared.getOrElse { e ->
                 componentInstallBusy = false
                 componentInstallKey = ""
-                componentDownloadState = "下载失败：${e.message ?: "网络错误"}"
+                componentDownloadState = Tr.f("下载失败：%s", e.message ?: Tr.t("网络错误"))
                 onDone(Result.failure(e))
                 return@launch
             }
-            componentDownloadState = "正在安装 $label ${info.latest}…"
+            componentDownloadState = Tr.f("正在安装 %s %s…", label, info.latest)
             val uriResult = runCatching {
                 // cache-path in res/xml/file_paths.xml already exposes cacheDir
                 FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", zip)
@@ -1039,7 +1040,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 runCatching { zip.delete() }
                 componentInstallBusy = false
                 componentInstallKey = ""
-                componentDownloadState = "安装失败：${e.message ?: "无法读取下载的文件"}"
+                componentDownloadState = Tr.f("安装失败：%s", e.message ?: Tr.t("无法读取下载的文件"))
                 onDone(Result.failure(e))
                 return@launch
             }
@@ -1049,9 +1050,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 componentInstallKey = ""
                 result.onSuccess { spec ->
                     componentDownloadState =
-                        "已安装 ${spec.displayName} ${spec.version}（组件 ${info.name} ${info.latest}）"
+                        Tr.f("已安装 %s %s（组件 %s %s）", spec.displayName, spec.version, info.name, info.latest)
                 }.onFailure { e ->
-                    componentDownloadState = "安装失败：${e.message ?: "不是有效的引擎包"}"
+                    componentDownloadState = Tr.f("安装失败：%s", e.message ?: Tr.t("不是有效的引擎包"))
                 }
                 onDone(result)
             }

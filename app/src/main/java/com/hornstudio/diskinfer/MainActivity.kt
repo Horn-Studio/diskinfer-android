@@ -267,9 +267,9 @@ private fun DiskinferAppContent(vm: AppViewModel) {
         }
         vm.addModelFromUri(uri) { result ->
             result.onSuccess { model ->
-                scope.launch { snackbarHostState.showSnackbar("已添加 ${model.displayName}") }
+                scope.launch { snackbarHostState.showSnackbar(Tr.f("已添加 %s", model.displayName)) }
             }.onFailure { e ->
-                scope.launch { snackbarHostState.showSnackbar("添加失败：${e.message}") }
+                scope.launch { snackbarHostState.showSnackbar(Tr.f("添加失败：%s", e.message.orEmpty())) }
             }
         }
     }
@@ -278,9 +278,9 @@ private fun DiskinferAppContent(vm: AppViewModel) {
         if (uri == null) return@rememberLauncherForActivityResult
         vm.importEnginePack(uri) { result ->
             result.onSuccess { spec ->
-                scope.launch { snackbarHostState.showSnackbar("已导入引擎 ${spec.displayName}") }
+                scope.launch { snackbarHostState.showSnackbar(Tr.f("已导入引擎 %s", spec.displayName)) }
             }.onFailure { e ->
-                scope.launch { snackbarHostState.showSnackbar("导入失败：${e.message}") }
+                scope.launch { snackbarHostState.showSnackbar(Tr.f("导入失败：%s", e.message.orEmpty())) }
             }
         }
     }
@@ -559,7 +559,7 @@ private fun DiskinferAppContent(vm: AppViewModel) {
                                 before
                             }
                             snackbarHostState.showSnackbar(
-                                "缓存已清理：${String.format("%.1f", freed / 1024.0 / 1024.0)} MiB"
+                                Tr.f("缓存已清理：%.1f MiB", freed / 1024.0 / 1024.0)
                             )
                         }
                     },
@@ -579,11 +579,11 @@ private fun DiskinferAppContent(vm: AppViewModel) {
                         vm.installComponentUpdate(info, file) { result ->
                             result.onSuccess { spec ->
                                 scope.launch {
-                                    snackbarHostState.showSnackbar("已安装组件 ${spec.displayName} ${spec.version}")
+                                    snackbarHostState.showSnackbar(Tr.f("已安装组件 %s %s", spec.displayName, spec.version))
                                 }
                             }.onFailure { e ->
                                 scope.launch {
-                                    snackbarHostState.showSnackbar("组件安装失败：${e.message ?: "未知错误"}")
+                                    snackbarHostState.showSnackbar(Tr.f("组件安装失败：%s", e.message ?: Tr.t("未知错误")))
                                 }
                             }
                         }
@@ -665,7 +665,7 @@ private fun DiskinferAppContent(vm: AppViewModel) {
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = Tr.ui("${session.messages.size} 条消息"),
+                                    text = Tr.ui(Tr.f("%s 条消息", session.messages.size)),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -752,7 +752,7 @@ private fun DiskinferAppContent(vm: AppViewModel) {
                         appUpdate = null
                         scope.launch { snackbarHostState.showSnackbar("开始下载更新…") }
                     }.onFailure {
-                        scope.launch { snackbarHostState.showSnackbar("下载失败：${it.message ?: "网络错误"}") }
+                        scope.launch { snackbarHostState.showSnackbar(Tr.f("下载失败：%s", it.message ?: Tr.t("网络错误"))) }
                     }
                 }
             },
@@ -821,7 +821,7 @@ private fun Qwen4HotDialog(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    Tr.ui("当前：${value} MB（0 = 关闭）"),
+                    Tr.ui(Tr.f("当前：%s MB（0 = 关闭）", value)),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -862,7 +862,7 @@ private fun Qwen4PinDialog(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    Tr.ui("当前：${value} MB（0 = 关闭）"),
+                    Tr.ui(Tr.f("当前：%s MB（0 = 关闭）", value)),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -934,7 +934,7 @@ private fun DesktopTransferDialog(
                     Text(message, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
                 }
                 if (models.isNotEmpty()) {
-                    Text(Tr.ui("检测到 ${models.size} 个模型，点击添加："), style = MaterialTheme.typography.bodyMedium)
+                    Text(Tr.ui(Tr.f("检测到 %s 个模型，点击添加：", models.size)), style = MaterialTheme.typography.bodyMedium)
                     LazyColumn(Modifier.heightIn(max = 220.dp)) {
                         items(models, key = { it.id }) { m ->
                             androidx.compose.material3.OutlinedCard(
@@ -946,7 +946,7 @@ private fun DesktopTransferDialog(
                                 Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                                     Text(m.displayName, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                                     Text(
-                                        Tr.ui("${m.arch.ifBlank { "?" }} · ${String.format("%.2f", m.size / 1024.0 / 1024.0 / 1024.0)} GB · ${m.shards.size} 片"),
+                                        Tr.ui(Tr.f("%s · %.2f GB · %s 片", m.arch.ifBlank { "?" }, m.size / 1024.0 / 1024.0 / 1024.0, m.shards.size)),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )

@@ -297,7 +297,7 @@ fun ParallelModelCard(config: ParallelModelConfig, onClick: () -> Unit) {
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    Tr.ui("${config.host}:${config.port} · 分界 ${config.split} · ") +
+                    Tr.ui(Tr.f("%s:%s · 分界 %s · ", config.host, config.port, config.split)) +
                         if (config.online) Tr.ui("设备在线，可推理") else Tr.ui("设备离线，点击配置"),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (config.online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,

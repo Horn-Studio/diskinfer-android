@@ -316,7 +316,7 @@ private fun ServerCard(
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = Tr.ui("${status.requests} 次请求"),
+                    text = Tr.ui(Tr.f("%s 次请求", status.requests)),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -339,7 +339,7 @@ private fun ServerCard(
                 text = if (config.lan) {
                     Tr.ui("绑定 0.0.0.0：同一 Wi-Fi 的设备可用本机 IP 访问")
                 } else {
-                    Tr.ui("仅绑定 127.0.0.1：电脑调试请先 adb forward tcp:$port tcp:$port")
+                    Tr.ui(Tr.f("仅绑定 127.0.0.1：电脑调试请先 adb forward tcp:%s tcp:%s", port, port))
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -397,7 +397,7 @@ private fun ServerCard(
             }
             if (config.port == engineHint.port) {
                 Text(
-                    text = Tr.ui("中继端口与本机引擎 API 端口相同（${engineHint.port}），启动会被占用；请换一个端口"),
+                    text = Tr.ui(Tr.f("中继端口与本机引擎 API 端口相同（%s），启动会被占用；请换一个端口", engineHint.port)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -528,7 +528,7 @@ private fun SourceCard(
                     )
                 } else {
                     Text(
-                        text = Tr.ui("${exposed.size} 已选"),
+                        text = Tr.ui(Tr.f("%s 已选", exposed.size)),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -619,9 +619,9 @@ private fun SourceCard(
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = if (engineHint.apiEnabled) {
-                                Tr.ui("引擎 API 已开启（端口 ${engineHint.port}）")
+                                Tr.ui(Tr.f("引擎 API 已开启（端口 %s）", engineHint.port))
                             } else {
-                                Tr.ui("设置里未开启 API 服务；加载模型后端口 ${engineHint.port} 也可用")
+                                Tr.ui(Tr.f("设置里未开启 API 服务；加载模型后端口 %s 也可用", engineHint.port))
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -633,7 +633,7 @@ private fun SourceCard(
 
             if (probe.checkedAt > 0L) {
                 Text(
-                    text = Tr.ui("上次刷新 ${formatTime(probe.checkedAt)}"),
+                    text = Tr.ui(Tr.f("上次刷新 %s", formatTime(probe.checkedAt))),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -649,7 +649,7 @@ private fun SourceCard(
             if (probe.models.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = Tr.ui("接口返回 ${probe.models.size} 个模型 · 勾选后对外暴露"),
+                    text = Tr.ui(Tr.f("接口返回 %s 个模型 · 勾选后对外暴露", probe.models.size)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -854,9 +854,9 @@ private fun KeyCard(manager: ApiManager, key: ApiKeyEntry, context: Context) {
             }
             Text(
                 text = buildString {
-                    append(Tr.ui("创建于 ${formatTime(key.createdAt)}"))
-                    if (key.requests > 0) append(Tr.ui(" · ${key.requests} 次调用"))
-                    if (key.lastUsedAt > 0L) append(Tr.ui(" · 最近 ${formatTime(key.lastUsedAt)}"))
+                    append(Tr.ui(Tr.f("创建于 %s", formatTime(key.createdAt))))
+                    if (key.requests > 0) append(Tr.ui(Tr.f(" · %s 次调用", key.requests)))
+                    if (key.lastUsedAt > 0L) append(Tr.ui(Tr.f(" · 最近 %s", formatTime(key.lastUsedAt))))
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -898,7 +898,7 @@ private fun KeyCard(manager: ApiManager, key: ApiKeyEntry, context: Context) {
         AlertDialog(
             onDismissRequest = { confirmRevoke = false },
             title = { Text(Tr.ui("吊销密钥")) },
-            text = { Text(Tr.ui("吊销「${key.name}」后，使用该密钥的客户端会立即收到 401。")) },
+            text = { Text(Tr.ui(Tr.f("吊销「%s」后，使用该密钥的客户端会立即收到 401。", key.name))) },
             confirmButton = {
                 TextButton(onClick = {
                     manager.revokeKey(key.id)
@@ -914,7 +914,7 @@ private fun KeyCard(manager: ApiManager, key: ApiKeyEntry, context: Context) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(Tr.ui("删除密钥")) },
-            text = { Text(Tr.ui("删除「${key.name}」后无法恢复。")) },
+            text = { Text(Tr.ui(Tr.f("删除「%s」后无法恢复。", key.name))) },
             confirmButton = {
                 TextButton(onClick = {
                     manager.deleteKey(key.id)

@@ -201,7 +201,7 @@ fun ClusterScreen(
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(Tr.ui("本机模型：${currentModelName.ifBlank { "未选择" }}"), style = MaterialTheme.typography.bodyMedium)
+                        Text(Tr.ui(Tr.f("本机模型：%s", currentModelName.ifBlank { Tr.t("未选择") })), style = MaterialTheme.typography.bodyMedium)
                         Text(Tr.ui("主设备负责后半段层、采样和聊天；副设备必须先在另一台设备启动。"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         OutlinedTextField(engineHost, { engineHost = it }, label = { Text(Tr.ui("副设备 IP")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(enginePort, { enginePort = it.filter { c -> c.isDigit() } }, label = { Text(Tr.ui("协同端口（默认 3249）")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -238,7 +238,7 @@ fun ClusterScreen(
                             Text(Tr.ui("分发完整模型到副设备"))
                         }
                         OutlinedButton(onClick = { onDistributeShard(engineHost, split) }, modifier = Modifier.fillMaxWidth()) {
-                            Text(Tr.ui("按层分片分发（0..${split}）"))
+                            Text(Tr.ui(Tr.f("按层分片分发（0..%s）", split)))
                         }
                         if (transferProgress > 0f) {
                             LinearProgressIndicator(progress = { transferProgress }, modifier = Modifier.fillMaxWidth())
@@ -323,9 +323,9 @@ fun ClusterScreen(
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(Tr.ui("本机模型：${currentModelName.ifBlank { "未选择" }}"), style = MaterialTheme.typography.bodyMedium)
+                        Text(Tr.ui(Tr.f("本机模型：%s", currentModelName.ifBlank { Tr.t("未选择") })), style = MaterialTheme.typography.bodyMedium)
                         Text(Tr.ui("副设备不需要启动引擎或分发模型；主设备点“开始协同推理”后会自动拉起本机 worker，并强制进入监视器。"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(Tr.ui("监听端口由主设备下发，当前记录：$enginePort"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(Tr.ui(Tr.f("监听端口由主设备下发，当前记录：%s", enginePort)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (clusterMessage.isNotBlank()) Text(clusterMessage, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     }
                 }
@@ -340,7 +340,7 @@ fun ClusterScreen(
                             if (workerRunning) Tr.ui("监听中 · 主设备未连接 / 推理中") else Tr.ui("未启动"),
                             style = MaterialTheme.typography.bodyMedium,
                         )
-                        Text(Tr.ui("当前层：${if (workerLayer >= 0) workerLayer.toString() else "—"}  ·  已生成 token：$workerTokens"))
+                        Text(Tr.ui(Tr.f("当前层：%s  ·  已生成 token：%s", if (workerLayer >= 0) workerLayer.toString() else "—", workerTokens)))
                         Spacer(Modifier.height(6.dp))
                         Text(
                             Tr.ui("聊天、取消和卸载只允许主设备操作。"),
@@ -382,7 +382,7 @@ private fun PeerRow(peer: ClusterPeer, recommended: String = "") {
         Column(Modifier.weight(1f)) {
             Text(peer.name, style = MaterialTheme.typography.bodyMedium)
             Text(peer.address, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(Tr.ui("内存 ${peer.freeMemMiB} MiB · CPU ${peer.cores} 核 · 负载 ${"%.2f".format(peer.load)}"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(Tr.ui(Tr.f("内存 %s MiB · CPU %s 核 · 负载 %.2f", peer.freeMemMiB, peer.cores, peer.load)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (recommended.isNotBlank()) Text(recommended, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
         }
         Text(

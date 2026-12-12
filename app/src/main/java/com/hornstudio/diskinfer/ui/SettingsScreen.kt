@@ -234,7 +234,7 @@ fun SettingsScreen(
                                     style = MaterialTheme.typography.bodyLarge,
                                 )
                                 Text(
-                                    Tr.ui("${unavailable.size} 个 · 当前架构不可用，展开后仍可选择"),
+                                    Tr.ui(Tr.f("%s 个 · 当前架构不可用，展开后仍可选择", unavailable.size)),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -347,7 +347,7 @@ fun SettingsScreen(
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
                         Text(
                             text = if (componentUpdateCount > 0) {
-                                Tr.ui("发现 ${componentUpdates.size} 个组件包，其中 $componentUpdateCount 个可更新")
+                                Tr.ui(Tr.f("发现 %s 个组件包，其中 %s 个可更新", componentUpdates.size, componentUpdateCount))
                             } else {
                                 Tr.ui("没有可更新的组件包，仍可重新下载安装")
                             },
@@ -377,7 +377,7 @@ fun SettingsScreen(
                         Text(
                             text = componentDownloadState,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (componentDownloadState.contains("失败")) {
+                            color = if (componentDownloadState.contains("失败") || componentDownloadState.contains("Failed", true)) {
                                 MaterialTheme.colorScheme.error
                             } else {
                                 MaterialTheme.colorScheme.primary
@@ -1077,7 +1077,7 @@ private fun EngineRow(
             Text(
                 text = buildString {
                     if (spec.imported) append(Tr.ui("导入引擎 · "))
-                    append(Tr.ui("架构 ${spec.abi}"))
+                    append(Tr.ui(Tr.f("架构 %s", spec.abi)))
                     if (!spec.available) append(Tr.ui(" · 当前设备没有该架构二进制"))
                     if (spec.available && !spec.supportsArena) append(Tr.ui(" · 原生 mmap"))
                     if (spec.available && spec.supportsArena) append(Tr.ui(" · 磁盘流式"))

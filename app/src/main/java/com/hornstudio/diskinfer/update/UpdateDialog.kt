@@ -25,7 +25,7 @@ fun AppUpdateDialog(
 ) {
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(Tr.ui("发现新版本 ${update.versionName}")) },
+        title = { Text(Tr.ui(Tr.f("发现新版本 %s", update.versionName))) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -34,7 +34,7 @@ fun AppUpdateDialog(
                 )
                 if (update.size > 0) {
                     Text(
-                        Tr.ui("安装包大小：${"%.1f".format(update.size / 1024.0 / 1024.0)} MB"),
+                        Tr.ui(Tr.f("安装包大小：%.1f MB", update.size / 1024.0 / 1024.0)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

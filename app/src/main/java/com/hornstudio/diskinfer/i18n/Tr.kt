@@ -59,6 +59,12 @@ object Tr {
         return map[text] ?: text
     }
 
+    /** 格式化翻译：key 是带 %s/%d/%.1f 占位符的中文模板，args 为对应值 */
+    fun f(template: String, vararg args: Any): String {
+        val translated = t(template)
+        return if (args.isEmpty()) translated else runCatching { String.format(java.util.Locale.US, translated, *args) }.getOrDefault(translated)
+    }
+
     /** Must be called from composition so a language change triggers recomposition. */
     @Composable
     fun ui(text: String): String {

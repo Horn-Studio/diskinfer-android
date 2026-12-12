@@ -127,7 +127,7 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = if (ggufModels.isEmpty()) Tr.ui("空") else Tr.ui("${ggufModels.size} 个"),
+                    text = if (ggufModels.isEmpty()) Tr.ui("空") else Tr.ui(Tr.f("%s 个", ggufModels.size)),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -236,7 +236,7 @@ fun HomeScreen(
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(Tr.ui("${parallelModels.size} 个 · ${if (parallelExpanded) "收起" else "展开"}"), style = MaterialTheme.typography.labelMedium)
+                    Text(Tr.ui(Tr.f("%s 个 · %s", parallelModels.size, if (parallelExpanded) Tr.t("收起") else Tr.t("展开"))), style = MaterialTheme.typography.labelMedium)
                 }
             }
             if (parallelExpanded) {

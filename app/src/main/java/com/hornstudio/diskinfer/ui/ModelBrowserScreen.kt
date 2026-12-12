@@ -246,7 +246,7 @@ private fun ModelLibraryTab(
             ) { Text(Tr.ui("搜索")) }
         }
         Text(
-            text = Tr.ui("来源：${source.label} · 只显示 GGUF"),
+            text = Tr.ui(Tr.f("来源：%s · 只显示 GGUF", source.label)),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp),

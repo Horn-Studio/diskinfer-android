@@ -54,11 +54,11 @@ fun WorkerMonitorScreen(
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(if (workerRunning) Tr.ui("正在工作") else Tr.ui("等待主设备"), style = MaterialTheme.typography.titleLarge)
                 Text(
-                    if (layerStart >= 0 && layerEnd >= 0) Tr.ui("负责层：$layerStart .. $layerEnd") else Tr.ui("负责层：等待调度"),
+                    if (layerStart >= 0 && layerEnd >= 0) Tr.ui(Tr.f("负责层：%s .. %s", layerStart, layerEnd)) else Tr.ui("负责层：等待调度"),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text(Tr.ui("当前计算层：${if (currentLayer >= 0) currentLayer.toString() else "—"}"))
-                Text(Tr.ui("已生成 token：$generatedTokens"))
+                Text(Tr.ui(Tr.f("当前计算层：%s", if (currentLayer >= 0) currentLayer.toString() else "—")))
+                Text(Tr.ui(Tr.f("已生成 token：%s", generatedTokens)))
             }
         }
 
