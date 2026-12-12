@@ -120,3 +120,35 @@
   （sha256 5c8bcb42f6178fd356275c500cb6f250e1e796e314263b5346d366fe96c223fd，19 个文件）
 - 引擎 13 个包、后端 4 个包在 `engines/<name>/1.1.1/`、`backends/<name>/1.0.0/`。
 - 风险：两个 APK 目前仍是 debug 签名，公开生产分发前需换正式 keystore；ModelScope 不适合作为唯一分发渠道。
+
+## 8. 后续补强与设备验证（2026-12-13）
+
+### 远程连接性能
+- 桌面端 Range 服务改为 HTTP/1.1 keep-alive（空闲 180 s 关闭）；Android 代理对每个分片维护
+  上游连接池；引擎每个线程/每个分片复用 socket；大于 2 MiB 的 Range 请求拆成 4 路并行拉取。
+- 模拟器（10.0.2.2 NAT）上 0.8B 远程预填充从约 50 s/token 降到约 4 s/token。
+- **Qwen4 35B 远程验证成功**：桌面端共享 27.68 GB 两分片，Android 挂载后
+  **15 秒内「引擎已就绪」**，对话预填充持续前进（约 20–25 s/token，209 s 到 9/19 token），
+  无崩溃。详见 `docs/remote-qwen4-35b-validation.md` 和 `verify-remote-qwen4/` 截图。
+
+### 组件更新 UI（主 App）
+- 设置 → 引擎 → 「检查组件更新」：拉 ModelScope manifest，按 ABI 过滤后列出
+  引擎/后端最新版本与已装版本，支持「下载并安装」：下载 → size/sha256 校验 →
+  FileProvider Uri → 现有 `importEnginePack` 导入。
+- 设备实测：x86_64 模拟器上「发现 8 个组件包，其中 6 个可更新」，下载安装
+  `diskinfer-x86_64` 后引擎列表出现「导入引擎 · 架构 x86_64」并可直接删除。
+
+### 完整版客户端更新检查
+- 完整版（`F:\Diskinferndroid-client`）移植同一套更新检查，按 `kind="app-full"` 选择
+  完整版 APK（不会误选主包），四选项弹窗 + DownloadManager 下载 + sha256 校验 + 安装。
+- 同时保留可选后端导入/卸载；**share/open-with zip 自动导入设备实测通过**：
+  向 app 发送 `ACTION_SEND application/zip`（file:// zip + 读存储权限）后底部出现「微调」Tab。
+
+### i18n
+- 主 App en.json +60 / zh-TW.json +60；完整版各 +59（含组件更新、更新弹窗、可选引擎等新文案）。
+- 设备实测切英文后新文案生效（如 “Check for component updates” / “Check”）。
+- 带 `${...}` 动态拼接的整句 i18n 系统无法命中，保持中文回落（已列出清单）。
+
+### 最终 APK
+- 主 App：34,993,089 B，sha256 `08BD522BB686007F8B9327A2D302AF6EFCE68CA5CA1532BE670A68CD523546C5`
+- 完整版：86,680,961 B，sha256 `93D09AB0EC8DB093096C16B047CE5ADB4D96F1939D099F18B3346945288C6AF1`
