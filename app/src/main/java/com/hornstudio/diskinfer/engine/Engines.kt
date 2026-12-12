@@ -392,7 +392,7 @@ class EngineController(
             settings.contextLength, settings.prefillBatch,
             if (settings.arenaAuto) "auto" else settings.arenaMiB.toString(),
             settings.moe, settings.diskCache, settings.apiPort, host, settings.threads,
-            settings.kvCacheType, settings.flashAttn,
+            settings.kvCacheType, settings.flashAttn, settings.qwen4PinMb, settings.qwen4HotMb,
         ).joinToString("|")
     }
 
@@ -438,20 +438,17 @@ class EngineController(
             modelName = model.displayName,
         )
 
-        if (model.remoteRangeUrl.isNotBlank()) {
-            val needsProxy = model.remoteAuth.isNotBlank() ||
-                model.remoteRangeUrl.startsWith("https://", ignoreCase = true)
-            if (needsProxy) {
-                val proxy = RemoteRangeProxy(model.remoteRangeUrl, model.remoteAuth)
-                proxy.start()
-                remoteProxy = proxy
-                synchronized(logs) {
-                    logs.add("[engine] 远程分片：本地代理 ${proxy.url}")
-                }
+        if (model.remoteRangeUrl.isNotBlank() || model.remoteShardUrls.isNotEmpty()) {
+            val upstreams = if (model.remoteShardUrls.isNotEmpty()) {
+                model.remoteShardUrls
             } else {
-                synchronized(logs) {
-                    logs.add("[engine] 远程分片：直连 ${model.remoteRangeUrl}")
-                }
+                listOf(model.remoteRangeUrl)
+            }
+            val proxy = RemoteRangeProxy(upstreams, model.remoteAuth)
+            proxy.start()
+            remoteProxy = proxy
+            synchronized(logs) {
+                logs.add("[engine] 远程模型：本地代理 ${proxy.urlPattern}（${upstreams.size} 个分片）")
             }
         }
 
@@ -620,9 +617,14 @@ class EngineController(
                     else -> autoArenaMiB()
                 }
                 if (qwen4exp) {
-                    // the Qwen4 MoE fast path needs at least ~32 MiB for a compact
-                    // 8-expert block plus the router/remap scratch
-                    arenaMiB = maxOf(arenaMiB, 32)
+                    // Qwen4 35B experimental caches (chosen in the load wizard):
+                    // fixed dense weights pinned in the arena + per-layer hot experts
+                    val pinMb = if (settings.qwen4PinMb > 0) settings.qwen4PinMb else 0
+                    val hotMb = if (settings.qwen4HotMb > 0) settings.qwen4HotMb else 0
+                    if (pinMb > 0) env["LLAMA_DISK_PIN_MB"] = pinMb.toString()
+                    if (hotMb > 0) env["LLAMA_DISK_HOT_MB"] = hotMb.toString()
+                    // the MoE fast path needs >= 32 MiB; pinned weights need their own room
+                    arenaMiB = maxOf(arenaMiB, 32, if (pinMb > 0) pinMb + 128 else 0)
                 }
                 env["LLAMA_DISK_STREAM_MB"] = arenaMiB.toString()
                 env["LLAMA_DISK_TINY_ARENA"] = "1"
@@ -705,9 +707,13 @@ class EngineController(
         model: ModelEntry,
         settings: AppSettings,
     ) {
-        val remoteUrl = remoteProxy?.url ?: model.remoteRangeUrl.takeIf {
-            it.startsWith("http://", ignoreCase = true)
-        } ?: return
+        val proxy = remoteProxy
+        val remoteUrl = when {
+            proxy != null && model.remoteShardUrls.isNotEmpty() -> proxy.urlPattern
+            proxy != null -> proxy.url
+            else -> model.remoteRangeUrl.takeIf { it.startsWith("http://", ignoreCase = true) }
+                ?: return
+        }
         env["LLAMA_DISK_REMOTE_URL"] = remoteUrl
         // Remote mode should actually stream instead of auto-allocating an arena
         // that fits the whole model; the sparse local file has no weights anyway.

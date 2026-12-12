@@ -19,7 +19,6 @@ import com.hornstudio.diskinfer.data.ChatSession
 import com.hornstudio.diskinfer.data.Gguf
 import com.hornstudio.diskinfer.data.ModelEntry
 import com.hornstudio.diskinfer.data.ModelSource
-import com.hornstudio.diskinfer.data.RemoteModelManager
 import com.hornstudio.diskinfer.data.RootManager
 import com.hornstudio.diskinfer.data.RepoFile
 import com.hornstudio.diskinfer.data.ModelFiles
@@ -127,9 +126,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var loadUi by mutableStateOf<LoadUi?>(null)
         private set
     val downloads = mutableStateListOf<DownloadItem>()
-    var remoteBusy by mutableStateOf(false)
+    // disk desktop remote connection
+    var desktopScanBusy by mutableStateOf(false)
         private set
-    var remoteMessage by mutableStateOf("")
+    var desktopScanError by mutableStateOf("")
+        private set
+    var desktopModels by mutableStateOf<List<com.hornstudio.diskinfer.data.DesktopRemoteModel>>(emptyList())
+        private set
+    var desktopMessage by mutableStateOf("")
         private set
     var rootGranted by mutableStateOf(RootManager.granted)
         private set
@@ -780,28 +784,57 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun mountRemoteModel(manifestUrl: String, username: String, password: String) {
-        if (remoteBusy) return
-        remoteBusy = true
-        remoteMessage = "正在读取远程清单…"
+    /** Scan the PC desktop app for shared models (「从 DiscInfer 桌面端获取」). */
+    fun scanDesktopModels(host: String, token: String) {
+        if (desktopScanBusy) return
+        desktopScanBusy = true
+        desktopScanError = ""
+        desktopModels = emptyList()
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    RemoteModelManager.mount(getApplication(), manifestUrl, username, password)
-                }
+                runCatching { com.hornstudio.diskinfer.data.DesktopModelClient.scan(host, token) }
             }
-            result.onSuccess { entry ->
-                models.addEntry(entry)
-                selectModel(entry.id)
-                remoteMessage = "已挂载 ${entry.displayName}，仅下载 header + 按需分片"
+            result.onSuccess { list ->
+                desktopModels = list
+                if (list.isEmpty()) desktopScanError = "桌面上没有共享的模型"
             }.onFailure { e ->
-                remoteMessage = "挂载失败：${e.message ?: "未知错误"}"
+                desktopScanError = "连接失败：${e.message ?: "未知错误"}"
             }
-            remoteBusy = false
+            desktopScanBusy = false
         }
     }
 
-    fun clearRemoteMessage() { remoteMessage = "" }
+    /** Mount one of the scanned models as a sparse shard set and select it. */
+    fun mountDesktopModel(host: String, modelId: String, token: String) {
+        if (desktopScanBusy) return
+        desktopScanBusy = true
+        desktopScanError = ""
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    com.hornstudio.diskinfer.data.DesktopModelClient.mount(getApplication(), host, modelId, token)
+                }
+            }
+            result.onSuccess { entry ->
+                val existing = models.models.firstOrNull { it.id == entry.id }
+                if (existing == null) models.addEntry(entry) else models.save()
+                selectModel(entry.id)
+                desktopMessage = "已添加 ${entry.displayName}"
+                desktopModels = emptyList()
+            }.onFailure { e ->
+                android.util.Log.e("DesktopModelClient", "mount failed", e)
+                desktopScanError = "添加失败：${e.message ?: "未知错误"}"
+            }
+            desktopScanBusy = false
+        }
+    }
+
+    fun clearDesktopMessage() { desktopMessage = "" }
+
+    fun clearDesktopScan() {
+        desktopModels = emptyList()
+        desktopScanError = ""
+    }
 
     fun updateSettings(new: AppSettings) {
         val old = settings

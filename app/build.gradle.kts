@@ -11,7 +11,7 @@ android {
         applicationId = "com.hornstudio.diskinfer"
         minSdk = 26
         targetSdk = 28
-        versionCode = 7
+        versionCode = 8
         versionName = "1.1.1"
 
         ndk {

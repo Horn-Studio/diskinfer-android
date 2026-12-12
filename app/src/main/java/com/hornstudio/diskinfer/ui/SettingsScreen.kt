@@ -78,11 +78,6 @@ fun SettingsScreen(
     onOpenUrl: (String) -> Unit,
     onOpenApiManager: () -> Unit = {},
     onClearCache: () -> Unit = {},
-    remoteBusy: Boolean = false,
-    remoteMessage: String = "",
-    onMountRemote: (String, String, String) -> Unit = { _, _, _ -> },
-    onOpenRemoteWeb: () -> Unit = {},
-    remoteFocusToken: Int = 0,
     rootGranted: Boolean = false,
     rootBusy: Boolean = false,
     rootMessage: String = "",
@@ -97,12 +92,6 @@ fun SettingsScreen(
     val greedy = settings.greedy
     var moreOpen by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    LaunchedEffect(remoteFocusToken) {
-        if (remoteFocusToken > 0) {
-            // remote model section is item index 6 (header) in this list
-            listState.animateScrollToItem(6)
-        }
-    }
 
     LazyColumn(
         state = listState,
@@ -306,83 +295,6 @@ fun SettingsScreen(
                                 label = { Text(s.label) },
                             )
                         }
-                    }
-                }
-            }
-        }
-
-        item { SectionHeader("远程模型（网盘）", modifier = Modifier.padding(horizontal = 4.dp), iconRes = com.hornstudio.diskinfer.R.drawable.ic_ms_storage) }
-        item {
-            var remoteUrl by remember { mutableStateOf("") }
-            var remoteUser by remember { mutableStateOf("") }
-            var remotePass by remember { mutableStateOf("") }
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                shape = MaterialTheme.shapes.large,
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            ) {
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-                    Text(
-                        Tr.ui("挂载 HTTP / WebDAV 远程分片模型"),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        Tr.ui("填 manifest.json 地址；本地只存 header，其余按 Range 拉取。Cloudreve/WebDAV 可同时填账号密码。"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = remoteUrl,
-                        onValueChange = { remoteUrl = it },
-                        label = { Text(Tr.ui("manifest.json 地址")) },
-                        singleLine = true,
-                        placeholder = { Text("http://192.168.1.16:19081/manifest.json") },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = remoteUser,
-                        onValueChange = { remoteUser = it },
-                        label = { Text(Tr.ui("用户名（可选）")) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = remotePass,
-                        onValueChange = { remotePass = it },
-                        label = { Text(Tr.ui("密码 / Token（可选）")) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Button(
-                            onClick = { onMountRemote(remoteUrl.trim(), remoteUser, remotePass) },
-                            enabled = !remoteBusy && remoteUrl.isNotBlank(),
-                        ) {
-                            if (remoteBusy) {
-                                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                                Spacer(Modifier.width(8.dp))
-                            }
-                            Text(if (remoteBusy) Tr.ui("挂载中…") else Tr.ui("挂载模型"))
-                        }
-                        OutlinedButton(onClick = onOpenRemoteWeb, enabled = !remoteBusy) {
-                            Text(Tr.ui("网页抓直链"))
-                        }
-                        Text(
-                            Tr.ui("直链 / WebDAV / 网盘页面"),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (remoteMessage.isNotBlank()) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            remoteMessage,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
                     }
                 }
             }

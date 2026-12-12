@@ -39,6 +39,8 @@ data class ModelEntry(
     val remoteManifestUrl: String = "",
     val remoteAuth: String = "",         // "Basic ..." sent to the remote source
     val remoteHeaderBytes: Long = 0,
+    // desktop remote connection: one Range URL per GGUF shard, in loader order
+    val remoteShardUrls: List<String> = emptyList(),
 ) {
     val isVision: Boolean get() = kind == KIND_VISION
 
@@ -61,6 +63,7 @@ data class ModelEntry(
         put("remoteManifestUrl", remoteManifestUrl)
         put("remoteAuth", remoteAuth)
         put("remoteHeaderBytes", remoteHeaderBytes)
+        put("remoteShardUrls", JSONArray().apply { remoteShardUrls.forEach { put(it) } })
     }
 
     companion object {
@@ -88,6 +91,9 @@ data class ModelEntry(
             remoteManifestUrl = o.optString("remoteManifestUrl", ""),
             remoteAuth = o.optString("remoteAuth", ""),
             remoteHeaderBytes = o.optLong("remoteHeaderBytes", 0),
+            remoteShardUrls = o.optJSONArray("remoteShardUrls")?.let { arr ->
+                (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
+            } ?: emptyList(),
         )
     }
 }

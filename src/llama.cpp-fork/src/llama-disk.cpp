@@ -354,6 +354,7 @@ struct arena_slot {
     ggml_tensor * owner = nullptr;
     int      pins  = 0;
     uint64_t tick  = 0;
+    bool     pinned = false; //固定的常驻权重：永不淘汰
 };
 
 struct fd_info {
@@ -469,6 +470,9 @@ struct state {
     uint64_t n_hot_misses = 0;     // expert slices still read from disk
     uint64_t n_hot_saved  = 0;     // bytes avoided on disk
     uint64_t n_hot_unknown = 0;    // MUL_MAT_ID nodes whose weight was not in hot_tinfo
+    // fixed-weight cache: dense tensors pinned in the arena, never evicted
+    size_t   pinned_bytes   = 0;
+    int      pinned_tensors = 0;
     bool     hot_lru_mode = true;  // LLAMA_DISK_HOT_MODE=lru (default) | epoch
     std::list<uint64_t> hot_lru;   // front = most recently used key
     std::unordered_map<uint64_t, std::list<uint64_t>::iterator> hot_lru_pos;
@@ -701,7 +705,7 @@ bool evict_one() {
 
     for (size_t i = 0; i < S.slots.size(); ++i) {
         const arena_slot & sl = S.slots[i];
-        if (sl.owner == nullptr || sl.pins > 0) {
+        if (sl.owner == nullptr || sl.pins > 0 || sl.pinned) {
             continue;
         }
         if (sl.tick < best_tick) {
@@ -2674,6 +2678,70 @@ void register_tensor(ggml_tensor * t, int fd, size_t off, size_t nbytes) {
     }
 }
 
+// pin the fixed dense weights (everything except the MoE expert tensors and the PLE
+// tables) in the arena so they are not evicted by the per-token expert blocks.
+// this is the "fixed weight cache": output projection, attention projections, shared
+// experts etc. are read every token and have a 100% hit rate once pinned.
+[[maybe_unused]] static void pin_dense_weights() {
+    const char * env_pin = getenv("LLAMA_DISK_PIN_MB");
+    if (env_pin == nullptr) return;
+    size_t budget = (size_t) atoi(env_pin) << 20;
+    if (budget == 0) return;
+
+    struct cand { ggml_tensor * t; size_t size; };
+    std::vector<cand> cands;
+    for (const auto & kv : S.tensors) {
+        ggml_tensor * t = kv.first;
+        const char * name = ggml_get_name(t);
+        if (name == nullptr) continue;
+        if (strstr(name, "_exps") != nullptr) continue;            // MoE expert tensors
+        if (strstr(name, "per_layer_token_embd") != nullptr) continue; // 10.9 GB PLE table
+        if (strstr(name, "ple_") != nullptr) continue;             // PLE helper weights
+        const size_t size = kv.second.size;
+        if (size == 0 || size > budget) continue;
+        cands.push_back({t, size});
+    }
+    std::sort(cands.begin(), cands.end(), [](const cand & a, const cand & b) {
+        return a.size > b.size;
+    });
+    const size_t reserve = 48ull << 20; // keep room for the MoE compact blocks
+    const size_t limit   = S.arena_size > reserve ? S.arena_size - reserve : 0;
+    size_t used = 0;
+    for (const cand & c : cands) {
+        if (used + c.size > budget || used + c.size > limit) continue;
+        auto dtit = S.tensors.find(c.t);
+        if (dtit == S.tensors.end()) continue;
+        disk_tensor & dt = dtit->second;
+        if (dt.state != ST_ABSENT) continue;
+        size_t off = 0;
+        if (!take_range(c.size, &off)) continue;
+        if (!read_exact(dt.fd_buf, S.arena + off, c.size, dt.off)) {
+            free_range(off, c.size);
+            continue;
+        }
+        if (S.slots.size() >= S.slots.capacity()) {
+            free_range(off, c.size);
+            break;
+        }
+        S.slots.emplace_back();
+        arena_slot & sl = S.slots.back();
+        sl.off    = off;
+        sl.size   = c.size;
+        sl.owner  = c.t;
+        sl.pins   = 0;
+        sl.tick   = ++S.tick;
+        sl.pinned = true;
+        dt.state = ST_RESIDENT;
+        dt.slot  = (int64_t) S.slots.size() - 1;
+        c.t->data = S.arena + off;
+        S.pinned_bytes += c.size;
+        S.pinned_tensors++;
+        used += c.size;
+    }
+    dmsg("llama-disk[pin]: %d dense tensors pinned, %zu MiB (budget %zu MiB, arena %zu MiB)\n",
+         S.pinned_tensors, S.pinned_bytes >> 20, budget >> 20, S.arena_size >> 20);
+}
+
 void finish_register() {
     if (!S.on) {
         return;
@@ -2722,6 +2790,8 @@ void finish_register() {
             throw std::runtime_error(msg);
         }
     }
+
+    pin_dense_weights();
 
     if (S.prefetch) {
         // file order is the order the weights are read in, use it as the prefetch heuristic
@@ -2857,6 +2927,8 @@ void cleanup() {
     S.n_hot_hits       = 0;
     S.n_hot_misses     = 0;
     S.n_hot_saved      = 0;
+    S.pinned_bytes     = 0;
+    S.pinned_tensors   = 0;
     S.hot_map.clear();
     S.hot_lru.clear();
     S.hot_lru_pos.clear();

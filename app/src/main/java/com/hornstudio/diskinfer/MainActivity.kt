@@ -2,6 +2,7 @@ package com.hornstudio.diskinfer
 import com.hornstudio.diskinfer.i18n.Tr
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -26,6 +27,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,6 +47,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -82,7 +86,6 @@ import com.hornstudio.diskinfer.ui.RunScreen
 import com.hornstudio.diskinfer.ui.SettingsScreen
 import com.hornstudio.diskinfer.ui.ClusterScreen
 import androidx.compose.runtime.collectAsState
-import com.hornstudio.diskinfer.ui.RemoteWebViewDialog
 import com.hornstudio.diskinfer.ui.theme.DiskinferTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -94,6 +97,8 @@ import android.os.Process
 import com.hornstudio.diskinfer.data.ModelEntry
 import com.hornstudio.diskinfer.engine.EngineSpec
 import com.hornstudio.diskinfer.minimal.MinimalChatActivity
+import com.hornstudio.diskinfer.update.AppUpdateDialog
+import com.hornstudio.diskinfer.update.UpdateManager
 
 const val APP_VERSION = "1.1.1"
 
@@ -188,6 +193,12 @@ private fun DiskinferApp(vm: AppViewModel = viewModel()) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DiskinferAppContent(vm: AppViewModel) {
+    val qwen4Context = LocalContext.current
+    val qwen4Caps = remember { qwen4CacheCaps(qwen4Context) }
+    var qwen4Step by remember { mutableIntStateOf(0) } // 0=off 1=hot 2=pin
+    var qwen4HotDraft by remember { mutableIntStateOf(qwen4Caps.defaultHotMb) }
+    var qwen4PinDraft by remember { mutableIntStateOf(qwen4Caps.defaultPinMb) }
+
     val context = LocalContext.current
     val view = LocalView.current
     LaunchedEffect(vm.settings.keepScreenOn) {
@@ -199,8 +210,23 @@ private fun DiskinferAppContent(vm: AppViewModel) {
     var showSessions by remember { mutableStateOf(false) }
     var showModelSearch by remember { mutableStateOf(false) }
     var showApiManager by remember { mutableStateOf(false) }
-    var showRemoteWeb by remember { mutableStateOf(false) }
-    var settingsRemoteToken by remember { mutableIntStateOf(0) }
+    var showDesktopDialog by remember { mutableStateOf(false) }
+    var appUpdate by remember { mutableStateOf<UpdateManager.AppUpdate?>(null) }
+    var updateDownloading by remember { mutableStateOf(false) }
+    val updateUnregister = remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    // check the public manifest once per launch (unless the user opted out)
+    LaunchedEffect(Unit) {
+        val ctx = context.applicationContext
+        val currentCode = runCatching {
+            ctx.packageManager.getPackageInfo(ctx.packageName, 0).let {
+                if (android.os.Build.VERSION.SDK_INT >= 28) it.longVersionCode.toInt() else @Suppress("DEPRECATION") it.versionCode
+            }
+        }.getOrDefault(7)
+        runCatching {
+            withContext(Dispatchers.IO) { UpdateManager.checkApp(ctx, currentCode) }
+        }.onSuccess { appUpdate = it }
+    }
     // Stable Diffusion and fine-tuning backends are not bundled. Their upstream
     // projects are linked from Settings. Cluster inference remains available on
     // all three shipped ABIs, including 32-bit ARM.
@@ -418,8 +444,8 @@ private fun DiskinferAppContent(vm: AppViewModel) {
                     engineMemory = vm.engineMemory,
                     onAddModel = { pickModel() },
                     onAddRemoteModel = {
-                        settingsRemoteToken += 1
-                        tab = settingsTab
+                        vm.clearDesktopScan()
+                        showDesktopDialog = true
                     },
                     parallelModels = vm.parallelModels,
                     onStartParallel = { vm.startParallel(it) },
@@ -439,7 +465,14 @@ private fun DiskinferAppContent(vm: AppViewModel) {
                     systemStats = vm.systemStats,
                     engineReadMiBs = vm.engineDiskReadMiBs,
                     onLoadModel = {
-                        if (vm.settings.minimalMode) {
+                        val m = vm.currentModel
+                        if (m != null && m.arch.equals("qwen4exp", ignoreCase = true)) {
+                            // Qwen4 35B: first ask for the hot-expert budget, then for the
+                            // fixed-weight cache budget before starting the engine.
+                            qwen4HotDraft = if (vm.settings.qwen4HotMb >= 0) vm.settings.qwen4HotMb else qwen4Caps.defaultHotMb
+                            qwen4PinDraft = if (vm.settings.qwen4PinMb >= 0) vm.settings.qwen4PinMb else qwen4Caps.defaultPinMb
+                            qwen4Step = 1
+                        } else if (vm.settings.minimalMode) {
                             // 极简模式：启动独立轻量 Activity，关掉主界面（Compose）并杀掉主进程
                             (context as? MainActivity)?.launchMinimalChat(vm.currentModel, vm.engineSpec)
                         } else {
@@ -530,11 +563,6 @@ private fun DiskinferAppContent(vm: AppViewModel) {
                             )
                         }
                     },
-                    remoteBusy = vm.remoteBusy,
-                    remoteMessage = vm.remoteMessage,
-                    onMountRemote = { url, user, pass -> vm.mountRemoteModel(url, user, pass) },
-                    onOpenRemoteWeb = { showRemoteWeb = true },
-                    remoteFocusToken = settingsRemoteToken,
                     rootGranted = vm.rootGranted,
                     rootBusy = vm.rootBusy,
                     rootMessage = vm.rootMessage,
@@ -543,6 +571,39 @@ private fun DiskinferAppContent(vm: AppViewModel) {
                 else -> Unit
             }
         }
+    }
+
+    if (qwen4Step == 1) {
+        Qwen4HotDialog(
+            value = qwen4HotDraft,
+            caps = qwen4Caps,
+            onChange = { qwen4HotDraft = it },
+            onNext = { qwen4Step = 2 },
+            onCancel = { qwen4Step = 0 },
+        )
+    }
+    if (qwen4Step == 2) {
+        Qwen4PinDialog(
+            value = qwen4PinDraft,
+            caps = qwen4Caps,
+            onChange = { qwen4PinDraft = it },
+            onBack = { qwen4Step = 1 },
+            onStart = {
+                qwen4Step = 0
+                vm.updateSettings(
+                    vm.settings.copy(
+                        qwen4HotMb = qwen4HotDraft,
+                        qwen4PinMb = qwen4PinDraft,
+                    )
+                )
+                if (vm.settings.minimalMode) {
+                    (context as? MainActivity)?.launchMinimalChat(vm.currentModel, vm.engineSpec)
+                } else {
+                    vm.loadModel()
+                }
+            },
+            onCancel = { qwen4Step = 0 },
+        )
     }
 
     if (showSessions) {
@@ -607,20 +668,71 @@ private fun DiskinferAppContent(vm: AppViewModel) {
         }
     }
 
-    if (showRemoteWeb) {
-        RemoteWebViewDialog(
-            onDismiss = { showRemoteWeb = false },
-            onPickUrl = { url ->
-                runCatching {
-                    val cb = context.getSystemService(ClipboardManager::class.java)
-                    cb?.setPrimaryClip(ClipData.newPlainText("remote-model", url))
-                }
-                showRemoteWeb = false
-                if (url.substringBefore('?').endsWith(".json", ignoreCase = true)) {
-                    vm.mountRemoteModel(url, "", "")
-                    scope.launch { snackbarHostState.showSnackbar("已复制链接并开始挂载 manifest；需要账号请回设置填写") }
-                } else {
-                    scope.launch { snackbarHostState.showSnackbar("直链已复制，请回设置粘贴到 manifest 地址") }
+    if (showDesktopDialog) {
+        DesktopTransferDialog(
+            models = vm.desktopModels,
+            busy = vm.desktopScanBusy,
+            error = vm.desktopScanError,
+            message = vm.desktopMessage,
+            onScan = { host, token -> vm.scanDesktopModels(host, token) },
+            onMount = { host, modelId, token -> vm.mountDesktopModel(host, modelId, token) },
+            onDismiss = {
+                showDesktopDialog = false
+                vm.clearDesktopScan()
+                vm.clearDesktopMessage()
+            },
+        )
+    }
+
+    appUpdate?.let { update ->
+        AppUpdateDialog(
+            update = update,
+            downloading = updateDownloading,
+            onCancel = { if (!updateDownloading) appUpdate = null },
+            onSkipVersion = {
+                UpdateManager.markSkippedVersion(context, update.versionCode)
+                appUpdate = null
+            },
+            onNever = {
+                UpdateManager.markNever(context)
+                appUpdate = null
+            },
+            onUpdate = {
+                if (!updateDownloading) {
+                    runCatching {
+                        val id = UpdateManager.downloadApk(context, update)
+                        updateDownloading = true
+                        updateUnregister.value?.invoke()
+                        updateUnregister.value = UpdateManager.registerDownloadReceiver(
+                            context,
+                            id,
+                            onReady = { file ->
+                                updateDownloading = false
+                                scope.launch {
+                                    val ok = withContext(Dispatchers.IO) {
+                                        val digest = runCatching { UpdateManager.sha256(file) }.getOrNull()
+                                        val expected = update.sha256
+                                        expected.isBlank() || digest.equals(expected, ignoreCase = true)
+                                    }
+                                    if (ok) {
+                                        if (!UpdateManager.installApk(context, file)) {
+                                            snackbarHostState.showSnackbar("无法打开安装界面，请检查「安装未知应用」权限")
+                                        }
+                                    } else {
+                                        snackbarHostState.showSnackbar("更新包校验失败，请重试")
+                                    }
+                                }
+                            },
+                            onError = { msg ->
+                                updateDownloading = false
+                                scope.launch { snackbarHostState.showSnackbar(msg) }
+                            },
+                        )
+                        appUpdate = null
+                        scope.launch { snackbarHostState.showSnackbar("开始下载更新…") }
+                    }.onFailure {
+                        scope.launch { snackbarHostState.showSnackbar("下载失败：${it.message ?: "网络错误"}") }
+                    }
                 }
             },
         )
@@ -636,4 +748,205 @@ private fun DiskinferAppContent(vm: AppViewModel) {
             text = { Text(Tr.ui(error)) },
         )
     }
+}
+
+
+private data class Qwen4CacheCaps(
+    val maxHotMb: Int,
+    val maxPinMb: Int,
+    val defaultHotMb: Int,
+    val defaultPinMb: Int,
+)
+
+private fun qwen4CacheCaps(context: android.content.Context): Qwen4CacheCaps {
+    val am = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? ActivityManager
+    val info = ActivityManager.MemoryInfo()
+    am?.getMemoryInfo(info)
+    val totalMb = (if (info.totalMem > 0) info.totalMem / (1024L * 1024L) else 4096L).toInt()
+    val availMb = if (info.availMem > 0) (info.availMem / (1024L * 1024L)).toInt() else totalMb / 2
+    val maxPin = minOf((availMb / 4).coerceAtLeast(256), 4096)
+    val maxHot = minOf((availMb / 10).coerceAtLeast(64), 1024)
+    val defaultPin = when {
+        totalMb <= 5 * 1024 -> 256
+        totalMb <= 8 * 1024 -> 512
+        totalMb <= 12 * 1024 -> 1024
+        totalMb <= 16 * 1024 -> 1536
+        else -> 2048
+    }.coerceAtMost(maxPin)
+    val defaultHot = when {
+        totalMb <= 5 * 1024 -> 32
+        totalMb <= 8 * 1024 -> 64
+        totalMb <= 12 * 1024 -> 128
+        else -> 256
+    }.coerceAtMost(maxHot)
+    return Qwen4CacheCaps(maxHot, maxPin, defaultHot, defaultPin)
+}
+
+@Composable
+private fun Qwen4HotDialog(
+    value: Int,
+    caps: Qwen4CacheCaps,
+    onChange: (Int) -> Unit,
+    onNext: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(Tr.ui("实验性功能：热专家缓存")) },
+        text = {
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                Text(
+                    Tr.ui("Qwen4 35B 每层有 256 个专家、每 token 只用 8 个。缓存靠近期的热专家切片，可减少读盘和闪存损耗。"),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    Tr.ui("当前：${value} MB（0 = 关闭）"),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Slider(
+                    value = value.toFloat(),
+                    onValueChange = { onChange((it / 4).toInt() * 4) },
+                    valueRange = 0f..caps.maxHotMb.toFloat(),
+                    steps = (caps.maxHotMb / 4 - 1).coerceAtLeast(1),
+                )
+                Text(
+                    Tr.ui("建议 64–256 MB。命中率有限，主要收益来自下一步的固定权重缓存。"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onNext) { Text(Tr.ui("下一步")) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(Tr.ui("取消")) } },
+    )
+}
+
+@Composable
+private fun Qwen4PinDialog(
+    value: Int,
+    caps: Qwen4CacheCaps,
+    onChange: (Int) -> Unit,
+    onBack: () -> Unit,
+    onStart: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(Tr.ui("实验性功能：固定权重缓存")) },
+        text = {
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                Text(
+                    Tr.ui("output、attention 等固定权重每个 token 都要读，缓存后命中率接近 100%，提速最明显。内存池会自动放大以容纳缓存。"),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    Tr.ui("当前：${value} MB（0 = 关闭）"),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Slider(
+                    value = value.toFloat(),
+                    onValueChange = { onChange((it / 64).toInt() * 64) },
+                    valueRange = 0f..caps.maxPinMb.toFloat(),
+                    steps = (caps.maxPinMb / 64 - 1).coerceAtLeast(1),
+                )
+                Text(
+                    Tr.ui("默认按设备内存推荐；最多使用当前可用内存的 1/4。缓存越大，token 速度越快、读盘越少。"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onStart) { Text(Tr.ui("开始加载")) } },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onBack) { Text(Tr.ui("上一步")) }
+                TextButton(onClick = onCancel) { Text(Tr.ui("取消")) }
+            }
+        },
+    )
+}
+
+
+@Composable
+private fun DesktopTransferDialog(
+    models: List<com.hornstudio.diskinfer.data.DesktopRemoteModel>,
+    busy: Boolean,
+    error: String,
+    message: String,
+    onScan: (String, String) -> Unit,
+    onMount: (String, String, String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var host by remember { mutableStateOf("192.168.1.") }
+    var token by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(Tr.ui("从 DiscInfer 桌面端获取")) },
+        text = {
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                Text(
+                    Tr.ui("在电脑上打开 DiscInfer → 远程连接 → 开始，然后把显示出来的地址填到这里。手机和电脑需要连同一个 Wi-Fi。"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = host,
+                    onValueChange = { host = it },
+                    label = { Text(Tr.ui("桌面端 IP / 地址")) },
+                    singleLine = true,
+                    placeholder = { Text("192.168.1.10:8765") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = token,
+                    onValueChange = { token = it },
+                    label = { Text(Tr.ui("连接口令（可选）")) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (error.isNotBlank()) {
+                    Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+                if (message.isNotBlank()) {
+                    Text(message, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                }
+                if (models.isNotEmpty()) {
+                    Text(Tr.ui("检测到 ${models.size} 个模型，点击添加："), style = MaterialTheme.typography.bodyMedium)
+                    LazyColumn(Modifier.heightIn(max = 220.dp)) {
+                        items(models, key = { it.id }) { m ->
+                            androidx.compose.material3.OutlinedCard(
+                                onClick = { onMount(host.trim(), m.id, token.trim()) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 3.dp),
+                            ) {
+                                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                    Text(m.displayName, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                                    Text(
+                                        Tr.ui("${m.arch.ifBlank { "?" }} · ${String.format("%.2f", m.size / 1024.0 / 1024.0 / 1024.0)} GB · ${m.shards.size} 片"),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onScan(host.trim(), token.trim()) }, enabled = !busy && host.isNotBlank()) {
+                if (busy) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        Modifier.size(16.dp), strokeWidth = 2.dp,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(if (busy) Tr.ui("搜索中…") else Tr.ui("搜索"))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(Tr.ui("关闭")) } },
+    )
 }

@@ -160,16 +160,16 @@ fun HomeScreen(
                                     onAddModel()
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                            ) { Text(Tr.ui("本地模型")) }
+                            ) { Text(Tr.ui("从本地文件选择")) }
                             FilledTonalButton(
                                 onClick = {
                                     showAddChoice = false
                                     onAddRemoteModel()
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                            ) { Text(Tr.ui("远程模型")) }
+                            ) { Text(Tr.ui("从 DiscInfer 桌面端获取")) }
                             Text(
-                                Tr.ui("远程模型会跳到设置页的「远程模型（网盘）」卡片。"),
+                                Tr.ui("桌面端打开「远程连接」后，这里填 IP 即可搜索并添加模型。"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

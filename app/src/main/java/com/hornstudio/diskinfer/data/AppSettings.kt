@@ -43,6 +43,9 @@ data class AppSettings(
     val minimalMode: Boolean = false,
     // 省内存模式：上下文≤512、批≤2、内存池 4 MiB、单次输出≤256（重启引擎后生效）
     val lowMemoryMode: Boolean = false,
+    // Qwen4 35B 实验性缓存（-1 = 按设备 RAM 自动）：热专家缓存 / 固定权重常驻缓存，单位 MiB
+    val qwen4HotMb: Int = -1,
+    val qwen4PinMb: Int = -1,
 ) {
     val effectiveContextLength: Int
         get() = if (lowMemoryMode) minOf(contextLength, 512) else contextLength
@@ -87,6 +90,8 @@ data class AppSettings(
         put("keepScreenOn", keepScreenOn)
         put("minimalMode", minimalMode)
         put("lowMemoryMode", lowMemoryMode)
+        put("qwen4HotMb", qwen4HotMb)
+        put("qwen4PinMb", qwen4PinMb)
     }
 
     companion object {
@@ -131,6 +136,8 @@ data class AppSettings(
             dynamicColor = o.optBoolean("dynamicColor", true),
             keepScreenOn = o.optBoolean("keepScreenOn", false),
             lowMemoryMode = o.optBoolean("lowMemoryMode", false),
+            qwen4HotMb = o.optInt("qwen4HotMb", -1),
+            qwen4PinMb = o.optInt("qwen4PinMb", -1),
             minimalMode = o.optBoolean("minimalMode", false),
         )
     }
