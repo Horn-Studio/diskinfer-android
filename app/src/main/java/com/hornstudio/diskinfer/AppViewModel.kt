@@ -330,7 +330,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             lastError = "请先添加并选择一个 GGUF 模型"
             return
         }
-        val engine = engineSpec
+        var engine = engineSpec
+        // qwen4exp needs the fork's vocab/model support; an imported engine pack
+        // (e.g. an older diskinfer/llama.cpp build) would fail with
+        // "unknown pre-tokenizer type: qwen4". Always use the built-in fork engine.
+        if (model.arch.equals("qwen4exp", ignoreCase = true) && engine.imported) {
+            val builtin = registry.engines.firstOrNull {
+                !it.imported && it.available && it.apiFlavor == "diskinfer"
+            }
+            if (builtin != null) {
+                android.util.Log.i("DiskEngine", "qwen4exp: switching from imported engine ${engine.id} to builtin ${builtin.id}")
+                selectEngine(builtin.id)
+                engine = builtin
+            }
+        }
         if (loadUi != null) return
         loadHighlight = false
         redirectToModels = false
@@ -1063,6 +1076,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val supported = Build.SUPPORTED_ABIS.map { it.lowercase() }
         val primary = supported.firstOrNull().orEmpty()
         return list.mapNotNull { info ->
+            // this app has no optional backend screens: only offer engine packs.
+            // built-in engines (diskinfer / llamacpp) ship with the APK and may be
+            // older than the fork in a component pack, so only offer optional ones.
+            if (info.kind != "engine") return@mapNotNull null
+            if (info.name.lowercase() in setOf("diskinfer", "llamacpp", "diskinfer-llamacpp", "optional-engines")) {
+                return@mapNotNull null
+            }
             val files = info.files
                 .filter { f -> f.abi.isBlank() || supported.any { it == f.abi.lowercase() } }
                 .sortedBy { f ->

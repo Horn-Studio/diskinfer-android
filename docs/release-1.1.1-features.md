@@ -102,9 +102,9 @@
 ## 6. 产物与后续
 
 - 主 App APK：`H:\Diskinfer-Release-20261128\diskinfer-android\app\build\outputs\apk\release\app-release.apk`
-  （34,993,089 B，versionCode 8 / 1.1.1，sha256 08bd522b…）
+  （34,993,573 B，versionCode 8 / 1.1.1，sha256 7a8694cb…）
 - 完整版 APK：`F:\Diskinfer\android-client\app\build\outputs\apk\release\app-release.apk`
-  （86,680,961 B，versionCode 8 / 1.1.1，sha256 93d09ab0…）
+  （86,701,453 B，versionCode 8 / 1.1.1，sha256 6dc026be…）
 - Android 引擎三 ABI 已用新代码重建（`build/out/app-engines` → `jniLibs`）。
 - 待办：远程推理代理连接复用/预取；组件（引擎/后端）更新页；可选后端设备端实测；
   Qwen4 35B 远程整链路（27 GB）实测。
@@ -150,5 +150,5 @@
 - 带 `${...}` 动态拼接的整句 i18n 系统无法命中，保持中文回落（已列出清单）。
 
 ### 最终 APK
-- 主 App：34,993,089 B，sha256 `08BD522BB686007F8B9327A2D302AF6EFCE68CA5CA1532BE670A68CD523546C5`
-- 完整版：86,680,961 B，sha256 `93D09AB0EC8DB093096C16B047CE5ADB4D96F1939D099F18B3346945288C6AF1`
+- 主 App：34,993,089 B，sha256 `7A8694CBFFAB6F0D37EBFAB04AA19E0F9C80D953EE48947517CF44A1D5555555`
+- 完整版：86,680,961 B，sha256 `6DC026BED7847C75AF669B06CDECF6BAF8C3A0EB5FFD839D8485C4587C6E7EFA`
