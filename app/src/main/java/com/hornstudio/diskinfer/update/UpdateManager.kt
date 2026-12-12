@@ -105,6 +105,9 @@ object UpdateManager {
         for (i in 0 until files.length()) {
             val f = files.optJSONObject(i) ?: continue
             if (!f.optString("path").endsWith(".apk", ignoreCase = true)) continue
+            // the manifest also offers the optional full client; only auto-update the main app
+            if (f.optString("path").contains("full", ignoreCase = true)) continue
+            if (f.optString("kind").equals("app-full", ignoreCase = true)) continue
             val fileAbi = f.optString("abi", "")
             if (fallback == null) fallback = f
             if (fileAbi.isBlank() || abi.contains(fileAbi) || f.optString("kind") == "app") {
