@@ -102,9 +102,9 @@
 ## 6. 产物与后续
 
 - 主 App APK：`H:\Diskinfer-Release-20261128\diskinfer-android\app\build\outputs\apk\release\app-release.apk`
-  （34,970,813 B，versionCode 8 / 1.1.1，sha256 195541b4…）
+  （34,993,089 B，versionCode 8 / 1.1.1，sha256 08bd522b…）
 - 完整版 APK：`F:\Diskinfer\android-client\app\build\outputs\apk\release\app-release.apk`
-  （86,663,417 B，versionCode 8 / 1.1.1，sha256 505bb169…）
+  （86,680,961 B，versionCode 8 / 1.1.1，sha256 93d09ab0…）
 - Android 引擎三 ABI 已用新代码重建（`build/out/app-engines` → `jniLibs`）。
 - 待办：远程推理代理连接复用/预取；组件（引擎/后端）更新页；可选后端设备端实测；
   Qwen4 35B 远程整链路（27 GB）实测。
@@ -113,11 +113,11 @@
 ## 7. 正式发布地址（ModelScope，公开免 key）
 
 - 主 App：https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/app/diskinfer-1.1.1.apk
-  （sha256 195541b4cf882c487ebdc8ce7d4896f90e7b77dfbeb3cfc7b563cc796155e6ae）
+  （sha256 08bd522bb686007f8b9327a2d302af6efce68ca5ca1532be670a68cd523546c5）
 - 完整版：https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/app/diskinfer-full-1.1.1.apk
-  （sha256 505bb1696c88c3fb9bb4b97d580cb334d7a08009b3364b9ebd8f829892e80948）
+  （sha256 93d09ab0ec8db093096c16b047ce5adb4d96f1939d099f18b3346945288c6af1）
 - manifest：https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/manifest.json
-  （sha256 5c8bcb42f6178fd356275c500cb6f250e1e796e314263b5346d366fe96c223fd，19 个文件）
+  （sha256 df099c1d687c73280a4d583017a6d923d7c892e8ef0f478bd65f3061cdad4380，19 个文件）
 - 引擎 13 个包、后端 4 个包在 `engines/<name>/1.1.1/`、`backends/<name>/1.0.0/`。
 - 风险：两个 APK 目前仍是 debug 签名，公开生产分发前需换正式 keystore；ModelScope 不适合作为唯一分发渠道。
 

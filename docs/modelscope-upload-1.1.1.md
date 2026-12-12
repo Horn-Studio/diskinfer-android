@@ -1,7 +1,7 @@
 # diskinfer 1.1.1 × ModelScope 发布记录（实测）
 
 > 站点：`https://www.modelscope.cn`（国内站）　仓库：`HornStudio/diskinfer-engine`　分支：`master`
-> 发布时间：**2026-12-12 17:02（Asia/Shanghai，最终版；首次发布 16:38）**　执行：`tools/modelscope/upload_modelscope.py` + 少量 manifest 后处理
+> 发布时间：**2026-12-13 02:41（Asia/Shanghai，最终版；历次 12-12 16:38 / 17:02 / 12-13 02:41）**　执行：`tools/modelscope/upload_modelscope.py` + 少量 manifest 后处理
 > 结果：**19 个发布文件 + 根 manifest.json 全部上传成功，公开 URL 匿名下载 + sha256 校验通过**（不需要 API key）。
 > 本文不含任何 API key 明文；密钥只通过环境变量 `MODELSCOPE_API_KEY` 注入。
 
@@ -13,11 +13,11 @@ https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/mani
 
 # 主 App APK（自动更新目标，kind="app"）
 https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/app/diskinfer-1.1.1.apk
-sha256 = 195541b4cf882c487ebdc8ce7d4896f90e7b77dfbeb3cfc7b563cc796155e6ae  (34,970,813 B)
+sha256 = 08bd522bb686007f8b9327a2d302af6efce68ca5ca1532be670a68cd523546c5  (34,993,089 B)
 
 # 完整版 APK（手动分发，kind="app-full"，App 自动更新不会选它）
 https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/app/diskinfer-full-1.1.1.apk
-sha256 = 505bb1696c88c3fb9bb4b97d580cb334d7a08009b3364b9ebd8f829892e80948  (86,663,417 B)
+sha256 = 93d09ab0ec8db093096c16b047ce5adb4d96f1939d099f18b3346945288c6af1  (86,680,961 B)
 
 # 任意仓库文件的公开下载 URL 形式
 https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/{repo 内相对路径}
@@ -25,7 +25,7 @@ https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/{rep
 
 - 站点仓库页：<https://www.modelscope.cn/models/HornStudio/diskinfer-engine>
 - 两个 APK 都是 `versionCode=8` / `versionName=1.1.1`，native-code 覆盖 `arm64-v8a`、`armeabi-v7a`、`x86_64`。
-- 完整版 APK 体积变小（86.7 MiB）是**预期**的：可选后端（creation / finetune）已从 APK 中移出，改为本仓库 `backends/` 单独分发。
+- 完整版 APK 体积变小（82.66 MiB）是**预期**的：可选后端（creation / finetune）已从 APK 中移出，改为本仓库 `backends/` 单独分发。
 
 ## 1. 上传清单
 
@@ -33,8 +33,8 @@ https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/{rep
 
 | 本地源文件 | 远端路径 | 大小 | sha256 | manifest kind | versionName / versionCode |
 |---|---|---|---|---|---|
-| `H:\Diskinfer-Release-20261128\diskinfer-android\app\build\outputs\apk\release\app-release.apk` | `app/diskinfer-1.1.1.apk` | 33.35 MiB | `195541b4cf882c487ebdc8ce7d4896f90e7b77dfbeb3cfc7b563cc796155e6ae` | app | 1.1.1 / 8 |
-| `F:\Diskinfer\android-client\app\build\outputs\apk\release\app-release.apk` | `app/diskinfer-full-1.1.1.apk` | 82.65 MiB | `505bb1696c88c3fb9bb4b97d580cb334d7a08009b3364b9ebd8f829892e80948` | app-full | 1.1.1 / 8 |
+| `H:\Diskinfer-Release-20261128\diskinfer-android\app\build\outputs\apk\release\app-release.apk` | `app/diskinfer-1.1.1.apk` | 33.37 MiB | `08bd522bb686007f8b9327a2d302af6efce68ca5ca1532be670a68cd523546c5` | app | 1.1.1 / 8 |
+| `F:\Diskinfer\android-client\app\build\outputs\apk\release\app-release.apk` | `app/diskinfer-full-1.1.1.apk` | 82.66 MiB | `93d09ab0ec8db093096c16b047ce5adb4d96f1939d099f18b3346945288c6af1` | app-full | 1.1.1 / 8 |
 
 > 说明：
 > - 两个 APK 文件名都不带 ABI 标记，因此 manifest 里 `abi` 为空字符串；APK 内部本身就是三 ABI（`native-code` 已核对）。
@@ -88,7 +88,7 @@ https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/{rep
 | 远端路径 | `manifest.json` |
 | 公开 URL | <https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/manifest.json> |
 | 大小 | 19.57 KiB |
-| sha256 | `5c8bcb42f6178fd356275c500cb6f250e1e796e314263b5346d366fe96c223fd` |
+| sha256 | `df099c1d687c73280a4d583017a6d923d7c892e8ef0f478bd65f3061cdad4380` |
 | 条目数 | 19（1 app + 1 app-full + 4 backend + 13 engine） |
 | 本地副本 | `docs/modelscope-manifest-1.1.1.json`（与远端逐字节一致） |
 
@@ -97,7 +97,7 @@ https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/{rep
 ```json
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T09:02:41Z",
+  "generatedAt": "2026-12-12T18:41:30Z",
   "repo": "HornStudio/diskinfer-engine",
   "revision": "master",
   "baseUrl": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master",
@@ -105,7 +105,7 @@ https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/{rep
   "appVersion": "1.1.1",
   "versionCode": 8,
   "fileCount": 19,
-  "totalSize": 559223043,
+  "totalSize": 559262863,
   "app": { "appVersion": "1.1.1", "versionCode": 8, "files": [ 主 APK 一条 ] },
   "engines": { "<name>": { "latest": "1.1.1", "versions": { "1.1.1": [FileEntry, ...] } }, ... },
   "backends": { "<name>": { "latest": "1.0.0", "versions": { "1.0.0": [FileEntry, ...] } }, ... }
@@ -200,9 +200,9 @@ https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/{rep
 
 | 远端路径（无 key 下载） | 大小 | 期望 sha256（manifest） | 实际下载 sha256 | 结果 |
 |---|---|---|---|---|
-| `manifest.json` | 19.57 KiB | `5c8bcb42f6178fd356275c500cb6f250e1e796e314263b5346d366fe96c223fd` | `5c8bcb42f6178fd356275c500cb6f250e1e796e314263b5346d366fe96c223fd` | ✅ 通过 |
-| `app/diskinfer-1.1.1.apk` | 33.35 MiB | `195541b4cf882c487ebdc8ce7d4896f90e7b77dfbeb3cfc7b563cc796155e6ae` | `195541b4cf882c487ebdc8ce7d4896f90e7b77dfbeb3cfc7b563cc796155e6ae` | ✅ 通过 |
-| `app/diskinfer-full-1.1.1.apk` | 82.65 MiB | `505bb1696c88c3fb9bb4b97d580cb334d7a08009b3364b9ebd8f829892e80948` | `505bb1696c88c3fb9bb4b97d580cb334d7a08009b3364b9ebd8f829892e80948` | ✅ 通过 |
+| `manifest.json` | 19.57 KiB | `df099c1d687c73280a4d583017a6d923d7c892e8ef0f478bd65f3061cdad4380` | `df099c1d687c73280a4d583017a6d923d7c892e8ef0f478bd65f3061cdad4380` | ✅ 通过 |
+| `app/diskinfer-1.1.1.apk` | 33.37 MiB | `08bd522bb686007f8b9327a2d302af6efce68ca5ca1532be670a68cd523546c5` | `08bd522bb686007f8b9327a2d302af6efce68ca5ca1532be670a68cd523546c5` | ✅ 通过 |
+| `app/diskinfer-full-1.1.1.apk` | 82.66 MiB | `93d09ab0ec8db093096c16b047ce5adb4d96f1939d099f18b3346945288c6af1` | `93d09ab0ec8db093096c16b047ce5adb4d96f1939d099f18b3346945288c6af1` | ✅ 通过 |
 
 上传脚本自带的公开校验：`verify: OK (public, no API key)`（核对 manifest 内容 + 远端列表里 19 个文件的 `Sha256`）。
 
@@ -216,12 +216,15 @@ https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/{rep
 | 中间版 manifest（19 条，主 APK 旧快照） | `5e527e7cba341d0fbca5d067fe99e1cadbdd53a5` |
 | 主 APK 快照 #1（16:38，已被覆盖作废） | `f5005f3280b3143a69eb1c23582eda7b18484bae` |
 | manifest #1（16:38，19 条，app/app-full） | `8590107b02dd66adf1c0bbf6d43da95adf541a73` |
-| **主 APK keep-alive 最终版（17:02）** | `11e8c049b8a40bd8f902cd54d4cfb730d549e331` |
-| **最终 manifest（17:02，19 条，app/app-full）** | `dcff5261465184c3df94dcac8870489c2c5278c5` |
+| 主 APK keep-alive 版（17:02，已被覆盖作废） | `11e8c049b8a40bd8f902cd54d4cfb730d549e331` |
+| manifest #2（17:02，19 条，app/app-full，已被覆盖） | `dcff5261465184c3df94dcac8870489c2c5278c5` |
+| **双 APK 最终版（12-13 02:41，组件更新 UI / 远程并行 Range / i18n）** | `f978de1db7dd39601a0455ef2743369db1048045` |
+| **最终 manifest（12-13 02:41，19 条，app/app-full）** | `8766f1a5533ea4d76351b384d5dcc0b9d08c49bb` |
 
-> 说明：主 APK 先后有 3 个快照：`d685df46…`（16:34，中间版）、`de482fa3…`（16:35 重建，曾短暂发布）、
-> `195541b4…`（16:59，远程连接 keep-alive 性能改进，**最终版**）。仓库当前公开的只有 `195541b4…`，前两版均已覆盖作废，
-> 不要再用它们做分发/校验。
+> 说明：主 APK 先后有 4 个快照：`d685df46…`（12-12 16:34，中间版）、`de482fa3…`（16:35 重建，曾短暂发布）、
+> `195541b4…`（16:59，远程连接 keep-alive 性能改进）、`08bd522b…`（12-13 02:35，组件更新 UI / 远程并行 Range / i18n，**最终版**）；
+> 完整版 APK 有 2 个：`505bb169…`（12-12）→ `93d09ab0…`（12-13 02:35，**最终版**）。
+> 仓库当前公开的只有 `08bd522b…` 与 `93d09ab0…`，其余快照均已被覆盖作废，不要再用它们做分发/校验。
 
 ## 6. 如何重跑上传（幂等）
 
