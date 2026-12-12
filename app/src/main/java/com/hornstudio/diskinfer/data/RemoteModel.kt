@@ -31,17 +31,19 @@ class RemoteRangeProxy(
     private val auth: String,
 ) {
     constructor(upstream: String, auth: String) : this(listOf(upstream), auth)
+
     private val running = AtomicBoolean(false)
     // Bind IPv4 explicitly: native remote reads connect to 127.0.0.1, while
     // getLoopbackAddress() can resolve to ::1 on Android and leave the proxy
     // unreachable.
     private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
-    private val workers = Executors.newFixedThreadPool(4)
+    private val workers = Executors.newFixedThreadPool(8)
     val port: Int = server.localPort
     val url: String = "http://127.0.0.1:$port/model"
     // the engine replaces {} with the model file index (split GGUF shards)
     val urlPattern: String = "http://127.0.0.1:$port/model{}"
     private var thread: Thread? = null
+    private val pools: List<UpstreamPool> = upstreams.map { UpstreamPool(it, auth) }
 
     fun start() {
         android.util.Log.i("RemoteProxy", "listening $urlPattern -> $upstreams")
@@ -63,17 +65,46 @@ class RemoteRangeProxy(
         runCatching { server.close() }
         thread?.interrupt()
         workers.shutdownNow()
+        pools.forEach { it.close() }
     }
 
     private fun handle(socket: Socket) {
         socket.use { s ->
-            try {
-                val input = s.getInputStream().bufferedReader(Charsets.ISO_8859_1)
-                val requestLine = input.readLine() ?: return
+            val reader = try {
+                s.getInputStream().bufferedReader(Charsets.ISO_8859_1)
+            } catch (_: Exception) {
+                return
+            }
+            val out = s.getOutputStream()
+            while (running.get()) {
+                val requestLine = try {
+                    reader.readLine()
+                } catch (_: Exception) {
+                    break
+                } ?: break
+                if (requestLine.isBlank()) continue
                 val parts = requestLine.split(' ')
                 if (parts.size < 2 || parts[0] != "GET") {
-                    writeResponse(s, 405, "Method Not Allowed", ByteArray(0))
-                    return
+                    writeResponse(out, 405, "Method Not Allowed", ByteArray(0), close = true)
+                    break
+                }
+                var closeAfter = false
+                var range: String? = null
+                while (true) {
+                    val line = try {
+                        reader.readLine()
+                    } catch (_: Exception) {
+                        return
+                    } ?: return
+                    if (line.isEmpty()) break
+                    val idx = line.indexOf(':')
+                    if (idx <= 0) continue
+                    val k = line.substring(0, idx).trim()
+                    val v = line.substring(idx + 1).trim()
+                    when {
+                        k.equals("Range", true) -> range = v
+                        k.equals("Connection", true) && v.equals("close", true) -> closeAfter = true
+                    }
                 }
                 var shardIndex = 0
                 runCatching {
@@ -81,49 +112,48 @@ class RemoteRangeProxy(
                     val tail = path.removePrefix("/model").trim('/')
                     if (tail.isNotEmpty()) shardIndex = tail.toInt()
                 }
-                val upstream = upstreams.getOrElse(shardIndex) { upstreams.firstOrNull() ?: "" }
-                if (upstream.isBlank()) {
-                    writeResponse(s, 404, "No upstream", ByteArray(0))
-                    return
-                }
-                var range: String? = null
-                while (true) {
-                    val line = input.readLine() ?: break
-                    if (line.isEmpty()) break
-                    val idx = line.indexOf(':')
-                    if (idx > 0) {
-                        val k = line.substring(0, idx).trim()
-                        val v = line.substring(idx + 1).trim()
-                        if (k.equals("Range", true)) range = v
-                    }
-                }
                 val parsed = parseRange(range)
-                if (parsed == null) {
-                    writeResponse(s, 416, "Range Required", ByteArray(0))
-                    return
+                val pool = pools.getOrNull(shardIndex)
+                if (parsed == null || pool == null) {
+                    writeResponse(out, 416, "Range Not Satisfiable", ByteArray(0), close = true)
+                    break
                 }
                 val (start, end) = parsed
-                val fetched = fetchRangeFully(upstream, start, end)
-                val data = fetched.first
-                val total = fetched.second
-                val out = s.getOutputStream()
-                val contentRange = if (total > 0) "bytes $start-${start + data.size - 1}/$total"
-                                   else "bytes $start-${start + data.size - 1}/*"
-                val head = buildString {
-                    append("HTTP/1.1 206 Partial Content\r\n")
-                    append("Content-Type: application/octet-stream\r\n")
-                    append("Content-Length: ${data.size}\r\n")
-                    append("Content-Range: $contentRange\r\n")
-                    append("Accept-Ranges: bytes\r\n")
-                    append("Connection: close\r\n\r\n")
-                }.toByteArray(Charsets.ISO_8859_1)
-                out.write(head)
-                out.write(data)
-                out.flush()
-            } catch (e: Exception) {
-                android.util.Log.e("RemoteProxy", "range failed", e)
+                try {
+                    val fetched = pool.fetch(start, end)
+                    writeRange(out, fetched.first, start, fetched.second, closeAfter)
+                } catch (e: Exception) {
+                    android.util.Log.w("RemoteProxy", "range $start-$end failed: ${e.message}")
+                    writeResponse(out, 502, "Bad Gateway", ByteArray(0), close = true)
+                    break
+                }
+                if (closeAfter) break
             }
         }
+    }
+
+    private fun writeRange(out: java.io.OutputStream, data: ByteArray, start: Long, total: Long, close: Boolean) {
+        val contentRange = if (total > 0) "bytes $start-${start + data.size - 1}/$total"
+                           else "bytes $start-${start + data.size - 1}/*"
+        val head = buildString {
+            append("HTTP/1.1 206 Partial Content\r\n")
+            append("Content-Type: application/octet-stream\r\n")
+            append("Content-Length: ${data.size}\r\n")
+            append("Content-Range: $contentRange\r\n")
+            append("Accept-Ranges: bytes\r\n")
+            append("Connection: ${if (close) "close" else "keep-alive"}\r\n\r\n")
+        }.toByteArray(Charsets.ISO_8859_1)
+        out.write(head)
+        out.write(data)
+        out.flush()
+    }
+
+    private fun writeResponse(out: java.io.OutputStream, code: Int, message: String, body: ByteArray, close: Boolean) {
+        val head = "HTTP/1.1 $code $message\r\nContent-Length: ${body.size}\r\nConnection: ${if (close) "close" else "keep-alive"}\r\n\r\n"
+            .toByteArray(Charsets.ISO_8859_1)
+        out.write(head)
+        out.write(body)
+        out.flush()
     }
 
     private fun parseRange(range: String?): Pair<Long, Long>? {
@@ -134,100 +164,139 @@ class RemoteRangeProxy(
         val end = if (endText.isBlank()) Long.MAX_VALUE else (endText.toLongOrNull() ?: return null)
         return Pair(start, end)
     }
+}
 
-    /** Downloads [start, end] from the upstream over a raw socket, retrying a lost tail. */
-    private fun fetchRangeFully(upstream: String, start: Long, end: Long): Pair<ByteArray, Long> {
-        val u = URL(upstream)
-        val host = u.host
-        val port = if (u.port > 0) u.port else 80
-        val path = (u.path.ifBlank { "/" }) + (if (u.query.isNullOrBlank()) "" else "?${u.query}")
-        val want = if (end == Long.MAX_VALUE) -1L else end - start + 1
-        // first request also discovers the total size; the engine always sends a closed range
-        var total = -1L
-        var limit = if (want > 0) want else 8L * 1024 * 1024
-        var data = ByteArray(limit.toInt())
+/**
+ * Keeps a few HTTP/1.1 connections alive per shard. The desktop remote server
+ * supports keep-alive, which removes the TCP setup cost from every Range read.
+ */
+private class UpstreamPool(private val urlText: String, private val auth: String) {
+    private class Conn(val socket: Socket, val input: java.io.BufferedInputStream, val output: java.io.OutputStream)
+
+    private val u = URL(urlText)
+    private val host = u.host
+    private val port = if (u.port > 0) u.port else 80
+    private val path = (u.path.ifBlank { "/" }) + (if (u.query.isNullOrBlank()) "" else "?${u.query}")
+    private val idle = ArrayDeque<Conn>()
+    private val lock = Any()
+
+    fun close() {
+        synchronized(lock) {
+            idle.forEach { runCatching { it.socket.close() } }
+            idle.clear()
+        }
+    }
+
+    fun fetch(start: Long, end: Long): Pair<ByteArray, Long> {
+        val want = (end - start + 1).coerceAtMost(64L * 1024 * 1024).toInt()
+        val data = ByteArray(want)
         var got = 0
+        var total = -1L
         var failures = 0
-        while (got < limit) {
-            val reqStart = start + got
-            val reqEnd = start + limit - 1
+        while (got < want) {
+            val conn = borrow()
+            var reuse = false
             try {
-                Socket().use { socket ->
-                    socket.connect(java.net.InetSocketAddress(host, port), 15000)
-                    socket.soTimeout = 120000
-                    val out = socket.getOutputStream()
-                    val req = buildString {
-                        append("GET $path HTTP/1.0\r\n")
-                        append("Host: $host:$port\r\n")
-                        append("Range: bytes=$reqStart-$reqEnd\r\n")
-                        append("Accept-Encoding: identity\r\n")
-                        if (auth.isNotBlank()) append("Authorization: $auth\r\n")
-                        append("\r\n")
-                    }
-                    out.write(req.toByteArray(Charsets.ISO_8859_1))
-                    out.flush()
-                    val input = socket.getInputStream()
-                    // byte-wise header read (some servers truncate long responses)
-                    var crlf = 0
-                    var headerEnd = false
-                    val hb = java.io.ByteArrayOutputStream()
-                    while (!headerEnd) {
-                        val b = input.read()
-                        if (b < 0) throw java.io.EOFException("proxy: header eof")
-                        hb.write(b)
-                        crlf = if ((crlf == 0 || crlf == 2) && b == 13) crlf + 1
-                               else if ((crlf == 1 || crlf == 3) && b == 10) crlf + 1
-                               else 0
-                        if (crlf >= 4) headerEnd = true
-                    }
-                    val lines = hb.toString("ISO-8859-1").split("\r\n")
-                    val status = lines.firstOrNull().orEmpty()
-                    val code = status.split(' ').getOrNull(1)?.toIntOrNull() ?: 0
-                    if (code != 206 && code != 200) throw IllegalStateException("proxy upstream $status")
-                    for (line in lines) {
-                        if (line.startsWith("Content-Range:", ignoreCase = true)) {
-                            val tot = line.substringAfterLast('/').trim()
-                            total = tot.toLongOrNull() ?: total
-                        }
-                    }
-                    if (want < 0 && total > 0) {
-                        // caller wanted "until EOF"; grow the buffer to the remainder
-                        limit = total - start
-                        data = data.copyOf(limit.toInt())
-                    }
-                    if (code == 200 && reqStart > 0) {
-                        var skip = reqStart
-                        while (skip > 0) {
-                            val n = input.read(ByteArray(minOf(skip, 1024L * 1024L).toInt()))
-                            if (n <= 0) throw java.io.EOFException("proxy skip eof")
-                            skip -= n
-                        }
-                    }
-                    while (got < limit) {
-                        val n = input.read(data, got, (limit - got).toInt())
-                        if (n <= 0) break
-                        got += n
-                    }
+                val (chunk, tot) = request(conn, start + got, start + want - 1)
+                if (chunk.isNotEmpty()) {
+                    chunk.copyInto(data, got)
+                    got += chunk.size
                 }
+                if (tot > 0) total = tot
+                reuse = !conn.socket.isClosed && chunk.isNotEmpty()
                 failures = 0
             } catch (e: Exception) {
                 failures++
-                android.util.Log.w("RemoteProxy", "fetch tail retry $failures: ${e.message}")
                 if (failures >= 10) throw e
-                try { Thread.sleep(300L * failures) } catch (_: InterruptedException) {}
+                runCatching { conn.socket.close() }
+            } finally {
+                if (reuse) release(conn) else runCatching { conn.socket.close() }
             }
-            if (got >= limit) break
+            if (got < want) {
+                try { Thread.sleep((50L * (failures + 1)).coerceAtMost(400L)) } catch (_: InterruptedException) {}
+            }
         }
-        if (got < limit) throw java.io.EOFException("proxy: got $got/$limit")
-        return Pair(if (got == data.size) data else data.copyOf(got), total)
+        return Pair(data, total)
     }
 
-    private fun writeResponse(s: Socket, code: Int, message: String, body: ByteArray) {
-        val head = "HTTP/1.1 $code $message\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n"
-            .toByteArray(Charsets.ISO_8859_1)
-        s.getOutputStream().write(head)
-        s.getOutputStream().write(body)
-        s.getOutputStream().flush()
+    private fun borrow(): Conn {
+        synchronized(lock) {
+            while (idle.isNotEmpty()) {
+                val c = idle.removeLast()
+                if (!c.socket.isClosed) return c
+            }
+        }
+        val s = Socket()
+        s.connect(java.net.InetSocketAddress(host, port), 15000)
+        s.soTimeout = 120000
+        s.tcpNoDelay = true
+        return Conn(s, java.io.BufferedInputStream(s.getInputStream()), s.getOutputStream())
+    }
+
+    private fun release(c: Conn) {
+        synchronized(lock) {
+            if (idle.size < 4 && !c.socket.isClosed) idle.addLast(c) else runCatching { c.socket.close() }
+        }
+    }
+
+    /** Returns (body bytes, total size or -1). A short body means the server closed early. */
+    private fun request(c: Conn, start: Long, end: Long): Pair<ByteArray, Long> {
+        val req = buildString {
+            append("GET $path HTTP/1.1\r\n")
+            append("Host: $host:$port\r\n")
+            append("Range: bytes=$start-$end\r\n")
+            append("Accept-Encoding: identity\r\n")
+            append("Connection: keep-alive\r\n")
+            if (auth.isNotBlank()) append("Authorization: $auth\r\n")
+            append("\r\n")
+        }
+        c.output.write(req.toByteArray(Charsets.ISO_8859_1))
+        c.output.flush()
+        val headerBytes = java.io.ByteArrayOutputStream()
+        var crlf = 0
+        var done = false
+        while (!done) {
+            val b = c.input.read()
+            if (b < 0) throw java.io.EOFException("upstream header eof")
+            headerBytes.write(b)
+            crlf = if ((crlf == 0 || crlf == 2) && b == 13) crlf + 1
+                   else if ((crlf == 1 || crlf == 3) && b == 10) crlf + 1
+                   else 0
+            if (crlf >= 4) done = true
+        }
+        val lines = headerBytes.toString("ISO-8859-1").split("\r\n")
+        val status = lines.firstOrNull().orEmpty()
+        val code = status.split(' ').getOrNull(1)?.toIntOrNull() ?: 0
+        if (code != 206 && code != 200) throw IllegalStateException("upstream $status")
+        var contentLength = -1L
+        var total = -1L
+        var close = false
+        for (line in lines) {
+            val idx = line.indexOf(':')
+            if (idx <= 0) continue
+            val k = line.substring(0, idx).trim()
+            val v = line.substring(idx + 1).trim()
+            when {
+                k.equals("Content-Length", true) -> contentLength = v.toLongOrNull() ?: -1L
+                k.equals("Content-Range", true) -> total = v.substringAfterLast('/').trim().toLongOrNull() ?: -1L
+                k.equals("Connection", true) && v.equals("close", true) -> close = true
+            }
+        }
+        if (close) runCatching { c.socket.close() }
+        var bodyLength = when {
+            contentLength >= 0 -> contentLength
+            end != Long.MAX_VALUE -> end - start + 1
+            else -> 0L
+        }
+        if (bodyLength > (64L * 1024 * 1024)) bodyLength = 64L * 1024 * 1024
+        val body = ByteArray(bodyLength.toInt())
+        var got = 0
+        while (got < body.size) {
+            val n = c.input.read(body, got, body.size - got)
+            if (n <= 0) break
+            got += n
+        }
+        return Pair(if (got == body.size) body else body.copyOf(got), total)
     }
 }
 

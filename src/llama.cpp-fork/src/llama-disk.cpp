@@ -211,16 +211,11 @@ static bool remote_parse_url(const char * url) {
     return true;
 }
 
-static int64_t remote_read_at(int file_idx, uint8_t * dst, size_t n, size_t off) {
-    if (n == 0) return 0;
-    if (n > (64u << 20)) n = 64u << 20;
+// one keep-alive socket per thread and model file: the localhost proxy supports
+// HTTP/1.1 keep-alive, so a Range read no longer pays a TCP connect/close round trip
+static thread_local std::unordered_map<int, int> tls_remote_socks;
 
-    std::string path = g_remote.path;
-    const auto ph = path.find("{}");
-    if (ph != std::string::npos) {
-        path.replace(ph, 2, std::to_string(file_idx));
-    }
-
+static int remote_connect() {
     struct addrinfo hints{};
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
@@ -234,7 +229,7 @@ static int64_t remote_read_at(int file_idx, uint8_t * dst, size_t n, size_t off)
         sock = socket(it->ai_family, it->ai_socktype, it->ai_protocol);
         if (sock < 0) continue;
         timeval tv{};
-        tv.tv_sec = 30;
+        tv.tv_sec = 60;
         setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
         setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
         if (connect(sock, it->ai_addr, it->ai_addrlen) == 0) break;
@@ -242,58 +237,95 @@ static int64_t remote_read_at(int file_idx, uint8_t * dst, size_t n, size_t off)
         sock = -1;
     }
     freeaddrinfo(res);
-    if (sock < 0) return -1;
+    return sock;
+}
 
+static void remote_close_sock(int & sock) {
+    if (sock >= 0) {
+        close(sock);
+        sock = -1;
+    }
+}
+
+static int64_t remote_read_at(int file_idx, uint8_t * dst, size_t n, size_t off) {
+    if (n == 0) return 0;
+    if (n > (64u << 20)) n = 64u << 20;
+
+    std::string path = g_remote.path;
+    const auto ph = path.find("{}");
+    if (ph != std::string::npos) {
+        path.replace(ph, 2, std::to_string(file_idx));
+    }
     const std::string request =
         "GET " + path + " HTTP/1.1\r\n" +
-        "Host: " + g_remote.host + ":" + port + "\r\n" +
+        "Host: " + g_remote.host + ":" + std::to_string(g_remote.port) + "\r\n" +
         "Range: bytes=" + std::to_string(off) + "-" + std::to_string(off + n - 1) + "\r\n" +
-        "Connection: close\r\n\r\n";
-    size_t sent = 0;
-    while (sent < request.size()) {
-        const ssize_t w = send(sock, request.data() + sent, request.size() - sent, 0);
-        if (w <= 0) { close(sock); return -1; }
-        sent += (size_t) w;
-    }
+        "Connection: keep-alive\r\n\r\n";
 
-    std::string header;
-    header.reserve(4096);
-    char c = 0;
-    while (header.size() < 32768) {
-        const ssize_t r = recv(sock, &c, 1, 0);
-        if (r <= 0) { close(sock); return -1; }
-        header.push_back(c);
-        if (header.size() >= 4 && header.compare(header.size() - 4, 4, "\r\n\r\n") == 0) break;
-    }
-    if (header.size() < 4 || header.compare(header.size() - 4, 4, "\r\n\r\n") != 0) {
-        close(sock);
-        return -1;
-    }
-    int status = 0;
-    {
-        const auto sp = header.find(' ');
-        if (sp != std::string::npos) status = atoi(header.c_str() + sp + 1);
-    }
-    if (status != 200 && status != 206) { close(sock); return -1; }
-
-    // trusted PoC server: 206 starts at the requested offset; for 200 skip offset.
-    size_t skip = status == 200 ? off : 0;
-    size_t got = 0;
-    while (got < n) {
-        if (skip > 0) {
-            uint8_t scratch[4096];
-            const size_t want = std::min(skip, sizeof(scratch));
-            const ssize_t r = recv(sock, scratch, want, 0);
-            if (r <= 0) { close(sock); return got > 0 ? (int64_t) got : -1; }
-            skip -= (size_t) r;
-            continue;
+    int & sock = tls_remote_socks[file_idx];
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        if (sock < 0) {
+            sock = remote_connect();
+            if (sock < 0) return -1;
         }
-        const ssize_t r = recv(sock, dst + got, n - got, 0);
-        if (r <= 0) break;
-        got += (size_t) r;
+        bool retry = false;
+        size_t sent = 0;
+        while (sent < request.size()) {
+            const ssize_t w = send(sock, request.data() + sent, request.size() - sent, 0);
+            if (w <= 0) { retry = true; break; }
+            sent += (size_t) w;
+        }
+        if (retry) { remote_close_sock(sock); continue; }
+
+        std::string header;
+        header.reserve(2048);
+        char c = 0;
+        bool header_ok = false;
+        while (header.size() < 32768) {
+            const ssize_t r = recv(sock, &c, 1, 0);
+            if (r <= 0) break;
+            header.push_back(c);
+            if (header.size() >= 4 && header.compare(header.size() - 4, 4, "\r\n\r\n") == 0) {
+                header_ok = true;
+                break;
+            }
+        }
+        if (!header_ok) { remote_close_sock(sock); continue; }
+        std::string lower = header;
+        for (auto & ch : lower) ch = (char) tolower((unsigned char) ch);
+        int status = 0;
+        {
+            const auto sp = lower.find(' ');
+            if (sp != std::string::npos) status = atoi(lower.c_str() + sp + 1);
+        }
+        if (status != 200 && status != 206) { remote_close_sock(sock); return -1; }
+        long long content_length = -1;
+        {
+            const std::string key = "content-length:";
+            auto pos = lower.find(key);
+            if (pos != std::string::npos) {
+                pos += key.size();
+                while (pos < lower.size() && (lower[pos] == ' ' || lower[pos] == '\t')) pos++;
+                content_length = atoll(lower.c_str() + pos);
+            }
+        }
+        if (content_length < 0 || (size_t) content_length != n) {
+            // a ranged response must match exactly, otherwise the stream is out of sync
+            remote_close_sock(sock);
+            return -1;
+        }
+        const bool close_after = lower.find("connection: close") != std::string::npos;
+        size_t got = 0;
+        while (got < n) {
+            const ssize_t r = recv(sock, dst + got, n - got, 0);
+            if (r <= 0) break;
+            got += (size_t) r;
+        }
+        if (close_after) remote_close_sock(sock);
+        if (got == n) return (int64_t) got;
+        remote_close_sock(sock);
     }
-    close(sock);
-    return got > 0 ? (int64_t) got : -1;
+    return -1;
 }
 #endif
 
