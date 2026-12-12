@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T08:38:43Z",
+  "generatedAt": "2026-12-12T09:02:41Z",
   "repo": "HornStudio/diskinfer-engine",
   "revision": "master",
   "baseUrl": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master",
@@ -8,12 +8,12 @@
   "appVersion": "1.1.1",
   "versionCode": 8,
   "fileCount": 19,
-  "totalSize": 559218899,
+  "totalSize": 559223043,
   "files": [
     {
       "path": "app/diskinfer-1.1.1.apk",
-      "size": 34966669,
-      "sha256": "de482fa30c6ec20fffced89210d5a00595cb1156ab3e40f19ced5d2bb6222bd6",
+      "size": 34970813,
+      "sha256": "195541b4cf882c487ebdc8ce7d4896f90e7b77dfbeb3cfc7b563cc796155e6ae",
       "abi": "",
       "kind": "app",
       "version": "1.1.1",
@@ -224,8 +224,8 @@
     "files": [
       {
         "path": "app/diskinfer-1.1.1.apk",
-        "size": 34966669,
-        "sha256": "de482fa30c6ec20fffced89210d5a00595cb1156ab3e40f19ced5d2bb6222bd6",
+        "size": 34970813,
+        "sha256": "195541b4cf882c487ebdc8ce7d4896f90e7b77dfbeb3cfc7b563cc796155e6ae",
         "abi": "",
         "kind": "app",
         "version": "1.1.1",

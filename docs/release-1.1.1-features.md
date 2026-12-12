@@ -83,7 +83,11 @@
 - 内置资产（qvac 训练包、QNN/DiT 运行库）移出 APK，APK 从 202 MB 降到 **82.65 MiB**。
 - 现成导入包：`F:\Diskinfer\android-client\tools\optional-backends\out\`
   `finetune-1.0.0-qvac-arm64.zip`、`creation-1.0.0-localdream-arm64.zip`。
-- 设备端导入/卸载/分享自动导入尚未实测（仅编译 + 默认 4 Tab 的启动观察）。
+- 设备端实测（emulator-5556，x86_64）：默认只有 模型/对话/集群/设置 四个 Tab；设置 →
+  「可选引擎」导入一个 x86_64 测试 zip 后，列表显示「已安装 v1.0.0」且底部出现「微调」Tab；
+  点卸载后显示「已卸载可选引擎，对应 Tab 已隐藏」、Tab 消失。真机 arm64 的 qvac/creation
+  包（ABI=arm64-v8a）在 x86_64 模拟器上会被 ABI 校验拒绝，属预期；分享/打开 zip 自动导入
+  仍未实测。
 
 ## 5. 构建环境（重要）
 
