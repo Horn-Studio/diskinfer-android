@@ -286,6 +286,7 @@ class ClusterManager:
                 "load": float(obj.get("load") or 0),
                 "online": True,
                 "filePort": int(obj.get("filePort") or (int(self.state.get("port", 3249)) + 1)),
+                "enginePort": int(obj.get("enginePort") or int(self.state.get("port", 3249))),
                 "socket": conn,
                 "file": f,
             }
@@ -346,17 +347,20 @@ class ClusterManager:
     def _send_command(self, action: str, port: int, split: int,
                       start: int = 0, end: int = 0, next_host: str = "", next_port: int = 0,
                       target_ids: set[str] | None = None,
-                      ple: dict[str, Any] | None = None) -> None:
-        payload = {
-            "type": "command", "action": action, "port": port, "split": split,
-            "start": start, "end": end, "nextHost": next_host, "nextPort": next_port,
-        }
-        if ple:
-            payload["ple"] = ple
-        data = (json.dumps(payload, ensure_ascii=False) + "\n").encode()
+                      ple: dict[str, Any] | None = None,
+                      peer_ports: dict[str, int] | None = None) -> None:
         for pid, p in list(self._peers.items()):
             if target_ids is not None and pid not in target_ids:
                 continue
+            payload = {
+                "type": "command", "action": action,
+                "port": int((peer_ports or {}).get(pid, port)),
+                "split": split,
+                "start": start, "end": end, "nextHost": next_host, "nextPort": next_port,
+            }
+            if ple:
+                payload["ple"] = ple
+            data = (json.dumps(payload, ensure_ascii=False) + "\n").encode()
             try:
                 p["socket"].sendall(data)
                 print(f"[cluster] sent {action} to {p.get('name')} {p.get('address')}: {payload}", flush=True)
@@ -470,7 +474,9 @@ class ClusterManager:
             nxt = peers[i + 1] if i + 1 < len(peers) else None
             plans.append({
                 "peer_id": p["id"], "address": p["address"], "start": start, "end": end,
-                "nextHost": nxt["address"] if nxt else "", "nextPort": int(self.state.get("port", 3249)) if nxt else 0,
+                "enginePort": int(p.get("enginePort") or self.state.get("port", 3249)),
+                "nextHost": nxt["address"] if nxt else "",
+                "nextPort": int(nxt.get("enginePort") or self.state.get("port", 3249)) if nxt else 0,
             })
             cur = end + 1
         self._set(master_split=cur - 1, total_layers=total)
@@ -484,12 +490,15 @@ class ClusterManager:
         ple: dict[str, Any] | None = None
         if ple_model is not None:
             ple = self.prepare_ple(ple_model, total_layers)
+        peer_ports = {str(plan["peer_id"]): int(plan["enginePort"]) for plan in plans}
         for plan in plans:
             ple_cmd = ple["plans"].get(str(plan["peer_id"])) if ple else None
             self._send_command("start", port, plans[-1]["end"], plan["start"], plan["end"],
-                               plan["nextHost"], plan["nextPort"], {plan["peer_id"]}, ple=ple_cmd)
+                               plan["nextHost"], plan["nextPort"], {plan["peer_id"]},
+                               ple=ple_cmd, peer_ports=peer_ports)
         master_split = plans[-1]["end"]
         first = plans[0]["address"]
+        first_port = int(plans[0]["enginePort"])
         extra_env: dict[str, str] | None = None
         if ple:
             extra_env = ple_env(0, int(ple["count"]), int(ple["base"]),
@@ -500,7 +509,7 @@ class ClusterManager:
             self._set(monitor=True, message=f"已下发 {len(plans)} 台计划，主设备 {master_split + 1}..{total_layers - 1} 层")
         if self.start_master_engine:
             time.sleep(1.0)
-            self.start_master_engine(first, port, master_split, extra_env)
+            self.start_master_engine(first, first_port, master_split, extra_env)
         return self.snapshot()
 
     def stop_inference(self) -> dict[str, Any]:
@@ -524,6 +533,10 @@ class ClusterManager:
         self._stop.clear()
         try:
             self_file_port = _free_port(int(port) + 100)
+            # Give the worker engine its own listen port (the master backend keeps
+            # the control port). This also makes two Windows instances on one host
+            # (multi-process testing / same-PC cluster) possible.
+            self_engine_port = _free_port(int(port) + 200)
             threading.Thread(target=self._file_accept_loop, args=(self_file_port,), daemon=True).start()
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             s.settimeout(10)
@@ -532,7 +545,7 @@ class ClusterManager:
                 "type": "join", "code": code, "noCode": not bool(code),
                 "id": self.id, "name": self.name,
                 "freeMem": _free_mem_mib(), "cores": os.cpu_count() or 1, "load": 0.0,
-                "filePort": self_file_port,
+                "filePort": self_file_port, "enginePort": self_engine_port,
             }
             s.sendall((json.dumps(join, ensure_ascii=False) + "\n").encode())
             f = s.makefile("rwb")

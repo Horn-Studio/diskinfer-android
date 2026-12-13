@@ -128,6 +128,9 @@ class EngineManager:
             log_path = LOG_DIR / f"engine-{int(time.time())}.log"
             log_path.parent.mkdir(parents=True, exist_ok=True)
             self._log("$ " + subprocess.list2cmdline(args), "launcher")
+            for key in sorted(env):
+                if key.startswith("LLAMA_DISK_PLE_") or key in ("LLAMA_DISK_EXTRA_SHARDS", "LLAMA_MODEL_EXPLICIT_SPLITS"):
+                    self._log(f"[env] {key}={env[key]}", "launcher")
             creation = 0
             if os.name == "nt":
                 creation = subprocess.CREATE_NEW_PROCESS_GROUP  # type: ignore[attr-defined]

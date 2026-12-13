@@ -194,6 +194,22 @@ public sealed class BackendHost
         catch (Exception) { return false; }
     }
 
+    public int ProcessId
+    {
+        get
+        {
+            try { return _process is { HasExited: false } p ? p.Id : 0; }
+            catch (Exception) { return 0; }
+        }
+    }
+
+    public async Task<(bool ok, string message)> RestartAsync(IProgress<string>? progress = null, CancellationToken ct = default)
+    {
+        StopIfOwned();
+        await Task.Delay(600, ct).ConfigureAwait(false);
+        return await EnsureStartedAsync(progress, ct).ConfigureAwait(false);
+    }
+
     public void StopIfOwned()
     {
         var p = _process;

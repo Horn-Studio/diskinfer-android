@@ -53,6 +53,11 @@
                 <controls:NavigationViewItem Content="远程共享" Tag="remote" Icon="Globe" />
                 <controls:NavigationViewItem Content="集群" Tag="cluster" Icon="Sync" />
                 <controls:NavigationViewItem Content="日志" Tag="logs" Icon="View" />
+                <controls:NavigationViewItem Content="后端" Tag="backend">
+                    <controls:NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE968;" />
+                    </controls:NavigationViewItem.Icon>
+                </controls:NavigationViewItem>
             </controls:NavigationView.MenuItems>
             <controls:NavigationView.FooterMenuItems>
                 <controls:NavigationViewItem Content="设置" Tag="settings" Icon="Setting" />

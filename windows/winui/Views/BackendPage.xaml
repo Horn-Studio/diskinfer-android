@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Diskinfer.Views.BackendPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer Padding="26,18,26,26" VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+        <StackPanel Spacing="16" MaxWidth="1180" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="4">
+                <TextBlock Text="后端管理" Style="{StaticResource PageTitleText}" />
+                <TextBlock Style="{StaticResource PageSubtitleText}"
+                           Text="WinUI 界面通过本地 HTTP 控制 Python 后端；引擎/集群/远程共享/模型库都由它管理。" />
+            </StackPanel>
+
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="运行状态" Style="{StaticResource SectionTitleText}" />
+                            <Border x:Name="HealthBadge" CornerRadius="8" Padding="8,2" Background="{StaticResource AppAccentSoftBrush}">
+                                <TextBlock x:Name="HealthText" Text="检查中…" FontSize="11"
+                                           Foreground="{StaticResource AppTextPrimaryBrush}" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock x:Name="AddressText" Style="{StaticResource MonoText}" Text="" TextWrapping="Wrap" />
+                        <TextBlock x:Name="RuntimeText" Style="{StaticResource MetaText}" Text="" />
+                        <TextBlock x:Name="ProcessText" Style="{StaticResource MetaText}" Text="" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                            <Button Content="健康检查" Click="Health_Click" />
+                            <Button Content="刷新" Click="Refresh_Click" />
+                            <Button Content="重启后端" Style="{StaticResource AccentButtonStyle}" Click="Restart_Click" />
+                        </StackPanel>
+                        <TextBlock x:Name="ActionMessage" Style="{StaticResource MetaText}" Text="" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="路径与端口" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock x:Name="PathsText" Style="{StaticResource MonoText}" Text="" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                            <Button Content="打开配置目录" Click="OpenConfigDir_Click" />
+                            <Button Content="打开日志目录" Click="OpenLogsDir_Click" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="复制 API 地址" Click="CopyApi_Click" />
+                            <Button Content="打开 Web 备用界面" Click="OpenWeb_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="后端进程输出（最近 400 行）" Style="{StaticResource SectionTitleText}" />
+                    <TextBox x:Name="TailBox" IsReadOnly="True" AcceptsReturn="True" Height="280"
+                             FontFamily="Cascadia Mono,Consolas,monospace" FontSize="12" TextWrapping="NoWrap"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto" />
+                    <TextBlock Style="{StaticResource MetaText}"
+                               Text="如果启动遮罩提示后端未就绪，这里会显示 Python 的完整报错；常见原因是缺少 Python / 路径不对 / 端口被占用。" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

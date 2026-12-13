@@ -4,7 +4,8 @@
 
 Windows 桌面端从“Web UI + 浏览器窗口”整体改成 **原生 WinUI 3**（Windows App SDK 1.7 / .NET 8，unpackaged、自包含），并把 Android 1.2.0 上的 **PLE 词表多设备拆分**完整移植到 Windows 集群流程。
 
-- **原生 UI**：NavigationView 壳 + 7 个页面（首页 / 聊天 / 模型 / 远程共享 / 集群 / 日志 / 设置），深蓝渐变主题、自定义标题栏、新图标。
+- **原生 UI**：NavigationView 壳 + 8 个页面（首页 / 聊天 / 模型 / 远程共享 / 集群 / 日志 / 后端 / 设置），深蓝渐变主题、自定义标题栏、新图标。
+- **后端管理页**：显示后端健康状态、Python 版本/PID/平台、配置与日志路径、端口、引擎/Worker 状态；支持健康检查、**一键重启后端**（重建 HTTP 客户端并恢复轮询）、打开配置/日志目录、复制 API 地址、打开 Web 备用界面、查看后端进程输出。
 - **免装 Python**：发布包内置 Python 3.12 embeddable 运行时 + 后端源码；`Diskinfer.exe` 启动时自动拉起本地后端（HTTP，默认 127.0.0.1:8765），关闭窗口时结束子进程。
 - **PLE 拆分**：Windows 主设备创建协同组后，可在「集群」页勾选「PLE 词表拆分到多设备」并发起协同推理；主设备把 PLE 文件按行等分成 N 份，自己留一份，其余通过现有 HORNSHARD2 传输通道推送给副设备；各引擎用 `LLAMA_DISK_PLE_*` 环境变量按行跨机取数。
 - **远程共享 / 集群 / 模型 / 日志 / 设置**：功能与 1.2.0 Web UI 对齐，WinUI 直接调用同一套 Python HTTP API。
@@ -47,8 +48,8 @@ Windows 桌面端从“Web UI + 浏览器窗口”整体改成 **原生 WinUI 3*
 
 | 项 | 值 |
 |---|---|
-| 大小 | 84,691,270 B |
-| SHA256 | `EABC1655A6B8D00E36543A130AD4AB11AFB78A443E8684CE4267DAA8518A755B` |
+| 大小 | 84,698,144 B |
+| SHA256 | `56D4D3B8D3B10C8EFF98EA6277FDA068C99EF6124EB5626F8395C511C9893B11` |
 | 内容 | WinUI 3 自包含输出（含 .NET 8/WinAppSDK） + `runtime\python`（3.12.10 embeddable） + `app/`、`web/`、`lang/`、`launcher.py` + `engine\disktui.exe`（1.3.0，含 PLE） |
 
 解压即用；首次运行生成 `config.json`（模型目录默认 `<安装目录>\models`）与 `logs/`。
@@ -76,6 +77,7 @@ Windows 桌面端从“Web UI + 浏览器窗口”整体改成 **原生 WinUI 3*
    - 副设备接收端识别 `ple-slice-` 文件名，等待切片落盘（≤300 s），再用 `ple_env` 启动 worker 引擎；
    - 主设备引擎用 `ple_env` 启动并连接副设备。
 2. 各设备 PLE 服务端口：`39800 + index`；server 列表用 `本机局域网 IPv4`，本机项写 `i@self`。
+   - 每台 Windows 副设备在 join 时额外声明 `enginePort`（独立空闲端口，例如 4549），主设备启动 worker 引擎时使用该端口，并把链表 `nextPort` 指向下一台的 `enginePort`。这样 **同一台 Windows 上可以同时跑主/副两个引擎进程**（宿主机多进程验证），也不再和主设备后端的控制端口冲突；Android 副设备不声明 `enginePort` 时回退到旧行为（控制端口）。
 3. 状态字段：`ple_enabled/ple_index/ple_count/ple_serve_port/ple_servers/ple_message/ple_error/ple_local_start/ple_local_end/ple_local_slice/ple_received_slice`，Web UI 与 WinUI 都直接显示。
 4. 非 PLE 流程零改动（`ple=false` 时行为与 1.2.0 完全一致）。
 
@@ -90,10 +92,12 @@ Windows 引擎替换为同一 fork 的 **静态 PLE 版** `llama-diskui.exe`（�
 | Host 引擎 PLE 基线 vs 拆分 | 同 prompt greedy 输出 **逐字节一致**；负向请求返回 HTTP 500（不会静默算错） |
 | Windows PLE 编排（Python 集成测试，合成 PLE 模型） | 稀疏切片创建成功；通过集群通道传送到副设备；副设备切片行字节与主设备一致；主/副引擎环境变量分别为 `0/2`、`1/2`；PLE servers `0@192.168.1.10:39800,1@127.0.0.1:39801`；`LLAMA_DISK_EXTRA_SHARDS` 正确 |
 | `parse_ple` 真实 Qwen4 PLE | `header_len=192, data_offset=192, total_rows=160003584, row_bytes=72` |
+| **宿主机双后端进程 PLE 联调（2026-12-14）** | 两个独立 backend 进程（8801 主 / 8802 副，控制口 4349）通过 TCP join；主设备 `ple=true` 下发后：master `0/2`、row 0..499、serve 39800；worker `1/2`、row 500..999、serve 39801、收到 `ple-slice-1-of-2.gguf`（72192 B）；稀疏切片 header + 本地行区间与原始 PLE 分片**逐字节一致**（各 36000 B）；worker 引擎端口 4549 与主控制口 4349 分离，worker 日志含完整 `LLAMA_DISK_PLE_*`/`LLAMA_DISK_EXTRA_SHARDS` 环境；证据 `docs/ple-two-process-result.json` |
 | WinUI 端到端 | 启动后端 → 加载 Qwen3.5-0.8B MoE → 发送消息 → 流式返回；集群页创建主设备、勾选 PLE 开关均通过 UI 自动化验证 |
+| 后端管理页 | UI 自动化实测健康检查、重启后端（PID 变化并自动恢复）、打开目录、复制地址均正常 |
 | 打包发布 | ZIP 解压到空目录启动成功，内置 Python 自动拉起后端 |
 
-**已知限制**：同机双引擎做 PLE 集群时，Windows 副设备 worker 引擎监听的控制端口与主设备后端控制端口相同，会冲突；真实 PLE 端到端验证需要两台 Windows 设备（或 Android + Windows 混合）。Android↔Windows 混合集群的 PLE 协议字段保持向后兼容（Android 侧无 `ple` 字段时按旧流程）。
+**已知限制**：宿主机双后端进程已用合成 PLE 模型完成集群/切片/引擎端口/环境变量联调，但**尚未用两台真机 + 27 GB Qwen4 做端到端 PLE 推理**（引擎层正确性已在宿主机双进程逐字节验证）。Android↔Windows 混合集群的 PLE 协议字段保持向后兼容（Android 侧无 `enginePort`/`ple` 字段时按旧流程）。
 
 ## 6. 图标
 
@@ -112,4 +116,5 @@ Windows 引擎替换为同一 fork 的 **静态 PLE 版** `llama-diskui.exe`（�
 - WinUI 源码：`F:\Diskinfer\windows-app\winui`（归档：`H:\Diskinfer-Release-20261128\diskinfer-android\windows\winui`）
 - Python 后端：`F:\Diskinfer\windows-app\app`（归档：`...\windows\app`）
 - 打包脚本/说明：`F:\Diskinfer\windows-app\docs\package-windows-1.3.0.md`
-- 截图：`docs\winui-main.png`、`docs\winui-cluster2.png`、`docs\winui-packaged-home.png`
+- 截图：`docs\winui-final-home.png`、`docs\winui-final-cluster.png`、`docs\winui-remote-qr.png`、`docs\winui-backend.png`
+- 宿主机双进程 PLE 证据：`docs\ple-two-process-result.json`、`logs\ple-two-process\result.json`

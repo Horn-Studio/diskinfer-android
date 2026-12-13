@@ -156,6 +156,27 @@ public sealed partial class MainWindow : Window
         VersionText.Text = $"WinUI 3 · 1.3.0";
     }
 
+    public async Task<(bool ok, string message)> RestartBackendAsync()
+    {
+        _timer.Stop();
+        FooterStatus.Text = "正在重启后端…";
+        var progress = new Progress<string>(m => FooterStatus.Text = m);
+        var (ok, message) = await Host.RestartAsync(progress);
+        if (ok)
+        {
+            Client = new BackendClient(Host.BaseUrl);
+            _timer.Start();
+            var state = await TryPollAsync();
+            if (state is not null)
+                FooterStatus.Text = "后端已重启 · " + (state.Engine.Running ? "引擎运行中" : "引擎空闲");
+        }
+        else
+        {
+            FooterStatus.Text = "后端重启失败：" + message;
+        }
+        return (ok, message);
+    }
+
     private void Nav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         if (args.SelectedItem is NavigationViewItem item && item.Tag is string tag)
@@ -173,6 +194,7 @@ public sealed partial class MainWindow : Window
                 "remote" => new RemotePage(),
                 "cluster" => new ClusterPage(),
                 "logs" => new LogsPage(),
+                "backend" => new BackendPage(),
                 "settings" => new SettingsPage(),
                 _ => new HomePage(),
             };

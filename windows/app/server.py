@@ -94,6 +94,9 @@ class WorkerProcess:
                 env["LLAMA_DISK_STREAM_MB"] = str(arena)
             if extra_env:
                 env.update({str(k): str(v) for k, v in extra_env.items()})
+                for key in sorted(extra_env):
+                    if key.startswith("LLAMA_DISK_PLE_") or key in ("LLAMA_DISK_EXTRA_SHARDS", "LLAMA_MODEL_EXPLICIT_SPLITS"):
+                        self.logs.append(f"[env] {key}={extra_env[key]}")
             creation = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0  # type: ignore[attr-defined]
             self.start_layer, self.end_layer = start, end
             self.error = ""
@@ -152,6 +155,27 @@ class App:
         )
         self.lock = threading.RLock()
         self._api_log = []
+        self.started_at = time.time()
+
+    def backend_info(self) -> dict[str, Any]:
+        import platform
+        import sys
+
+        return {
+            "pid": os.getpid(),
+            "python": sys.version.split()[0],
+            "executable": sys.executable,
+            "platform": platform.platform(),
+            "cwd": str(ROOT),
+            "config_path": str(self.config.path),
+            "logs_dir": str(LOG_DIR),
+            "engine_path": str(self.config.get("engine_path", "")),
+            "web_port": int(self.config.get("web_port", 8765)),
+            "started_at": float(self.started_at),
+            "state_path": str(LOG_DIR.parent / "config.json"),
+            "engine_running": self.engine.running(),
+            "worker_running": self.worker.running(),
+        }
 
     # callbacks ---------------------------------------------------------------
     def selected_model(self) -> dict[str, Any]:
@@ -327,6 +351,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"ok": True, "engine": APP.engine.running(), "time": time.time()})
             elif path == "/api/system":
                 self._json({"ok": True, "system": windows_theme()})
+            elif path == "/api/backend/info":
+                self._json({"ok": True, "backend": APP.backend_info()})
             elif path == "/api/gateway/status":
                 self._json({"ok": True, "gateway": GATEWAY.snapshot()})
             elif path == "/api/gateway/channels":
