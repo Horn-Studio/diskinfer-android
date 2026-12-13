@@ -45,6 +45,13 @@ public sealed class BackendClient
         return doc.RootElement.Clone();
     }
 
+    public async Task<byte[]> GetBytesAsync(string path, CancellationToken ct = default)
+    {
+        using var resp = await _http.GetAsync(path, ct).ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode) throw new BackendException($"HTTP {(int)resp.StatusCode}");
+        return await resp.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+    }
+
     public async Task<StateSnapshot> GetStateAsync(CancellationToken ct = default)
     {
         var root = await GetJsonAsync("api/state", ct).ConfigureAwait(false);

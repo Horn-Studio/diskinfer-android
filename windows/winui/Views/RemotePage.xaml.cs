@@ -1,8 +1,11 @@
+using System.IO;
 using System.Text;
 using System.Text.Json;
 using Diskinfer.Models;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.Storage.Streams;
 using Windows.Storage.Pickers;
 
 namespace Diskinfer.Views;
@@ -31,7 +34,7 @@ public sealed partial class RemotePage : Page
             var active = s.Remote.Active;
             if (active is { } a)
             {
-                _activeBase = a.Str("base");
+                _activeBase = a.Str("base_url", a.Str("base"));
                 var sb = new StringBuilder();
                 sb.AppendLine("共享中：" + a.Str("display_name", a.Str("name")));
                 sb.AppendLine("地址：" + _activeBase);
@@ -39,11 +42,14 @@ public sealed partial class RemotePage : Page
                 foreach (var shard in a.Arr("shards"))
                     sb.AppendLine($"  分片 {shard.Int("index")}  {JsonHelp.FmtSize(shard.Long("size"))}");
                 ActiveText.Text = sb.ToString().TrimEnd();
+                await UpdateQrAsync(_activeBase);
             }
             else
             {
                 _activeBase = "";
                 ActiveText.Text = "当前没有共享中的模型";
+                QrPanel.Visibility = Visibility.Collapsed;
+                QrImage.Source = null;
             }
         }
         catch (Exception ex) { RemoteMessage.Text = "读取失败：" + ex.Message; }
@@ -122,6 +128,24 @@ public sealed partial class RemotePage : Page
         if (RemoteList.SelectedItem is not RemoteModelInfo m) return;
         try { await Shell.Client.PostJsonAsync("api/remote/remove", new { id = m.Id }); RemoteMessage.Text = "已移除"; await RefreshAsync(); }
         catch (Exception ex) { RemoteMessage.Text = "移除失败：" + ex.Message; }
+    }
+
+    private async Task UpdateQrAsync(string baseUrl)
+    {
+        try
+        {
+            var bytes = await Shell.Client.GetBytesAsync(
+                "api/remote/qr.png?scale=8&border=2&data=" + Uri.EscapeDataString(baseUrl));
+            var bitmap = new BitmapImage();
+            using var stream = new MemoryStream(bytes);
+            await bitmap.SetSourceAsync(stream.AsRandomAccessStream());
+            QrImage.Source = bitmap;
+            QrPanel.Visibility = Visibility.Visible;
+        }
+        catch (Exception)
+        {
+            QrPanel.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void CopyAddress_Click(object sender, RoutedEventArgs e)

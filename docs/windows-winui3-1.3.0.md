@@ -47,8 +47,8 @@ Windows 桌面端从“Web UI + 浏览器窗口”整体改成 **原生 WinUI 3*
 
 | 项 | 值 |
 |---|---|
-| 大小 | 84,688,373 B |
-| SHA256 | `867E16D0D591B4F8853CB22579437F26888B4F8E827CDFFA58C3E0B40FD58813` |
+| 大小 | 84,690,876 B |
+| SHA256 | `5F1135A7D04FAC4A3A64CDEBD3F2E8A56AD2D33E46B34D38EE8D614AAD6CC62F` |
 | 内容 | WinUI 3 自包含输出（含 .NET 8/WinAppSDK） + `runtime\python`（3.12.10 embeddable） + `app/`、`web/`、`lang/`、`launcher.py` + `engine\disktui.exe`（1.3.0，含 PLE） |
 
 解压即用；首次运行生成 `config.json`（模型目录默认 `<安装目录>\models`）与 `logs/`。

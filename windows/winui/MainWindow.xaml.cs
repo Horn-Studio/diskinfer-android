@@ -31,7 +31,23 @@ public sealed partial class MainWindow : Window
         var appWindow = GetAppWindow();
         if (appWindow is not null)
         {
-            appWindow.Resize(new SizeInt32(1360, 880));
+            // Size relative to the work area so the NavigationView + two-column
+            // pages stay comfortable on 125%/150% DPI displays.
+            try
+            {
+                var display = DisplayArea.GetFromWindowId(appWindow.Id, DisplayAreaFallback.Primary);
+                var work = display.WorkArea;
+                int width = Math.Min(work.Width - 40, Math.Max(1360, (int)(work.Width * 0.92)));
+                int height = Math.Min(work.Height - 40, Math.Max(860, (int)(work.Height * 0.92)));
+                appWindow.MoveAndResize(new RectInt32(
+                    work.X + (work.Width - width) / 2,
+                    work.Y + (work.Height - height) / 2,
+                    width, height));
+            }
+            catch (Exception)
+            {
+                appWindow.Resize(new SizeInt32(1600, 960));
+            }
             appWindow.TitleBar.ExtendsContentIntoTitleBar = true;
             appWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent;
             appWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;

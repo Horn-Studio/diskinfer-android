@@ -26,6 +26,37 @@ from .remote import RemoteError, RemoteManager, qr_svg, stream_shard
 WEB = ROOT / "web"
 
 
+def _qr_png_bytes(data: str, scale: int = 8, border: int = 2) -> bytes:
+    """Render a QR code as a small grayscale PNG (stdlib only)."""
+    from .qrcodegen import QrCode
+
+    qr = QrCode.encode_text(data, QrCode.Ecc.MEDIUM)
+    n = qr.get_size()
+    dim = (n + border * 2) * scale
+    rows: list[bytes] = []
+    for y in range(dim):
+        row = bytearray()
+        gy = y // scale - border
+        for x in range(dim):
+            gx = x // scale - border
+            dark = 0 <= gx < n and 0 <= gy < n and qr.get_module(gx, gy)
+            row.append(0 if dark else 255)
+        rows.append(bytes(row))
+    raw = b"".join(b"\x00" + r for r in rows)
+    import zlib as _zlib
+    compressed = _zlib.compress(raw, 9)
+
+    def chunk(tag: bytes, payload: bytes) -> bytes:
+        import binascii as _binascii
+        import struct as _struct
+        body = tag + payload
+        return _struct.pack(">I", len(payload)) + body + _struct.pack(">I", _binascii.crc32(body) & 0xFFFFFFFF)
+
+    import struct as _struct
+    ihdr = _struct.pack(">IIBBBBB", dim, dim, 8, 0, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", compressed) + chunk(b"IEND", b"")
+
+
 class WorkerProcess:
     def __init__(self, config: Config) -> None:
         self.config = config
@@ -395,6 +426,22 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"ok": True, "downloads": MARKET_DOWNLOADS.snapshot()})
             elif path == "/api/remote/models":
                 self._json({"ok": True, "models": REMOTE.public_models()})
+            elif path == "/api/remote/qr.png":
+                qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                data = (qs.get("data") or [""])[0]
+                try:
+                    scale = max(2, min(20, int((qs.get("scale") or ["8"])[0] or 8)))
+                    border = max(0, min(8, int((qs.get("border") or ["2"])[0] or 2)))
+                except ValueError:
+                    raise RemoteError("二维码参数不合法", 400)
+                png = _qr_png_bytes(data, scale, border)
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(png)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(png)
             elif path == "/api/remote/qr":
                 qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
                 data = (qs.get("data") or [""])[0]
