@@ -77,3 +77,13 @@ Qwen4 35B 的 PLE（per-layer token embedding）表是一个 10.9 GB 的巨大�
 - 混合版本集群不互通 PLE：主 App 1.2.0 的 PLE slice 走 chunked 传输，完整版 1.2.0 走旧的
   HORNSHARD2 通道；两版之间普通分层协作可用，但 PLE 拆分需两端同为 1.2.0 的同一发行分支。
 - 主 App 的 PLE 拆分实现在 `3b21380`；完整版客户端为同版本移植，完整版 APK 见发布记录。
+
+## 6. 1.2.0 发布
+
+- 主 App 1.2.0：https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/app/diskinfer-1.2.0.apk
+  34,338,213 B，sha256 `2cb38424fcd74960abc7cabf6e514e5aadd362d7c5c31ca52c6c8182d0349369`
+- 完整版 1.2.0：https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/app/diskinfer-full-1.2.0.apk
+  86,490,529 B，sha256 `d18fafa41c8ae5a2be3d69b0fb8fec15816834f12c8facbfefd15681fe926405`
+- manifest：sha256 `4ad9bdbe4f59eca58d532c7fca2cc2e723c66df8d76151148c87fde7a5e4fad8`
+  （appVersion 1.2.0 / versionCode 9；engines/backends 不变；旧 1.1.1 标记 legacy 保留下载）
+- 两个 App 都已在模拟器安装验证：版本 1.2.0、集群页显示「PLE 词表拆分到多设备」开关。

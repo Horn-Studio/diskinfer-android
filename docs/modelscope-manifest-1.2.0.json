@@ -1,0 +1,510 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-13T04:31:32Z",
+  "repo": "HornStudio/diskinfer-engine",
+  "revision": "master",
+  "baseUrl": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master",
+  "manifestUrl": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/manifest.json",
+  "appVersion": "1.2.0",
+  "versionCode": 9,
+  "fileCount": 21,
+  "totalSize": 680114297,
+  "files": [
+    {
+      "path": "app/diskinfer-1.1.1.apk",
+      "size": 34993129,
+      "sha256": "4fd48f1418a81bb77aa5cc7d47f7d4ddb06abc0e0939aead93bbe8a04e6480ed",
+      "abi": "",
+      "kind": "app-legacy",
+      "version": "1.1.1",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/app/diskinfer-1.1.1.apk",
+      "contentType": "application/vnd.android.package-archive"
+    },
+    {
+      "path": "app/diskinfer-1.2.0.apk",
+      "size": 34338213,
+      "sha256": "2cb38424fcd74960abc7cabf6e514e5aadd362d7c5c31ca52c6c8182d0349369",
+      "abi": "",
+      "kind": "app",
+      "version": "1.2.0",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/app/diskinfer-1.2.0.apk",
+      "contentType": "application/vnd.android.package-archive",
+      "appVersion": "1.2.0",
+      "versionCode": 9
+    },
+    {
+      "path": "app/diskinfer-full-1.1.1.apk",
+      "size": 86703613,
+      "sha256": "468866d229ceedd55e8aa3da938efc726fd223bdd4bc40f319076148d34152fc",
+      "abi": "",
+      "kind": "app-full-legacy",
+      "version": "1.1.1",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/app/diskinfer-full-1.1.1.apk",
+      "contentType": "application/vnd.android.package-archive"
+    },
+    {
+      "path": "app/diskinfer-full-1.2.0.apk",
+      "size": 86490529,
+      "sha256": "d18fafa41c8ae5a2be3d69b0fb8fec15816834f12c8facbfefd15681fe926405",
+      "abi": "",
+      "kind": "app-full",
+      "version": "1.2.0",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/app/diskinfer-full-1.2.0.apk",
+      "contentType": "application/vnd.android.package-archive",
+      "appVersion": "1.2.0",
+      "versionCode": 9
+    },
+    {
+      "path": "backends/creation/1.0.0/creation-1.0.0-localdream-arm64.zip",
+      "size": 96635889,
+      "sha256": "838ba2fb83d9bffc1caee65009e30055cd9b04ead876d329321bae1e45df5240",
+      "abi": "arm64-v8a",
+      "kind": "backend",
+      "version": "1.0.0",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/backends/creation/1.0.0/creation-1.0.0-localdream-arm64.zip",
+      "backend": "creation",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "backends/creation/1.0.0/creation-backend-arm64.zip",
+      "size": 99116902,
+      "sha256": "9122f0266c3975795eb49c6c0266e3f97668705fc10a46d8f272e92aea91ed02",
+      "abi": "arm64-v8a",
+      "kind": "backend",
+      "version": "1.0.0",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/backends/creation/1.0.0/creation-backend-arm64.zip",
+      "backend": "creation",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "backends/finetune/1.0.0/finetune-1.0.0-qvac-arm64.zip",
+      "size": 23648292,
+      "sha256": "7f222dfbf13a792b3eb08dff72115966738360490a2a8d543bcf35c8d1429bfb",
+      "abi": "arm64-v8a",
+      "kind": "backend",
+      "version": "1.0.0",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/backends/finetune/1.0.0/finetune-1.0.0-qvac-arm64.zip",
+      "backend": "finetune",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "backends/finetune/1.0.0/finetune-backend-arm64-qvac-v1.0.zip",
+      "size": 23451159,
+      "sha256": "0d29be0ab257d8be098df49731dd9bb3425ce2c3a1fef8191ebf160f7a2dc08e",
+      "abi": "arm64-v8a",
+      "kind": "backend",
+      "version": "1.0.0",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/backends/finetune/1.0.0/finetune-backend-arm64-qvac-v1.0.zip",
+      "backend": "finetune",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "engines/diskinfer-llamacpp/1.1.1/diskinfer-llamacpp-engines-by-abi.zip",
+      "size": 25005294,
+      "sha256": "2febc6139e074f148263809315f730b5e55e1ddafd130361a33ee5f685823446",
+      "abi": "",
+      "kind": "engine",
+      "version": "1.1.1",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/diskinfer-llamacpp/1.1.1/diskinfer-llamacpp-engines-by-abi.zip",
+      "engine": "diskinfer-llamacpp",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "engines/diskinfer-llamacpp/1.1.1/diskinfer-llamacpp-engines.zip",
+      "size": 25003783,
+      "sha256": "431c24858cb33663c384127395a47175c1a1c62a78557f72abbc35e2f9c392e3",
+      "abi": "",
+      "kind": "engine",
+      "version": "1.1.1",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/diskinfer-llamacpp/1.1.1/diskinfer-llamacpp-engines.zip",
+      "engine": "diskinfer-llamacpp",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "engines/diskinfer/1.1.1/diskinfer-arm64-v8a.zip",
+      "size": 2649470,
+      "sha256": "0a3c071846c017bfd45cbfcf17a7ff7ef354a00108b1a2cacbd0b12ec5269237",
+      "abi": "arm64-v8a",
+      "kind": "engine",
+      "version": "1.1.1",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/diskinfer/1.1.1/diskinfer-arm64-v8a.zip",
+      "engine": "diskinfer",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "engines/diskinfer/1.1.1/diskinfer-armeabi-v7a.zip",
+      "size": 2435742,
+      "sha256": "c8d3c578ffe98e42b8fc51ab0fcfe668463639f67f0e1e819e11ae34efe5d986",
+      "abi": "armeabi-v7a",
+      "kind": "engine",
+      "version": "1.1.1",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/diskinfer/1.1.1/diskinfer-armeabi-v7a.zip",
+      "engine": "diskinfer",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "engines/diskinfer/1.1.1/diskinfer-engine.zip",
+      "size": 7903827,
+      "sha256": "f0fc8f94664521aa9f1211d039a385b7575bca40aaf50c66187cef6b266362a6",
+      "abi": "",
+      "kind": "engine",
+      "version": "1.1.1",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/diskinfer/1.1.1/diskinfer-engine.zip",
+      "engine": "diskinfer",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "engines/diskinfer/1.1.1/diskinfer-x86_64.zip",
+      "size": 2819245,
+      "sha256": "a21aa9f5b45aebbab73a12904d3500b4b60f0b206562857dcae0c14ba19c5cc7",
+      "abi": "x86_64",
+      "kind": "engine",
+      "version": "1.1.1",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/diskinfer/1.1.1/diskinfer-x86_64.zip",
+      "engine": "diskinfer",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "engines/llamacpp-npu/1.1.1/llamacpp-npu-engine.zip",
+      "size": 15829881,
+      "sha256": "2333fb9c387510477527eb41385823d64a5c7b48160f435680b29212b79872c4",
+      "abi": "",
+      "kind": "engine",
+      "version": "1.1.1",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/llamacpp-npu/1.1.1/llamacpp-npu-engine.zip",
+      "engine": "llamacpp-npu",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "engines/llamacpp-vulkan/1.1.1/llamacpp-vulkan-engine.zip",
+      "size": 31783628,
+      "sha256": "d7296429981c90523cc31c044100a98f026d881bc13536be2220dd70223e9a8f",
+      "abi": "",
+      "kind": "engine",
+      "version": "1.1.1",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/llamacpp-vulkan/1.1.1/llamacpp-vulkan-engine.zip",
+      "engine": "llamacpp-vulkan",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "engines/llamacpp/1.1.1/llamacpp-arm64-v8a.zip",
+      "size": 5792757,
+      "sha256": "8560127c840d6cfe5dc4e31e9e176de2ae27a8ebe5bc3a2e3f26e93e3c3616f7",
+      "abi": "arm64-v8a",
+      "kind": "engine",
+      "version": "1.1.1",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/llamacpp/1.1.1/llamacpp-arm64-v8a.zip",
+      "engine": "llamacpp",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "engines/llamacpp/1.1.1/llamacpp-armeabi-v7a.zip",
+      "size": 5174964,
+      "sha256": "cb3298d295b1243876e905c95e8d6ec7ddf47e557b042d8d6ffbebedd740f232",
+      "abi": "armeabi-v7a",
+      "kind": "engine",
+      "version": "1.1.1",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/llamacpp/1.1.1/llamacpp-armeabi-v7a.zip",
+      "engine": "llamacpp",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "engines/llamacpp/1.1.1/llamacpp-engine.zip",
+      "size": 17145807,
+      "sha256": "6302c09b88469104fda4a3fc2c7ca5f4fe952fc0e20540650ff494d052db70fa",
+      "abi": "",
+      "kind": "engine",
+      "version": "1.1.1",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/llamacpp/1.1.1/llamacpp-engine.zip",
+      "engine": "llamacpp",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "engines/llamacpp/1.1.1/llamacpp-x86_64.zip",
+      "size": 6178723,
+      "sha256": "3801703eb1a123054775bee08c1750bbcb97be8feb85d250128e3d3a9501003d",
+      "abi": "x86_64",
+      "kind": "engine",
+      "version": "1.1.1",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/llamacpp/1.1.1/llamacpp-x86_64.zip",
+      "engine": "llamacpp",
+      "contentType": "application/zip"
+    },
+    {
+      "path": "engines/optional-engines/1.1.1/optional-engines-bundle.zip",
+      "size": 47013450,
+      "sha256": "0f3c2617ec4f7a24760ebc3bd5185fb432ecac2b9633554677cdcd9141ded306",
+      "abi": "",
+      "kind": "engine",
+      "version": "1.1.1",
+      "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/optional-engines/1.1.1/optional-engines-bundle.zip",
+      "engine": "optional-engines",
+      "contentType": "application/zip"
+    }
+  ],
+  "app": {
+    "appVersion": "1.2.0",
+    "versionCode": 9,
+    "files": [
+      {
+        "path": "app/diskinfer-1.2.0.apk",
+        "size": 34338213,
+        "sha256": "2cb38424fcd74960abc7cabf6e514e5aadd362d7c5c31ca52c6c8182d0349369",
+        "abi": "",
+        "kind": "app",
+        "version": "1.2.0",
+        "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/app/diskinfer-1.2.0.apk",
+        "contentType": "application/vnd.android.package-archive",
+        "appVersion": "1.2.0",
+        "versionCode": 9
+      }
+    ]
+  },
+  "engines": {
+    "diskinfer-llamacpp": {
+      "latest": "1.1.1",
+      "versions": {
+        "1.1.1": [
+          {
+            "path": "engines/diskinfer-llamacpp/1.1.1/diskinfer-llamacpp-engines-by-abi.zip",
+            "size": 25005294,
+            "sha256": "2febc6139e074f148263809315f730b5e55e1ddafd130361a33ee5f685823446",
+            "abi": "",
+            "kind": "engine",
+            "version": "1.1.1",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/diskinfer-llamacpp/1.1.1/diskinfer-llamacpp-engines-by-abi.zip",
+            "engine": "diskinfer-llamacpp",
+            "contentType": "application/zip"
+          },
+          {
+            "path": "engines/diskinfer-llamacpp/1.1.1/diskinfer-llamacpp-engines.zip",
+            "size": 25003783,
+            "sha256": "431c24858cb33663c384127395a47175c1a1c62a78557f72abbc35e2f9c392e3",
+            "abi": "",
+            "kind": "engine",
+            "version": "1.1.1",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/diskinfer-llamacpp/1.1.1/diskinfer-llamacpp-engines.zip",
+            "engine": "diskinfer-llamacpp",
+            "contentType": "application/zip"
+          }
+        ]
+      }
+    },
+    "diskinfer": {
+      "latest": "1.1.1",
+      "versions": {
+        "1.1.1": [
+          {
+            "path": "engines/diskinfer/1.1.1/diskinfer-arm64-v8a.zip",
+            "size": 2649470,
+            "sha256": "0a3c071846c017bfd45cbfcf17a7ff7ef354a00108b1a2cacbd0b12ec5269237",
+            "abi": "arm64-v8a",
+            "kind": "engine",
+            "version": "1.1.1",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/diskinfer/1.1.1/diskinfer-arm64-v8a.zip",
+            "engine": "diskinfer",
+            "contentType": "application/zip"
+          },
+          {
+            "path": "engines/diskinfer/1.1.1/diskinfer-armeabi-v7a.zip",
+            "size": 2435742,
+            "sha256": "c8d3c578ffe98e42b8fc51ab0fcfe668463639f67f0e1e819e11ae34efe5d986",
+            "abi": "armeabi-v7a",
+            "kind": "engine",
+            "version": "1.1.1",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/diskinfer/1.1.1/diskinfer-armeabi-v7a.zip",
+            "engine": "diskinfer",
+            "contentType": "application/zip"
+          },
+          {
+            "path": "engines/diskinfer/1.1.1/diskinfer-engine.zip",
+            "size": 7903827,
+            "sha256": "f0fc8f94664521aa9f1211d039a385b7575bca40aaf50c66187cef6b266362a6",
+            "abi": "",
+            "kind": "engine",
+            "version": "1.1.1",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/diskinfer/1.1.1/diskinfer-engine.zip",
+            "engine": "diskinfer",
+            "contentType": "application/zip"
+          },
+          {
+            "path": "engines/diskinfer/1.1.1/diskinfer-x86_64.zip",
+            "size": 2819245,
+            "sha256": "a21aa9f5b45aebbab73a12904d3500b4b60f0b206562857dcae0c14ba19c5cc7",
+            "abi": "x86_64",
+            "kind": "engine",
+            "version": "1.1.1",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/diskinfer/1.1.1/diskinfer-x86_64.zip",
+            "engine": "diskinfer",
+            "contentType": "application/zip"
+          }
+        ]
+      }
+    },
+    "llamacpp-npu": {
+      "latest": "1.1.1",
+      "versions": {
+        "1.1.1": [
+          {
+            "path": "engines/llamacpp-npu/1.1.1/llamacpp-npu-engine.zip",
+            "size": 15829881,
+            "sha256": "2333fb9c387510477527eb41385823d64a5c7b48160f435680b29212b79872c4",
+            "abi": "",
+            "kind": "engine",
+            "version": "1.1.1",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/llamacpp-npu/1.1.1/llamacpp-npu-engine.zip",
+            "engine": "llamacpp-npu",
+            "contentType": "application/zip"
+          }
+        ]
+      }
+    },
+    "llamacpp-vulkan": {
+      "latest": "1.1.1",
+      "versions": {
+        "1.1.1": [
+          {
+            "path": "engines/llamacpp-vulkan/1.1.1/llamacpp-vulkan-engine.zip",
+            "size": 31783628,
+            "sha256": "d7296429981c90523cc31c044100a98f026d881bc13536be2220dd70223e9a8f",
+            "abi": "",
+            "kind": "engine",
+            "version": "1.1.1",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/llamacpp-vulkan/1.1.1/llamacpp-vulkan-engine.zip",
+            "engine": "llamacpp-vulkan",
+            "contentType": "application/zip"
+          }
+        ]
+      }
+    },
+    "llamacpp": {
+      "latest": "1.1.1",
+      "versions": {
+        "1.1.1": [
+          {
+            "path": "engines/llamacpp/1.1.1/llamacpp-arm64-v8a.zip",
+            "size": 5792757,
+            "sha256": "8560127c840d6cfe5dc4e31e9e176de2ae27a8ebe5bc3a2e3f26e93e3c3616f7",
+            "abi": "arm64-v8a",
+            "kind": "engine",
+            "version": "1.1.1",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/llamacpp/1.1.1/llamacpp-arm64-v8a.zip",
+            "engine": "llamacpp",
+            "contentType": "application/zip"
+          },
+          {
+            "path": "engines/llamacpp/1.1.1/llamacpp-armeabi-v7a.zip",
+            "size": 5174964,
+            "sha256": "cb3298d295b1243876e905c95e8d6ec7ddf47e557b042d8d6ffbebedd740f232",
+            "abi": "armeabi-v7a",
+            "kind": "engine",
+            "version": "1.1.1",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/llamacpp/1.1.1/llamacpp-armeabi-v7a.zip",
+            "engine": "llamacpp",
+            "contentType": "application/zip"
+          },
+          {
+            "path": "engines/llamacpp/1.1.1/llamacpp-engine.zip",
+            "size": 17145807,
+            "sha256": "6302c09b88469104fda4a3fc2c7ca5f4fe952fc0e20540650ff494d052db70fa",
+            "abi": "",
+            "kind": "engine",
+            "version": "1.1.1",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/llamacpp/1.1.1/llamacpp-engine.zip",
+            "engine": "llamacpp",
+            "contentType": "application/zip"
+          },
+          {
+            "path": "engines/llamacpp/1.1.1/llamacpp-x86_64.zip",
+            "size": 6178723,
+            "sha256": "3801703eb1a123054775bee08c1750bbcb97be8feb85d250128e3d3a9501003d",
+            "abi": "x86_64",
+            "kind": "engine",
+            "version": "1.1.1",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/llamacpp/1.1.1/llamacpp-x86_64.zip",
+            "engine": "llamacpp",
+            "contentType": "application/zip"
+          }
+        ]
+      }
+    },
+    "optional-engines": {
+      "latest": "1.1.1",
+      "versions": {
+        "1.1.1": [
+          {
+            "path": "engines/optional-engines/1.1.1/optional-engines-bundle.zip",
+            "size": 47013450,
+            "sha256": "0f3c2617ec4f7a24760ebc3bd5185fb432ecac2b9633554677cdcd9141ded306",
+            "abi": "",
+            "kind": "engine",
+            "version": "1.1.1",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/engines/optional-engines/1.1.1/optional-engines-bundle.zip",
+            "engine": "optional-engines",
+            "contentType": "application/zip"
+          }
+        ]
+      }
+    }
+  },
+  "backends": {
+    "creation": {
+      "latest": "1.0.0",
+      "versions": {
+        "1.0.0": [
+          {
+            "path": "backends/creation/1.0.0/creation-1.0.0-localdream-arm64.zip",
+            "size": 96635889,
+            "sha256": "838ba2fb83d9bffc1caee65009e30055cd9b04ead876d329321bae1e45df5240",
+            "abi": "arm64-v8a",
+            "kind": "backend",
+            "version": "1.0.0",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/backends/creation/1.0.0/creation-1.0.0-localdream-arm64.zip",
+            "backend": "creation",
+            "contentType": "application/zip"
+          },
+          {
+            "path": "backends/creation/1.0.0/creation-backend-arm64.zip",
+            "size": 99116902,
+            "sha256": "9122f0266c3975795eb49c6c0266e3f97668705fc10a46d8f272e92aea91ed02",
+            "abi": "arm64-v8a",
+            "kind": "backend",
+            "version": "1.0.0",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/backends/creation/1.0.0/creation-backend-arm64.zip",
+            "backend": "creation",
+            "contentType": "application/zip"
+          }
+        ]
+      }
+    },
+    "finetune": {
+      "latest": "1.0.0",
+      "versions": {
+        "1.0.0": [
+          {
+            "path": "backends/finetune/1.0.0/finetune-1.0.0-qvac-arm64.zip",
+            "size": 23648292,
+            "sha256": "7f222dfbf13a792b3eb08dff72115966738360490a2a8d543bcf35c8d1429bfb",
+            "abi": "arm64-v8a",
+            "kind": "backend",
+            "version": "1.0.0",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/backends/finetune/1.0.0/finetune-1.0.0-qvac-arm64.zip",
+            "backend": "finetune",
+            "contentType": "application/zip"
+          },
+          {
+            "path": "backends/finetune/1.0.0/finetune-backend-arm64-qvac-v1.0.zip",
+            "size": 23451159,
+            "sha256": "0d29be0ab257d8be098df49731dd9bb3425ce2c3a1fef8191ebf160f7a2dc08e",
+            "abi": "arm64-v8a",
+            "kind": "backend",
+            "version": "1.0.0",
+            "url": "https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/backends/finetune/1.0.0/finetune-backend-arm64-qvac-v1.0.zip",
+            "backend": "finetune",
+            "contentType": "application/zip"
+          }
+        ]
+      }
+    }
+  }
+}
