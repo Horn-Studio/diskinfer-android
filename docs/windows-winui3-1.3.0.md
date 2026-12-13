@@ -54,6 +54,13 @@ Windows 桌面端从“Web UI + 浏览器窗口”整体改成 **原生 WinUI 3*
 
 解压即用；首次运行生成 `config.json`（模型目录默认 `<安装目录>\models`）与 `logs/`。
 
+ModelScope 发布（2026-12-14，已公开）：
+
+- `https://www.modelscope.cn/models/HornStudio/diskinfer-engine/resolve/master/windows/diskinfer-windows-1.3.0.zip`
+- Android 1.2.1：`.../app/diskinfer-1.2.1.apk`、`.../app/diskinfer-full-1.2.1.apk`
+- manifest：`.../manifest.json`（appVersion 1.2.1 / versionCode 10；sha256 `deb75ad1e1589d5e8604ff1bf140e28b18872688a6ff5713732c014475568937`）
+
+
 ## 5. Windows 端 PLE 实现
 
 ### 5.1 新增模块 `app/ple_split.py`
