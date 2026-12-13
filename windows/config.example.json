@@ -1,0 +1,32 @@
+{
+  "model_dir": "F:/Diskinfer/models",
+  "onboarding_done": false,
+  "engine_path": "F:\\Diskinfer\\windows-app\\engine\\disktui.exe",
+  "web_port": 8765,
+  "engine_api_port": 18080,
+  "context": 2048,
+  "ubatch": 128,
+  "threads": 8,
+  "arena_mb": 0,
+  "selected_model": "",
+  "models": [],
+  "system_prompt": "",
+  "use_chat_template": true,
+  "max_tokens": 512,
+  "temperature": 0.7,
+  "top_k": 40,
+  "top_p": 0.95,
+  "api_enabled": false,
+  "api_key": "",
+  "api_lan": false,
+  "cluster": {
+    "control_port": 3249,
+    "code": "",
+    "group_name": "Horn Studio 集群"
+  },
+  "gateway_enabled": false,
+  "gateway_port": 3001,
+  "remote_share": [],
+  "remote_port": 8765,
+  "remote_token": ""
+}

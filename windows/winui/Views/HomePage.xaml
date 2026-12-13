@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Diskinfer.Views.HomePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer Padding="26,18,26,26" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="18" MaxWidth="1180" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Diskinfer" Style="{StaticResource PageTitleText}" />
+                <TextBlock Text="Windows 端 · 磁盘流式推理 · 多设备集群 · 远程共享" Style="{StaticResource PageSubtitleText}" />
+            </StackPanel>
+
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="推理引擎" Style="{StaticResource MetaText}" />
+                        <TextBlock x:Name="EngineValue" Text="—" FontSize="18" FontWeight="SemiBold"
+                                   Foreground="{StaticResource AppTextPrimaryBrush}" />
+                        <TextBlock x:Name="EngineMeta" Style="{StaticResource MetaText}" Text="" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="当前模型" Style="{StaticResource MetaText}" />
+                        <TextBlock x:Name="ModelValue" Text="未选择" FontSize="18" FontWeight="SemiBold"
+                                   Foreground="{StaticResource AppTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="ModelMeta" Style="{StaticResource MetaText}" Text="" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="集群 / 远程" Style="{StaticResource MetaText}" />
+                        <TextBlock x:Name="ClusterValue" Text="未组网" FontSize="18" FontWeight="SemiBold"
+                                   Foreground="{StaticResource AppTextPrimaryBrush}" />
+                        <TextBlock x:Name="ClusterMeta" Style="{StaticResource MetaText}" Text="" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="快速开始" Style="{StaticResource SectionTitleText}" />
+                    <TextBlock Text="选择模型 → 加载引擎 → 聊天。模型留在磁盘上，按需流式读取，不需要放进内存。"
+                               Style="{StaticResource MetaText}" />
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="ModelCombo" Grid.Column="0" HorizontalAlignment="Stretch"
+                                  PlaceholderText="选择一个模型" DisplayMemberPath="DisplayName" />
+                        <Button x:Name="LoadButton" Grid.Column="1" Content="加载模型" Style="{StaticResource AccentButtonStyle}"
+                                Click="LoadButton_Click" />
+                        <Button x:Name="UnloadButton" Grid.Column="2" Content="卸载" Click="UnloadButton_Click" />
+                        <Button Grid.Column="3" Content="打开聊天" Click="ChatButton_Click" />
+                        <Button Grid.Column="4" Content="刷新" Click="RefreshButton_Click" />
+                    </Grid>
+                    <ProgressBar x:Name="BusyBar" IsIndeterminate="True" Visibility="Collapsed"
+                                 Foreground="{StaticResource AppAccentBrush}" />
+                    <TextBlock x:Name="ActionMessage" Style="{StaticResource MetaText}" Text="" />
+                </StackPanel>
+            </Border>
+
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="最近模型" Style="{StaticResource SectionTitleText}" />
+                        <ItemsControl x:Name="RecentModels" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="本机信息" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock x:Name="SystemText" Style="{StaticResource MetaText}" Text="—" />
+                        <TextBlock x:Name="PathsText" Style="{StaticResource MonoText}" Text="" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

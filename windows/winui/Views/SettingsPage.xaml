@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Diskinfer.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer Padding="26,18,26,26" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="14" MaxWidth="980" HorizontalAlignment="Left">
+            <TextBlock Text="设置" Style="{StaticResource PageTitleText}" />
+            <TextBlock x:Name="ConfigPathText" Style="{StaticResource MetaText}" Text="" />
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="模型与引擎" Style="{StaticResource SectionTitleText}" />
+                    <TextBlock Text="模型目录" Style="{StaticResource MetaText}" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="ModelDirBox" Grid.Column="0" />
+                        <Button Grid.Column="1" Content="浏览…" Click="BrowseModelDir_Click" />
+                    </Grid>
+                    <TextBlock Text="引擎路径（disktui.exe）" Style="{StaticResource MetaText}" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="EnginePathBox" Grid.Column="0" />
+                        <Button Grid.Column="1" Content="浏览…" Click="BrowseEngine_Click" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="推理参数" Style="{StaticResource SectionTitleText}" />
+                    <Grid ColumnSpacing="10" RowSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="上下文长度" Style="{StaticResource MetaText}" />
+                            <NumberBox x:Name="ContextBox" Minimum="64" Maximum="1048576" SmallChange="256" SpinButtonPlacementMode="Compact" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="批大小 (ubatch)" Style="{StaticResource MetaText}" />
+                            <NumberBox x:Name="UbatchBox" Minimum="1" Maximum="4096" SmallChange="16" SpinButtonPlacementMode="Compact" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="2">
+                            <TextBlock Text="线程数" Style="{StaticResource MetaText}" />
+                            <NumberBox x:Name="ThreadsBox" Minimum="1" Maximum="128" SmallChange="1" SpinButtonPlacementMode="Compact" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Spacing="2">
+                            <TextBlock Text="内存池 (MiB，0=自动)" Style="{StaticResource MetaText}" />
+                            <NumberBox x:Name="ArenaBox" Minimum="0" Maximum="262144" SmallChange="64" SpinButtonPlacementMode="Compact" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                            <TextBlock Text="默认最大生成" Style="{StaticResource MetaText}" />
+                            <NumberBox x:Name="MaxTokensBox" Minimum="1" Maximum="131072" SmallChange="64" SpinButtonPlacementMode="Compact" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="2" Spacing="2">
+                            <TextBlock Text="引擎 API 端口" Style="{StaticResource MetaText}" />
+                            <NumberBox x:Name="ApiPortBox" Minimum="1024" Maximum="65535" SpinButtonPlacementMode="Compact" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="系统提示词" Style="{StaticResource MetaText}" />
+                    <TextBox x:Name="SystemPromptBox" AcceptsReturn="True" MinHeight="70" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="服务与网络" Style="{StaticResource SectionTitleText}" />
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Web 端口" Style="{StaticResource MetaText}" />
+                            <NumberBox x:Name="WebPortBox" Minimum="1024" Maximum="65535" SpinButtonPlacementMode="Compact" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="远程共享默认端口" Style="{StaticResource MetaText}" />
+                            <NumberBox x:Name="RemotePortBox" Minimum="1024" Maximum="65535" SpinButtonPlacementMode="Compact" />
+                        </StackPanel>
+                    </Grid>
+                    <CheckBox x:Name="ApiEnabledCheck" Content="启用本机 OpenAI 兼容 API" />
+                    <CheckBox x:Name="ApiLanCheck" Content="API 监听局域网（0.0.0.0）" />
+                    <CheckBox x:Name="GatewayCheck" Content="启用 New API 网关" />
+                </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button Content="保存设置" Style="{StaticResource AccentButtonStyle}" Click="Save_Click" />
+                <Button Content="重新读取" Click="Reload_Click" />
+                <TextBlock x:Name="SaveMessage" Style="{StaticResource MetaText}" VerticalAlignment="Center" Text="" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -100,7 +100,7 @@ import com.hornstudio.diskinfer.minimal.MinimalChatActivity
 import com.hornstudio.diskinfer.update.AppUpdateDialog
 import com.hornstudio.diskinfer.update.UpdateManager
 
-const val APP_VERSION = "1.2.0"
+const val APP_VERSION = "1.2.1"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

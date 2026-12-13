@@ -11,8 +11,8 @@ android {
         applicationId = "com.hornstudio.diskinfer"
         minSdk = 26
         targetSdk = 28
-        versionCode = 9
-        versionName = "1.2.0"
+        versionCode = 10
+        versionName = "1.2.1"
 
         ndk {
             // the engine binaries ship for exactly these three ABIs.

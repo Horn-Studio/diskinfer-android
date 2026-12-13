@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Diskinfer.Views.ChatPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Padding="26,18,26,22" ColumnSpacing="16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="330" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Padding="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Padding="18,14,18,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="对话" Style="{StaticResource SectionTitleText}" />
+                        <TextBlock x:Name="ChatEngineStatus" Style="{StaticResource MetaText}" Text="引擎未启动" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="StopButton" Content="停止" Click="StopButton_Click" IsEnabled="False" />
+                        <Button Content="清空" Click="ClearButton_Click" />
+                    </StackPanel>
+                </Grid>
+                <ScrollViewer x:Name="ChatScroll" Grid.Row="1" Padding="18,6,18,12" VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="MessagesPanel" Spacing="12" />
+                </ScrollViewer>
+                <Grid Grid.Row="2" Padding="14,10,14,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="InputBox" Grid.Column="0" AcceptsReturn="True" MinHeight="46" MaxHeight="150"
+                             TextWrapping="Wrap" PlaceholderText="输入消息…（Ctrl+Enter 发送）"
+                             KeyDown="InputBox_KeyDown" />
+                    <Button x:Name="SendButton" Grid.Column="1" Content="发送" Margin="10,0,0,0"
+                            Style="{StaticResource AccentButtonStyle}" Click="SendButton_Click" VerticalAlignment="Bottom" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <StackPanel Grid.Column="1" Spacing="14">
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="生成参数" Style="{StaticResource SectionTitleText}" />
+                    <Grid ColumnSpacing="8" RowSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2">
+                            <TextBlock Text="温度" Style="{StaticResource MetaText}" />
+                            <NumberBox x:Name="TempBox" Value="0.7" Minimum="0" Maximum="2" SmallChange="0.1" SpinButtonPlacementMode="Compact" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+                            <TextBlock Text="Top P" Style="{StaticResource MetaText}" />
+                            <NumberBox x:Name="TopPBox" Value="0.95" Minimum="0" Maximum="1" SmallChange="0.05" SpinButtonPlacementMode="Compact" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="0" Spacing="2">
+                            <TextBlock Text="Top K" Style="{StaticResource MetaText}" />
+                            <NumberBox x:Name="TopKBox" Value="40" Minimum="0" Maximum="200" SmallChange="5" SpinButtonPlacementMode="Compact" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                            <TextBlock Text="最大生成" Style="{StaticResource MetaText}" />
+                            <NumberBox x:Name="MaxTokensBox" Value="512" Minimum="1" Maximum="32768" SmallChange="64" SpinButtonPlacementMode="Compact" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="系统提示词" Style="{StaticResource MetaText}" />
+                    <TextBox x:Name="SystemPromptBox" AcceptsReturn="True" MinHeight="80" TextWrapping="Wrap"
+                             PlaceholderText="可选，例如：你是一个简洁的中文助手" />
+                    <Button Content="应用系统提示词（新对话生效）" Click="ApplySystemPrompt_Click" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="说明" Style="{StaticResource SectionTitleText}" />
+                    <TextBlock Style="{StaticResource MetaText}"
+                               Text="WinUI 3 前端通过本地 HTTP 调用 Python 后端；聊天流式显示。对话仅保存在本窗口内，关闭即清空。" />
+                    <TextBlock x:Name="ChatError" Style="{StaticResource MetaText}" Foreground="{StaticResource AppErrorBrush}" Text="" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Grid>
+</Page>
