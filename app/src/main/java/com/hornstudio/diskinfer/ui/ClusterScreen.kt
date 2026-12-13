@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -52,6 +53,9 @@ fun ClusterScreen(
     localFreeMiB: Int = 0,
     transferProgress: Float = 0f,
     transferMessage: String = "",
+    pleSplitEnabled: Boolean = false,
+    onPleSplitChange: (Boolean) -> Unit = {},
+    clusterPleMessage: String = "",
     onDistributeModel: (String) -> Unit = {},
     onDistributeShard: (String, String) -> Unit = { _, _ -> },
     onStartMaster: (String, String, String, String) -> Unit = { _, _, _, _ -> },
@@ -239,6 +243,24 @@ fun ClusterScreen(
                         }
                         OutlinedButton(onClick = { onDistributeShard(engineHost, split) }, modifier = Modifier.fillMaxWidth()) {
                             Text(Tr.ui(Tr.f("按层分片分发（0..%s）", split)))
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = pleSplitEnabled,
+                                onCheckedChange = onPleSplitChange,
+                                enabled = !engineLoaded,
+                            )
+                            Column(Modifier.padding(start = 8.dp)) {
+                                Text(Tr.ui("PLE 词表拆分到多设备"), style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    Tr.ui("把 PLE 词表按行均分给集群里的每台设备：每台只存自己那份，推理时缺行走局域网取。需要每台设备都已有完整模型。"),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        if (clusterPleMessage.isNotBlank()) {
+                            Text(clusterPleMessage, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         }
                         if (transferProgress > 0f) {
                             LinearProgressIndicator(progress = { transferProgress }, modifier = Modifier.fillMaxWidth())

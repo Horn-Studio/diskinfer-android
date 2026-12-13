@@ -147,6 +147,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var clusterMasterArgs by mutableStateOf<List<String>>(emptyList())
         private set
+    /** extra environment for the cluster engine (PLE split etc.) */
+    var clusterEngineEnv by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+    var pleSplitEnabled by mutableStateOf(false)
+        private set
+    var clusterPleMessage by mutableStateOf("")
+        private set
+    fun updatePleSplitEnabled(enabled: Boolean) {
+        pleSplitEnabled = enabled
+    }
     var clusterWorkerRunning by mutableStateOf(false)
         private set
     var clusterEngineMessage by mutableStateOf("")
@@ -210,13 +220,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val currentSession: ChatSession? get() = sessions.find(sessions.currentId)
 
     init {
-        cluster.onCommand = { action, port, split, startLayer, endLayer, nextHost, nextPort ->
+        cluster.onCommand = { action, port, split, startLayer, endLayer, nextHost, nextPort, ple ->
             if (action == "start") {
                 clusterMonitor = true
-                startClusterWorker(
-                    port.toString(), split.toString(),
-                    startLayer, endLayer, nextHost, nextPort,
-                )
+                if (ple != null) {
+                    startPleWorker(port, split, startLayer, endLayer, nextHost, nextPort, ple)
+                } else {
+                    startClusterWorker(
+                        port.toString(), split.toString(),
+                        startLayer, endLayer, nextHost, nextPort,
+                    )
+                }
             } else if (action == "stop") {
                 stopClusterEngine()
                 clusterMonitor = false
@@ -248,7 +262,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     when (snap.commandAction) {
                         "start" -> {
                             clusterMonitor = true
-                            startClusterWorker(snap.commandPort.toString(), snap.commandSplit.toString())
+                            val ple = runCatching {
+                                if (snap.commandPleJson.isBlank()) null
+                                else org.json.JSONObject(snap.commandPleJson)
+                            }.getOrNull()
+                            if (ple != null) {
+                                startPleWorker(
+                                    snap.commandPort, snap.commandSplit,
+                                    snap.commandStart, snap.commandEnd,
+                                    snap.commandNextHost, snap.commandNextPort, ple,
+                                )
+                            } else {
+                                startClusterWorker(snap.commandPort.toString(), snap.commandSplit.toString())
+                            }
                         }
                         "stop" -> {
                             stopClusterEngine()
@@ -356,7 +382,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val finished = CompletableDeferred<Unit>()
             val task = async(Dispatchers.IO) {
                 try {
-                    controller.ensureServer(engine, model, registry, settings, clusterMasterArgs)
+                    controller.ensureServer(engine, model, registry, settings, clusterMasterArgs, clusterEngineEnv)
                 } finally {
                     finished.complete(Unit)
                 }
@@ -648,6 +674,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         clusterMasterHost = masterHost
         clusterMasterPort = p
         clusterMasterSplit = masterSplit
+        if (pleSplitEnabled) {
+            preparePleCluster(plans, masterSplit, masterHost, p, peers, "${masterSplit + 1}..${total - 1}")
+            return
+        }
+        clusterEngineEnv = emptyMap()
+        clusterPleMessage = ""
         clusterMasterArgs = listOf(
             "--cluster-master", "$masterHost:$p",
             "--cluster-split", masterSplit.toString(),
@@ -659,6 +691,187 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             clusterEngineMessage = "主设备加载模型…"
             loadModel()
         }
+    }
+
+    /**
+     * PLE 词表多设备拆分：把 PLE-only GGUF 按行均分给集群里的每台设备。
+     * 主设备保留自己的 slice 文件，副设备通过集群文件传输收到各自的 slice，
+     * 引擎启动时用 LLAMA_DISK_PLE_* 环境变量启用行分片 + 局域网取行。
+     */
+    private fun preparePleCluster(
+        plans: List<com.hornstudio.diskinfer.cluster.ClusterManager.WorkerPlan>,
+        masterSplit: Int,
+        workerHost: String,
+        controlPort: Int,
+        peers: List<com.hornstudio.diskinfer.cluster.ClusterPeer>,
+        masterLayers: String,
+    ) {
+        val model = currentModel ?: run {
+            lastError = "请先选择模型"
+            return
+        }
+        if (model.remoteRangeUrl.isNotBlank() || model.remoteShardUrls.isNotEmpty()) {
+            lastError = "远程模型不能做 PLE 词表拆分，请使用本地 GGUF"
+            clusterEngineMessage = "远程模型不能做 PLE 词表拆分"
+            return
+        }
+        if (engineSpec.imported || engineSpec.apiFlavor != "diskinfer") {
+            lastError = "PLE 词表拆分需要内置磁盘流式引擎"
+            clusterEngineMessage = "PLE 词表拆分需要内置磁盘流式引擎"
+            return
+        }
+        val pleFile = model.shardPaths.getOrNull(1)?.let { java.io.File(it) }
+            ?: java.io.File(model.path).let { first ->
+                // 没有 shardPaths 时尝试同目录的 00002-of-0000N PLE 分片
+                val dir = first.parentFile
+                dir?.listFiles()?.firstOrNull { f ->
+                    f.name.contains("-00002-of-") && f.name.endsWith(".gguf")
+                }
+            }
+        if (pleFile == null || !pleFile.isFile) {
+            lastError = "当前模型没有单独的 PLE 分片文件，无法拆分"
+            return
+        }
+        val count = peers.size + 1
+        if (count > 8) {
+            lastError = "PLE 拆分最多支持 8 台设备（当前 $count 台）"
+            return
+        }
+        clusterEngineMessage = "正在准备 PLE 词表拆分（$count 台设备）…"
+        clusterPleMessage = ""
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val layout = com.hornstudio.diskinfer.data.PleSplit.layout(pleFile)
+                        ?: throw IllegalStateException("PLE 分片文件解析失败：${pleFile.name}")
+                    val selfIp = localIpv4() ?: throw IllegalStateException("找不到本机局域网 IP，请确认已连 Wi-Fi")
+                    val portBase = 39800
+                    val servers = buildList {
+                        add("0@$selfIp:$portBase")
+                        peers.forEachIndexed { i, peer ->
+                            add("${i + 1}@${peer.address}:${portBase + i + 1}")
+                        }
+                    }
+                    val selfRows = layout.rowsOf(0, count)
+                    val app = getApplication<Application>()
+                    val sliceDir = java.io.File(app.filesDir, "ple-slices").apply { mkdirs() }
+                    val masterSlice = java.io.File(sliceDir, "ple-slice-0-of-$count.gguf")
+                    clusterPleMessage = "正在生成本机 PLE 分片（行 ${selfRows.first}..${selfRows.last}）…"
+                    com.hornstudio.diskinfer.data.PleSplit.createSlice(
+                        pleFile, layout, masterSlice, selfRows.first, selfRows.last + 1,
+                    )
+                    peers.forEachIndexed { i, peer ->
+                        clusterPleMessage = "正在向 ${peer.name} 发送 PLE 分片 ${i + 1}/${peers.size}…"
+                        val res = cluster.sendPleSliceAwait(
+                            pleFile, layout, i + 1, count, peer.id, model.arch,
+                        )
+                        res.exceptionOrNull()?.let {
+                            throw IllegalStateException("向 ${peer.name} 发送 PLE 分片失败：${it.message}")
+                        }
+                    }
+                    withContext(Dispatchers.Main) {
+                        clusterEngineEnv = mapOf(
+                            "LLAMA_DISK_EXTRA_SHARDS" to masterSlice.absolutePath,
+                            "LLAMA_DISK_PLE_SPLIT" to "0/$count",
+                            "LLAMA_DISK_PLE_SERVE" to portBase.toString(),
+                            "LLAMA_DISK_PLE_SERVERS" to servers.joinToString(","),
+                            "LLAMA_MODEL_EXPLICIT_SPLITS" to "1",
+                        )
+                        val plePlans = HashMap<String, org.json.JSONObject>()
+                        peers.forEachIndexed { i, peer ->
+                            val idx = i + 1
+                            plePlans[peer.id] = org.json.JSONObject()
+                                .put("index", idx)
+                                .put("count", count)
+                                .put("servePort", portBase + idx)
+                                .put("servers", org.json.JSONArray(servers))
+                                .put("slice", "ple-slice-$idx-of-$count.gguf")
+                        }
+                        clusterMasterArgs = listOf(
+                            "--cluster-master", "$workerHost:$controlPort",
+                            "--cluster-split", masterSplit.toString(),
+                        )
+                        clusterPleMessage = "PLE 词表已拆分到 $count 台设备，本机行 ${selfRows.first}..${selfRows.last}"
+                        clusterEngineMessage = "已下发 ${peers.size} 台分层计划，主设备负责 $masterLayers 层；PLE 已拆分"
+                        cluster.sendInferencePlan(plans, masterSplit, plePlans)
+                        launch {
+                            kotlinx.coroutines.delay(5000)
+                            clusterEngineMessage = "主设备加载模型…"
+                            loadModel()
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                clusterEngineEnv = emptyMap()
+                clusterPleMessage = ""
+                clusterEngineMessage = "PLE 拆分失败：${e.message}"
+                lastError = e.message
+            }
+        }
+    }
+
+    /** 副设备收到带 PLE 配置的启动命令：等 slice 文件落盘后带环境变量启动 worker。 */
+    private fun startPleWorker(
+        port: Int,
+        split: Int,
+        startLayer: Int,
+        endLayer: Int,
+        nextHost: String,
+        nextPort: Int,
+        ple: org.json.JSONObject,
+    ) {
+        viewModelScope.launch {
+            try {
+                val name = ple.optString("slice")
+                if (name.isBlank()) throw IllegalStateException("PLE 分片名为空")
+                val app = getApplication<Application>()
+                val slice = java.io.File(java.io.File(app.filesDir, "cluster-models"), name)
+                clusterEngineMessage = "等待 PLE 分片 $name …"
+                var ok = false
+                for (i in 0 until 600) {
+                    if (slice.isFile && slice.length() > 0) {
+                        ok = true
+                        break
+                    }
+                    kotlinx.coroutines.delay(500)
+                }
+                if (!ok) throw IllegalStateException("PLE 分片未收到：$name")
+                val servers = ple.optJSONArray("servers")?.let { arr ->
+                    buildList { for (i in 0 until arr.length()) add(arr.optString(i)) }
+                }?.joinToString(",") ?: ""
+                val env = mapOf(
+                    "LLAMA_DISK_EXTRA_SHARDS" to slice.absolutePath,
+                    "LLAMA_DISK_PLE_SPLIT" to "${ple.optInt("index")}/${ple.optInt("count")}",
+                    "LLAMA_DISK_PLE_SERVE" to ple.optInt("servePort").toString(),
+                    "LLAMA_DISK_PLE_SERVERS" to servers,
+                    "LLAMA_MODEL_EXPLICIT_SPLITS" to "1",
+                )
+                clusterPleMessage = "PLE 分片已就绪：${slice.name}"
+                startClusterWorker(
+                    port.toString(), split.toString(), startLayer, endLayer, nextHost, nextPort, env,
+                )
+            } catch (e: Exception) {
+                clusterEngineMessage = "PLE worker 启动失败：${e.message}"
+                lastError = e.message
+            }
+        }
+    }
+
+    /** first non-loopback IPv4 of this device (cluster LAN address) */
+    private fun localIpv4(): String? {
+        return runCatching {
+            val ifaces = java.net.NetworkInterface.getNetworkInterfaces()
+            for (iface in ifaces) {
+                if (!iface.isUp || iface.isLoopback) continue
+                val addrs = iface.inetAddresses
+                for (addr in addrs) {
+                    if (addr is java.net.Inet4Address && !addr.isLoopbackAddress && addr.isSiteLocalAddress) {
+                        return addr.hostAddress
+                    }
+                }
+            }
+            null
+        }.getOrNull()
     }
 
     fun startClusterMaster(host: String, port: String, split: String) {
@@ -724,6 +937,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         endLayer: Int = split.toIntOrNull() ?: 10,
         nextHost: String = "",
         nextPort: Int = 0,
+        extraEnv: Map<String, String> = emptyMap(),
     ) {
         val p = port.toIntOrNull()?.coerceIn(1024, 65535) ?: 3249
         val s = split.toIntOrNull()?.coerceIn(0, 200) ?: 10
@@ -738,7 +952,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.IO) {
                     controller.startClusterWorker(
                         engineSpec, model, registry, settings, p, s,
-                        startLayer, endLayer, nextHost, nextPort,
+                        startLayer, endLayer, nextHost, nextPort, extraEnv,
                     )
                 }
             }.onSuccess {
@@ -787,6 +1001,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ClusterForegroundService.stop(getApplication<Application>())
         clusterWorkerRunning = false
         clusterMasterArgs = emptyList()
+        clusterEngineEnv = emptyMap()
+        clusterPleMessage = ""
         clusterEngineMessage = "协同引擎已停止"
         engineLoaded = false
         if (parallelModels.isNotEmpty()) {
@@ -1346,7 +1562,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val userText = text
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                controller.ensureServer(engine, model, registry, settings, clusterMasterArgs)
+                controller.ensureServer(engine, model, registry, settings, clusterMasterArgs, clusterEngineEnv)
                 val history = buildHistory(assistantId)
                 // diskinfer emits the thinking block inline in the content stream;
                 // split it on the model's end-of-thinking marker so the UI can fold it

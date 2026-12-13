@@ -83,6 +83,16 @@ struct llama_disk_stats {
     unsigned long long hot_saved_bytes;  // bytes that did not have to be read
     unsigned long long hot_epochs;       // hot set rebuilds
     unsigned long long hot_tokens;       // decode tokens seen
+    // PLE vocabulary row split (LLAMA_DISK_PLE_SPLIT=i/N): the PLE table rows are spread
+    // over the devices, each one keeps its own row range and fetches the rest over TCP
+    int                ple;              // 1 = the PLE row split is active for this run
+    unsigned long long ple_local_rows;   // PLE rows gathered from the local slice file
+    unsigned long long ple_remote_rows;  // PLE rows fetched from peer row servers
+    unsigned long long ple_remote_bytes; // bytes fetched over the network
+    unsigned long long ple_fetches;      // successful remote row requests
+    unsigned long long ple_served_rows;  // PLE rows served to other devices
+    unsigned long long ple_retries;      // failed connects/transfers that were retried
+    unsigned long long ple_failures;     // remote row requests that never succeeded
 };
 
 LLAMA_API void get_stats(struct llama_disk_stats * out);

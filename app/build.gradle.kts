@@ -11,8 +11,8 @@ android {
         applicationId = "com.hornstudio.diskinfer"
         minSdk = 26
         targetSdk = 28
-        versionCode = 8
-        versionName = "1.1.1"
+        versionCode = 9
+        versionName = "1.2.0"
 
         ndk {
             // the engine binaries ship for exactly these three ABIs.
@@ -83,4 +83,5 @@ dependencies {
     implementation("io.coil-kt:coil-svg:2.7.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
 }

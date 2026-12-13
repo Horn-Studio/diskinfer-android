@@ -531,9 +531,51 @@ bool engine::load(const std::string & path, bool moe, std::string & err, int are
     llama_model_params mp = llama_model_default_params();
     mp.n_gpu_layers = 0;
 
+    // extra model shards: LLAMA_DISK_EXTRA_SHARDS="path1;path2" lists additional GGUFs
+    // (a PLE-only table, or this device's PLE row slice) that are loaded together with -m.
+    // the list is handed to llama_model_load_from_splits(), which also turns on the
+    // loader's explicit-splits mode, so the loader does not try to derive the shard set
+    // from the file names on disk (the other shards may not be present on this device)
+    std::vector<std::string> extra_shards;
+    if (const char * env_extra = getenv("LLAMA_DISK_EXTRA_SHARDS")) {
+        const std::string list(env_extra);
+        size_t pos = 0;
+        while (pos <= list.size()) {
+            const size_t sep = list.find(';', pos);
+            const size_t end = sep == std::string::npos ? list.size() : sep;
+            const size_t b = list.find_first_not_of(" \t\r\n", pos);
+            if (b != std::string::npos && b < end) {
+                size_t e = list.find_last_not_of(" \t\r\n", end == 0 ? 0 : end - 1);
+                if (e == std::string::npos || e >= end) {
+                    e = end - 1;
+                }
+                extra_shards.push_back(list.substr(b, e - b + 1));
+            }
+            if (sep == std::string::npos) {
+                break;
+            }
+            pos = sep + 1;
+        }
+    }
+
     llama_model * model = nullptr;
     try {
-        model = llama_model_load_from_file(path.c_str(), mp);
+        if (extra_shards.empty()) {
+            model = llama_model_load_from_file(path.c_str(), mp);
+        } else {
+            // tell the loader that this ordered list is authoritative
+            set_env("LLAMA_MODEL_EXPLICIT_SPLITS", "1");
+            std::vector<const char *> paths;
+            paths.reserve(extra_shards.size() + 1);
+            paths.push_back(path.c_str());
+            std::string log_line = path;
+            for (const auto & shard : extra_shards) {
+                paths.push_back(shard.c_str());
+                log_line += "; " + shard;
+            }
+            log(std::string("[load] explicit splits, ") + std::to_string(paths.size()) + " files: " + log_line);
+            model = llama_model_load_from_splits(paths.data(), paths.size(), mp);
+        }
     } catch (const std::exception & e) {
         err = i18n::trf("eng.load_threw_fmt", e.what());
     } catch (...) {
@@ -1444,6 +1486,14 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
             }
             break;
         }
+        if (s1.ple_failures > s0.ple_failures) {
+            // a PLE row could not be fetched from another device: the ubatch was computed
+            // with zeroed rows, so the result must not be handed to the caller as valid
+            res.error  = "PLE remote row fetch failed during prefill";
+            res.finish = "error";
+            failed = true;
+            break;
+        }
         const double io_s  = (s1.io_us - s0.io_us) / 1e6;
         const double tot_s = (t1 - t0) / 1e6;
         m_io_acc  += io_s;
@@ -1585,6 +1635,13 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
             }
             break;
         }
+        if (s1.ple_failures > s0.ple_failures) {
+            // see the prefill loop: a zeroed PLE row makes the result invalid
+            res.error = "PLE remote row fetch failed during generation";
+            finish    = "error";
+            failed    = true;
+            break;
+        }
         const double io_s  = (s1.io_us - s0.io_us) / 1e6;
         const double tot_s = (t1 - t0) / 1e6;
         m_io_acc  += io_s;
@@ -1645,6 +1702,21 @@ gen_result engine::generate_impl(const std::string & prompt_text, const gen_para
 
     if (getenv("LLAMA_DISK_TRACE_TENSORS") != nullptr) {
         llama_disk::dump_tensor_stats(30);
+    }
+    {
+        // one summary line for the PLE row split, so the device logs show how many rows
+        // came from the local slice and how many were fetched from the other devices
+        llama_disk::llama_disk_stats st;
+        llama_disk::get_stats(&st);
+        if (st.ple) {
+            char buf[512];
+            snprintf(buf, sizeof(buf),
+                     "PLE row split: local_rows=%llu remote_rows=%llu remote_bytes=%llu "
+                     "fetches=%llu served_rows=%llu retries=%llu failures=%llu",
+                     st.ple_local_rows, st.ple_remote_rows, st.ple_remote_bytes,
+                     st.ple_fetches, st.ple_served_rows, st.ple_retries, st.ple_failures);
+            log(buf);
+        }
     }
     if (getenv("LLAMA_DISK_HOT_MB") != nullptr) {
         llama_disk::llama_disk_stats hs;

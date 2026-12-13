@@ -141,6 +141,8 @@ data class ClusterSnapshot(
     val receivedModelArch: String = "",
     val transferError: String = "",
     val commandAction: String = "",
+    val commandPleJson: String = "",
+    val receivedPleSlicePath: String = "",
     val commandPort: Int = 3249,
     val commandSplit: Int = 10,
     val commandStart: Int = 0,
@@ -183,7 +185,7 @@ class ClusterManager(private val context: Context) {
     private val masterSockets = ConcurrentHashMap<String, PeerConnection>()
     private val jobs = java.util.Collections.synchronizedList(mutableListOf<Job>())
     private var discoveryStarted = false
-    var onCommand: ((String, Int, Int, Int, Int, String, Int) -> Unit)? = null
+    var onCommand: ((String, Int, Int, Int, Int, String, Int, org.json.JSONObject?) -> Unit)? = null
 
     /**
      * Chunked-transfer tunables. Public so a settings screen can map them to
@@ -494,6 +496,55 @@ class ClusterManager(private val context: Context) {
                 _state.value = _state.value.copy(transferMessage = "分片分发失败：${it.message}", transferError = it.message ?: "分片分发失败")
             }
         }
+    }
+
+    /**
+     * Sends one PLE row-range slice to a single peer using the chunked shard
+     * transfer. The slice is a sparse copy of the PLE-only GGUF: the original
+     * GGUF header plus only the rows of that device. Returns the number of
+     * payload bytes written.
+     */
+    suspend fun sendPleSliceAwait(
+        source: java.io.File,
+        layout: com.hornstudio.diskinfer.data.PleSplit.Layout,
+        index: Int,
+        count: Int,
+        peerId: String,
+        arch: String = "",
+    ): Result<Long> = runCatching {
+        require(index in 0 until count)
+        val conn = masterSockets[peerId] ?: error("副设备不在线")
+        val host = conn.address
+        val port = _state.value.port + 1
+        val rows = layout.rowsOf(index, count)
+        val startRow = rows.first
+        val rowCount = rows.last - startRow + 1
+        val tensorOffset = layout.dataOffset - layout.headerLen
+        val header = ByteArray(layout.headerLen)
+        RandomAccessFile(source, "r").use { raf ->
+            raf.seek(0)
+            raf.readFully(header)
+        }
+        val plan = GgufShardPlan(
+            totalSize = layout.totalSize,
+            header = header,
+            dataStart = layout.headerLen.toLong(),
+            ranges = listOf(GgufShardRange(tensorOffset + startRow * layout.rowBytes, rowCount * layout.rowBytes)),
+        )
+        val name = "ple-slice-$index-of-$count.gguf"
+        require(conn.negotiatedChunked(host)) { "副设备不支持分块传输，无法发送 PLE 分片" }
+        transferShardChunked(
+            file = source,
+            shardPlan = plan,
+            shardName = name,
+            host = host,
+            port = port,
+            arch = arch,
+            peerIndex = 0,
+            peerCount = 1,
+            remoteConnections = conn.effectiveXferConns,
+        )
+        rowCount * layout.rowBytes
     }
 
     /** Legacy HORNSHARD2 sender: one socket, header + ranges, byte-for-byte unchanged. */
@@ -1310,14 +1361,16 @@ class ClusterManager(private val context: Context) {
             }
             closeIncomingFile(state)
             incomingTransfers.remove(transferId, state)
+            val isPleSlice = state.file.name.startsWith("ple-slice-")
             _state.value = _state.value.copy(
                 transferProgress = 1f,
-                transferMessage = if (state.kind == ClusterTransferProtocol.KIND_SHARD) {
-                    "按层分片接收完成：${state.file.name}"
-                } else {
-                    "模型接收完成：${state.file.name}"
+                transferMessage = when {
+                    isPleSlice -> "PLE 分片接收完成：${state.file.name}"
+                    state.kind == ClusterTransferProtocol.KIND_SHARD -> "按层分片接收完成：${state.file.name}"
+                    else -> "模型接收完成：${state.file.name}"
                 },
-                receivedModelPath = state.file.absolutePath,
+                receivedModelPath = if (isPleSlice) "" else state.file.absolutePath,
+                receivedPleSlicePath = if (isPleSlice) state.file.absolutePath else _state.value.receivedPleSlicePath,
                 receivedModelArch = state.arch,
                 transferError = "",
             )
@@ -1503,7 +1556,11 @@ class ClusterManager(private val context: Context) {
         )
     }
 
-    fun sendInferencePlan(plans: List<WorkerPlan>, masterSplit: Int) {
+    fun sendInferencePlan(
+        plans: List<WorkerPlan>,
+        masterSplit: Int,
+        plePlans: Map<String, org.json.JSONObject> = emptyMap(),
+    ) {
         plans.forEach { plan ->
             val conn = masterSockets[plan.peerId] ?: return@forEach
             val payload = JSONObject()
@@ -1515,8 +1572,9 @@ class ClusterManager(private val context: Context) {
                 .put("end", plan.end)
                 .put("nextHost", plan.nextHost)
                 .put("nextPort", plan.nextPort)
-                .toString() + "\n"
-            runCatching { conn.socket.getOutputStream().write(payload.toByteArray()) }
+            plePlans[plan.peerId]?.let { payload.put("ple", it) }
+            val payloadText = payload.toString() + "\n"
+            runCatching { conn.socket.getOutputStream().write(payloadText.toByteArray()) }
         }
         _state.value = _state.value.copy(
             commandAction = "start",
@@ -1640,7 +1698,7 @@ class ClusterManager(private val context: Context) {
             message = "主设备已断开，退出监视器",
         )
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-            onCommand?.invoke("stop", _state.value.commandPort, _state.value.commandSplit, 0, 0, "", 0)
+            onCommand?.invoke("stop", _state.value.commandPort, _state.value.commandSplit, 0, 0, "", 0, null)
         }
     }
 
@@ -1687,8 +1745,10 @@ class ClusterManager(private val context: Context) {
                     val cen = obj.optInt("end", cs)
                     val nh = obj.optString("nextHost", "")
                     val np = obj.optInt("nextPort", 0)
+                    val ple = obj.optJSONObject("ple")
                     _state.value = _state.value.copy(
                         commandAction = action,
+                        commandPleJson = ple?.toString() ?: "",
                         commandPort = cp,
                         commandSplit = cs,
                         commandStart = cst,
@@ -1698,7 +1758,7 @@ class ClusterManager(private val context: Context) {
                         commandRevision = System.currentTimeMillis(),
                     )
                     kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                        onCommand?.invoke(action, cp, cs, cst, cen, nh, np)
+                        onCommand?.invoke(action, cp, cs, cst, cen, nh, np, ple)
                     }
                 } else if (obj.optString("type") == "group") {
                     // native monitor will consume this later

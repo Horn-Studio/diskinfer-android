@@ -1,9 +1,25 @@
+#if defined(_WIN32)
+// winsock2 must come before windows.h: the PLE row servers below are plain sockets
+#   ifndef WIN32_LEAN_AND_MEAN
+#   define WIN32_LEAN_AND_MEAN
+#   endif
+#   ifndef NOMINMAX
+#   define NOMINMAX
+#   endif
+#   include <winsock2.h>
+#   include <ws2tcpip.h>
+#   if defined(_MSC_VER)
+#       pragma comment(lib, "ws2_32.lib")
+#   endif
+#endif
+
 #include "llama-disk.h"
 
 #include "ggml.h"
 #include "ggml-cpu.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <condition_variable>
 #include <cstdint>
 #include <cstdarg>
@@ -15,6 +31,7 @@
 #include <list>
 #include <map>
 #include <mutex>
+#include <string>
 #include <thread>
 #include <atomic>
 #include <chrono>
@@ -23,12 +40,6 @@
 #include <vector>
 
 #if defined(_WIN32)
-#   ifndef WIN32_LEAN_AND_MEAN
-#   define WIN32_LEAN_AND_MEAN
-#   endif
-#   ifndef NOMINMAX
-#   define NOMINMAX
-#   endif
 #   include <windows.h>
 #   include <io.h>
 #else
@@ -42,7 +53,6 @@
 #   include <arpa/inet.h>
 #   include <netdb.h>
 #   include <unistd.h>
-#   include <string>
 #endif
 
 namespace llama_disk {
@@ -378,6 +388,7 @@ struct disk_tensor {
     int      layer  = -1; // parsed from lk.N. for the UI
     int      state  = ST_ABSENT;
     int64_t  slot   = -1;
+    bool     ple_split = false; // PLE table split across devices: rows must be routed
 };
 
 struct arena_slot {
@@ -787,6 +798,606 @@ bool needs_buffered(size_t off, size_t end) {
     return (off % S.align_io) != 0 || (end <= off) || ((end - off) % S.align_io) != 0;
 }
 
+// ------------------------------------------------------- PLE vocabulary row split
+//
+// The per-layer token embedding table (per_layer_token_embd.weight) is a huge gather
+// target: every token reads a handful of rows picked by an n-gram hash. With
+// LLAMA_DISK_PLE_SPLIT=i/N the table's rows are split into N contiguous ranges and each
+// device keeps only its own range on disk: a sparse slice of the PLE GGUF that keeps the
+// original header and tensor offset, so local row `r` is still at off + r * row_bytes.
+// Rows owned by another device are fetched from that device's row server over TCP.
+//
+// env contract (must match the Android front end):
+//   LLAMA_DISK_PLE_SPLIT=i/N                   this host is split i of N (0 based)
+//   LLAMA_DISK_PLE_SERVE=port                  serve the local rows on this TCP port
+//   LLAMA_DISK_PLE_SERVERS="idx@host:port,..." all row servers; "i@self" is allowed for self
+//   LLAMA_DISK_PLE_LOCAL_ROWS=start:count      optional override of the local row range
+//
+// wire protocol, one request per connection, little endian (all supported hosts are LE):
+//   request : "PLE <n>\n" followed by n int64 row numbers
+//   response: n * row_bytes raw quantized rows in request order, then the server closes
+
+#if defined(_WIN32)
+typedef SOCKET ple_sock_t;
+static const ple_sock_t PLE_INVALID_SOCK = INVALID_SOCKET;
+static inline bool ple_sock_ok(ple_sock_t s) { return s != INVALID_SOCKET; }
+static void ple_sock_close(ple_sock_t & s) {
+    if (s != INVALID_SOCKET) {
+        closesocket(s);
+        s = INVALID_SOCKET;
+    }
+}
+static void ple_set_nonblock(ple_sock_t s, bool on) {
+    u_long mode = on ? 1 : 0;
+    ioctlsocket(s, FIONBIO, &mode);
+}
+#else
+typedef int ple_sock_t;
+static const ple_sock_t PLE_INVALID_SOCK = -1;
+static inline bool ple_sock_ok(ple_sock_t s) { return s >= 0; }
+static void ple_sock_close(ple_sock_t & s) {
+    if (s >= 0) {
+        close(s);
+        s = -1;
+    }
+}
+static void ple_set_nonblock(ple_sock_t s, bool on) {
+    const int flags = fcntl(s, F_GETFL, 0);
+    if (flags >= 0) {
+        fcntl(s, F_SETFL, on ? (flags | O_NONBLOCK) : (flags & ~O_NONBLOCK));
+    }
+}
+#endif
+
+struct ple_peer {
+    int         idx  = -1;
+    std::string host;
+    int         port = 0;
+};
+
+struct ple_config {
+    bool enable     = false; // LLAMA_DISK_PLE_SPLIT was given and parsed
+    int  split      = 0;
+    int  n_split    = 0;
+    int  serve_port = 0;
+    bool local_override = false;
+    int64_t override_start = 0;
+    int64_t override_count = 0;
+    int  retry_s    = 60;    // how long a remote row fetch keeps retrying
+
+    // set by register_tensor() when the PLE tensor is seen
+    bool        tensor_seen = false;
+    int64_t     rows        = 0;
+    int64_t     local_start = 0;
+    int64_t     local_count = 0;
+    size_t      row_bytes   = 0;
+    size_t      off         = 0;
+    disk_handle fd_buf      = INVALID_DISK_HANDLE;
+
+    std::vector<ple_peer> peers;
+
+    std::thread       server;
+    std::atomic<bool> server_stop{false};
+    ple_sock_t        listen_sock = PLE_INVALID_SOCK;
+
+    // counters, also exported in llama_disk_stats
+    std::atomic<unsigned long long> n_local_rows{0};    // rows gathered from the local slice
+    std::atomic<unsigned long long> n_remote_rows{0};   // rows fetched from peer servers
+    std::atomic<unsigned long long> n_remote_bytes{0};
+    std::atomic<unsigned long long> n_fetches{0};       // successful row requests
+    std::atomic<unsigned long long> n_served_rows{0};   // rows served to other devices
+    std::atomic<unsigned long long> n_retries{0};       // failed connects/transfers retried
+    std::atomic<unsigned long long> n_failures{0};      // row requests that never succeeded
+};
+
+static ple_config P;
+
+static const char * ple_getenv(const char * name) {
+    const char * v = getenv(name);
+    return (v != nullptr && v[0] != '\0') ? v : nullptr;
+}
+
+// floor(rows * i / N) without an overflow for realistic table sizes
+static int64_t ple_split_start(int64_t rows, int i, int n) {
+    const int64_t q = rows / n;
+    const int64_t r = rows % n;
+    return q * (int64_t) i + (r * (int64_t) i) / n;
+}
+
+// index of the even split that owns `row` (0 .. n_split-1)
+static int ple_owner_of_row(int64_t rows, int n_split, int64_t row) {
+    int lo = 0;
+    int hi = n_split - 1;
+    while (lo < hi) {
+        const int mid = (lo + hi + 1) / 2;
+        if (ple_split_start(rows, mid, n_split) <= row) {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    return lo;
+}
+
+#if defined(_WIN32)
+static std::once_flag g_ple_wsa_once;
+static bool g_ple_wsa_ok = false;
+static bool ple_net_init() {
+    std::call_once(g_ple_wsa_once, [] {
+        WSADATA wsa;
+        g_ple_wsa_ok = WSAStartup(MAKEWORD(2, 2), &wsa) == 0;
+        if (!g_ple_wsa_ok) {
+            dmsg("llama-disk[ple]: WSAStartup failed, row servers unavailable");
+        }
+    });
+    return g_ple_wsa_ok;
+}
+#else
+static bool ple_net_init() { return true; }
+#endif
+
+static std::string ple_trim(const std::string & s) {
+    const size_t b = s.find_first_not_of(" \t\r\n");
+    if (b == std::string::npos) {
+        return std::string();
+    }
+    const size_t e = s.find_last_not_of(" \t\r\n");
+    return s.substr(b, e - b + 1);
+}
+
+static int ple_parse_int(const std::string & s, int lo, int hi, bool & ok) {
+    if (s.empty()) {
+        ok = false;
+        return 0;
+    }
+    char * end = nullptr;
+    errno = 0;
+    const long v = strtol(s.c_str(), &end, 10);
+    if (errno != 0 || end == s.c_str() || *end != '\0' || v < lo || v > hi) {
+        ok = false;
+        return 0;
+    }
+    ok = true;
+    return (int) v;
+}
+
+// "idx@host:port,..." ; idx == split or host == "self" marks this device and is ignored
+static void ple_parse_servers(const char * list) {
+    const std::string all(list);
+    size_t pos = 0;
+    while (pos <= all.size()) {
+        const size_t sep = all.find(',', pos);
+        const size_t end = sep == std::string::npos ? all.size() : sep;
+        const std::string item = ple_trim(all.substr(pos, end - pos));
+        pos = sep == std::string::npos ? all.size() + 1 : sep + 1;
+        if (item.empty()) {
+            continue;
+        }
+
+        const size_t at = item.find('@');
+        if (at == std::string::npos) {
+            dmsg("llama-disk[ple]: invalid server entry '%s' (want idx@host:port), ignored", item.c_str());
+            continue;
+        }
+
+        bool ok = false;
+        const int idx = ple_parse_int(ple_trim(item.substr(0, at)), 0, 65535, ok);
+        if (!ok) {
+            dmsg("llama-disk[ple]: invalid server entry '%s' (want idx@host:port), ignored", item.c_str());
+            continue;
+        }
+
+        const std::string addr = ple_trim(item.substr(at + 1));
+        if (addr == "self" || idx == P.split) {
+            dmsg("llama-disk[ple]: row server %d is this device, ignored", idx);
+            continue;
+        }
+
+        const size_t colon = addr.rfind(':');
+        if (colon == std::string::npos) {
+            dmsg("llama-disk[ple]: invalid server entry '%s' (want idx@host:port), ignored", item.c_str());
+            continue;
+        }
+
+        const std::string host = ple_trim(addr.substr(0, colon));
+        bool port_ok = false;
+        const int port = ple_parse_int(ple_trim(addr.substr(colon + 1)), 1, 65535, port_ok);
+        if (host.empty() || !port_ok) {
+            dmsg("llama-disk[ple]: invalid server entry '%s' (want idx@host:port), ignored", item.c_str());
+            continue;
+        }
+
+        ple_peer peer;
+        peer.idx  = idx;
+        peer.host = host;
+        peer.port = port;
+        P.peers.push_back(peer);
+    }
+}
+
+static void ple_stop_server() {
+    P.server_stop.store(true, std::memory_order_relaxed);
+    if (P.server.joinable()) {
+        P.server.join();
+    }
+    ple_sock_close(P.listen_sock);
+}
+
+static void ple_parse_env() {
+    // a second model in the same process must not race the previous row server
+    ple_stop_server();
+    P.enable = false;
+    P.split = 0;
+    P.n_split = 0;
+    P.serve_port = 0;
+    P.local_override = false;
+    P.override_start = 0;
+    P.override_count = 0;
+    P.retry_s = 60;
+    P.tensor_seen = false;
+    P.rows = 0;
+    P.local_start = 0;
+    P.local_count = 0;
+    P.row_bytes = 0;
+    P.off = 0;
+    P.fd_buf = INVALID_DISK_HANDLE;
+    P.peers.clear();
+    P.n_local_rows.store(0);
+    P.n_remote_rows.store(0);
+    P.n_remote_bytes.store(0);
+    P.n_fetches.store(0);
+    P.n_served_rows.store(0);
+    P.n_retries.store(0);
+    P.n_failures.store(0);
+
+    const char * env_split = ple_getenv("LLAMA_DISK_PLE_SPLIT");
+    if (env_split == nullptr) {
+        return;
+    }
+
+    int i = 0, n = 0;
+    if (sscanf(env_split, "%d/%d", &i, &n) != 2 || n < 2 || i < 0 || i >= n) {
+        dmsg("llama-disk[ple]: invalid LLAMA_DISK_PLE_SPLIT='%s' (want i/N, 0 <= i < N, N > 1), row split disabled",
+                env_split);
+        return;
+    }
+
+    P.enable  = true;
+    P.split   = i;
+    P.n_split = n;
+
+    if (const char * env_serve = ple_getenv("LLAMA_DISK_PLE_SERVE")) {
+        bool ok = false;
+        P.serve_port = ple_parse_int(env_serve, 1, 65535, ok);
+        if (!ok) {
+            dmsg("llama-disk[ple]: invalid LLAMA_DISK_PLE_SERVE='%s', not serving", env_serve);
+            P.serve_port = 0;
+        }
+    }
+
+    if (const char * env_rows = ple_getenv("LLAMA_DISK_PLE_LOCAL_ROWS")) {
+        long long start = 0;
+        long long count = 0;
+        char extra = 0;
+        if (sscanf(env_rows, "%lld:%lld%c", &start, &count, &extra) == 2 && start >= 0 && count > 0) {
+            P.local_override = true;
+            P.override_start = start;
+            P.override_count = count;
+        } else {
+            dmsg("llama-disk[ple]: invalid LLAMA_DISK_PLE_LOCAL_ROWS='%s' (want start:count), using the even split",
+                    env_rows);
+        }
+    }
+
+    if (const char * env_servers = ple_getenv("LLAMA_DISK_PLE_SERVERS")) {
+        ple_parse_servers(env_servers);
+    }
+
+    // internal tuning knob (defaults to the 60 s of the device contract)
+    if (const char * env_retry = ple_getenv("LLAMA_DISK_PLE_RETRY_S")) {
+        bool ok = false;
+        const int v = ple_parse_int(env_retry, 1, 3600, ok);
+        if (ok) {
+            P.retry_s = v;
+        }
+    }
+
+    ple_net_init();
+
+    dmsg("llama-disk[ple]: row split %d/%d configured, local rows=%s, serve=%d, peers=%zu",
+            P.split, P.n_split,
+            P.local_override ? (std::to_string(P.override_start) + ":" + std::to_string(P.override_count)).c_str() : "even",
+            P.serve_port, P.peers.size());
+}
+
+static bool ple_send_all(ple_sock_t s, const uint8_t * src, size_t n) {
+    size_t done = 0;
+    while (done < n) {
+        const int chunk = (int) std::min<size_t>(n - done, 1u << 20);
+        const int r = (int) send(s, (const char *) src + done, chunk, 0);
+        if (r <= 0) {
+            return false;
+        }
+        done += (size_t) r;
+    }
+    return true;
+}
+
+static bool ple_recv_all(ple_sock_t s, uint8_t * dst, size_t n) {
+    size_t done = 0;
+    while (done < n) {
+        const int chunk = (int) std::min<size_t>(n - done, 1u << 20);
+        const int r = (int) recv(s, (char *) dst + done, chunk, 0);
+        if (r <= 0) {
+            return false;
+        }
+        done += (size_t) r;
+    }
+    return true;
+}
+
+static ple_sock_t ple_connect_to(const std::string & host, int port, int timeout_ms) {
+    if (!ple_net_init()) {
+        return PLE_INVALID_SOCK;
+    }
+
+    struct addrinfo hints;
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family   = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+
+    struct addrinfo * res = nullptr;
+    const std::string port_str = std::to_string(port);
+    if (getaddrinfo(host.c_str(), port_str.c_str(), &hints, &res) != 0 || res == nullptr) {
+        return PLE_INVALID_SOCK;
+    }
+
+    ple_sock_t out = PLE_INVALID_SOCK;
+    for (struct addrinfo * it = res; it != nullptr; it = it->ai_next) {
+        ple_sock_t s = socket(it->ai_family, it->ai_socktype, it->ai_protocol);
+        if (!ple_sock_ok(s)) {
+            continue;
+        }
+
+        ple_set_nonblock(s, true);
+        const int rc = connect(s, it->ai_addr, (int) it->ai_addrlen);
+        bool ok = rc == 0;
+        if (!ok) {
+#if defined(_WIN32)
+            const bool pending = WSAGetLastError() == WSAEWOULDBLOCK;
+#else
+            const bool pending = errno == EINPROGRESS;
+#endif
+            if (pending) {
+                fd_set wfds;
+                FD_ZERO(&wfds);
+                FD_SET(s, &wfds);
+                timeval tv;
+                tv.tv_sec  = timeout_ms / 1000;
+                tv.tv_usec = (timeout_ms % 1000) * 1000;
+                if (select((int) s + 1, nullptr, &wfds, nullptr, &tv) > 0) {
+                    int       err = 0;
+#if defined(_WIN32)
+                    int len = (int) sizeof(err);
+#else
+                    socklen_t len = (socklen_t) sizeof(err);
+#endif
+                    getsockopt(s, SOL_SOCKET, SO_ERROR, (char *) &err, &len);
+                    ok = err == 0;
+                }
+            }
+        }
+
+        if (ok) {
+            ple_set_nonblock(s, false);
+            timeval tmo;
+            tmo.tv_sec  = 20;
+            tmo.tv_usec = 0;
+            setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char *) &tmo, sizeof(tmo));
+            setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, (const char *) &tmo, sizeof(tmo));
+            out = s;
+            break;
+        }
+        ple_sock_close(s);
+    }
+
+    freeaddrinfo(res);
+    return out;
+}
+
+// fetch rows owned by `peer_idx` into dst (n * row_bytes, request order). one connection
+// per request, retried for P.retry_s because the other devices may start later
+static bool ple_fetch_rows(int peer_idx, const int64_t * rows, int n, uint8_t * dst) {
+    const ple_peer * peer = nullptr;
+    for (const ple_peer & p : P.peers) {
+        if (p.idx == peer_idx) {
+            peer = &p;
+            break;
+        }
+    }
+    if (peer == nullptr) {
+        dmsg("llama-disk[ple]: no row server configured for split %d (%d rows requested), PLE fetch impossible",
+                peer_idx, n);
+        P.n_failures++;
+        return false;
+    }
+
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(P.retry_s);
+    int attempt = 0;
+
+    for (;;) {
+        ++attempt;
+
+        ple_sock_t s = ple_connect_to(peer->host, peer->port, 3000);
+        if (ple_sock_ok(s)) {
+            char header[64];
+            const int header_len = snprintf(header, sizeof(header), "PLE %d\n", n);
+
+            std::vector<int64_t> wire(rows, rows + n);
+            const bool sent = ple_send_all(s, (const uint8_t *) header, (size_t) header_len) &&
+                              ple_send_all(s, (const uint8_t *) wire.data(), wire.size() * sizeof(int64_t));
+            const bool got  = sent && ple_recv_all(s, dst, (size_t) n * P.row_bytes);
+            ple_sock_close(s);
+
+            if (got) {
+                P.n_fetches++;
+                P.n_remote_rows  += (unsigned long long) n;
+                P.n_remote_bytes += (unsigned long long) n * P.row_bytes;
+                dmsg("llama-disk[ple]: fetched %d row(s) (%zu KiB) from split %d (%s:%d), attempt %d",
+                        n, ((size_t) n * P.row_bytes) >> 10, peer_idx, peer->host.c_str(), peer->port, attempt);
+                return true;
+            }
+
+            dmsg("llama-disk[ple]: row fetch from split %d (%s:%d) failed at attempt %d, retrying",
+                    peer_idx, peer->host.c_str(), peer->port, attempt);
+        } else if (attempt == 1 || attempt % 10 == 0) {
+            dmsg("llama-disk[ple]: cannot connect to split %d (%s:%d) for %d rows, attempt %d, retrying",
+                    peer_idx, peer->host.c_str(), peer->port, n, attempt);
+        }
+
+        P.n_retries++;
+        if (std::chrono::steady_clock::now() >= deadline) {
+            dmsg("llama-disk[ple]: FAILED to fetch %d rows from split %d (%s:%d) after %d attempt(s) / %d s,"
+                    " the remote row server is not reachable",
+                    n, peer_idx, peer->host.c_str(), peer->port, attempt, P.retry_s);
+            P.n_failures++;
+            return false;
+        }
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(400));
+    }
+}
+
+// one request per connection: read "PLE <n>\n" + n int64 rows, answer with the raw rows
+static void ple_serve_one(ple_sock_t c) {
+    char header[64];
+    size_t hlen = 0;
+    while (hlen + 1 < sizeof(header)) {
+        const int r = (int) recv(c, header + hlen, 1, 0);
+        if (r <= 0) {
+            return;
+        }
+        if (header[hlen++] == '\n') {
+            break;
+        }
+    }
+    header[hlen < sizeof(header) ? hlen : sizeof(header) - 1] = '\0';
+
+    int n = 0;
+    if (sscanf(header, "PLE %d", &n) != 1 || n < 1 || n > 65536) {
+        dmsg("llama-disk[ple]: serve: bad request header, dropping client");
+        return;
+    }
+
+    std::vector<int64_t> rows((size_t) n);
+    if (!ple_recv_all(c, (uint8_t *) rows.data(), (size_t) n * sizeof(int64_t))) {
+        dmsg("llama-disk[ple]: serve: short row list from client, dropping it");
+        return;
+    }
+
+    for (int k = 0; k < n; ++k) {
+        if (rows[k] < P.local_start || rows[k] >= P.local_start + P.local_count) {
+            dmsg("llama-disk[ple]: serve: row %lld is outside the local range %lld..%lld, dropping client",
+                    (long long) rows[k], (long long) P.local_start,
+                    (long long) (P.local_start + P.local_count));
+            return;
+        }
+    }
+
+    std::vector<uint8_t> data((size_t) n * P.row_bytes);
+    for (int k = 0; k < n; ++k) {
+        if (!read_exact(P.fd_buf, data.data() + (size_t) k * P.row_bytes, P.row_bytes,
+                        P.off + (size_t) rows[k] * P.row_bytes)) {
+            dmsg("llama-disk[ple]: serve: local read failed for row %lld", (long long) rows[k]);
+            return;
+        }
+    }
+
+    if (ple_send_all(c, data.data(), data.size())) {
+        P.n_served_rows += (unsigned long long) n;
+        dmsg("llama-disk[ple]: served %d row(s) (%zu KiB) to another device", n, data.size() >> 10);
+    }
+}
+
+static void ple_serve_main() {
+    while (!P.server_stop.load(std::memory_order_relaxed)) {
+        fd_set rfds;
+        FD_ZERO(&rfds);
+        FD_SET(P.listen_sock, &rfds);
+        timeval tv;
+        tv.tv_sec  = 0;
+        tv.tv_usec = 200000; // poll so cleanup() can stop the thread
+        const int rc = select((int) P.listen_sock + 1, &rfds, nullptr, nullptr, &tv);
+        if (rc <= 0) {
+            continue;
+        }
+
+        ple_sock_t c = accept(P.listen_sock, nullptr, nullptr);
+        if (!ple_sock_ok(c)) {
+            continue;
+        }
+
+        timeval tmo;
+        tmo.tv_sec  = 20;
+        tmo.tv_usec = 0;
+        setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, (const char *) &tmo, sizeof(tmo));
+        setsockopt(c, SOL_SOCKET, SO_SNDTIMEO, (const char *) &tmo, sizeof(tmo));
+
+        ple_serve_one(c);
+        ple_sock_close(c);
+    }
+}
+
+static bool ple_start_server() {
+    if (!P.enable || P.serve_port <= 0 || !P.tensor_seen) {
+        return false;
+    }
+    if (!ple_net_init()) {
+        return false;
+    }
+
+    struct addrinfo hints;
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family   = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_flags    = AI_PASSIVE;
+
+    struct addrinfo * res = nullptr;
+    const std::string port_str = std::to_string(P.serve_port);
+    if (getaddrinfo(nullptr, port_str.c_str(), &hints, &res) != 0 || res == nullptr) {
+        dmsg("llama-disk[ple]: cannot resolve the local bind address for port %d", P.serve_port);
+        return false;
+    }
+
+    ple_sock_t s = PLE_INVALID_SOCK;
+    for (struct addrinfo * it = res; it != nullptr; it = it->ai_next) {
+        s = socket(it->ai_family, it->ai_socktype, it->ai_protocol);
+        if (!ple_sock_ok(s)) {
+            continue;
+        }
+        int one = 1;
+        setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char *) &one, sizeof(one));
+        if (bind(s, it->ai_addr, (int) it->ai_addrlen) == 0 && listen(s, 8) == 0) {
+            break;
+        }
+        ple_sock_close(s);
+    }
+    freeaddrinfo(res);
+
+    if (!ple_sock_ok(s)) {
+        dmsg("llama-disk[ple]: cannot listen on port %d, row serving disabled", P.serve_port);
+        return false;
+    }
+
+    P.listen_sock = s;
+    P.server_stop.store(false);
+    P.server = std::thread(ple_serve_main);
+
+    dmsg("llama-disk[ple]: serving rows %lld..%lld on port %d",
+            (long long) P.local_start, (long long) (P.local_start + P.local_count - 1), P.serve_port);
+    return true;
+}
+
 // geometry of the copy for one tensor, no state involved
 struct copy_geom {
     size_t delta    = 0;
@@ -1051,7 +1662,9 @@ bool ensure_rows_compact(std::unique_lock<std::mutex> & lk, ggml_tensor * node) 
 
     const int64_t n = ggml_nelements(ix);
     const size_t  row_bytes = w->nb[1];
-    if (n < 1 || n > 512) {
+    // the PLE gather of a large prefill batch can hash a lot of rows: keep the compact block
+    // limit generous (a 16k-row block is still only ~1 MiB for the 72 byte PLE rows)
+    if (n < 1 || n > 16384) {
         return false;
     }
 
@@ -1059,20 +1672,20 @@ bool ensure_rows_compact(std::unique_lock<std::mutex> & lk, ggml_tensor * node) 
     std::vector<int32_t> uniq;
     uniq.reserve((size_t) n);
     std::vector<int32_t> remap((size_t) n, -1);
+    std::unordered_map<int32_t, int32_t> seen; // row -> compact slot, replaces the old O(n^2) scan
+    seen.reserve((size_t) n * 2);
     for (int64_t i = 0; i < n; ++i) {
         if (ids[i] < 0 || ids[i] >= w->ne[1]) {
             return false;
         }
-        int32_t slot = -1;
-        for (size_t j = 0; j < uniq.size(); ++j) {
-            if (uniq[j] == ids[i]) {
-                slot = (int32_t) j;
-                break;
-            }
-        }
-        if (slot < 0) {
+        int32_t slot;
+        auto sit = seen.find(ids[i]);
+        if (sit == seen.end()) {
             slot = (int32_t) uniq.size();
             uniq.push_back(ids[i]);
+            seen.emplace(ids[i], slot);
+        } else {
+            slot = sit->second;
         }
         remap[(size_t) i] = slot;
     }
@@ -1124,16 +1737,101 @@ bool ensure_rows_compact(std::unique_lock<std::mutex> & lk, ggml_tensor * node) 
     S.window_saved[w] = (uint8_t *) w->data;
 
     // read the unique rows into the compact block (buffered reads: rows are scattered)
-    for (size_t j = 0; j < uniq.size(); ++j) {
-        if (!read_exact(wdt.fd_buf, S.arena + off + j * row_bytes, row_bytes,
-                        wdt.off + (size_t) uniq[j] * row_bytes)) {
-            free_range(off, total);
-            S.slots[idx].owner = nullptr;
-            S.window_saved.erase(w);
-            S.windows.erase(w);
-            S.cv_done.notify_all();
-            return false;
+    bool read_ok = true;
+    if (wdt.ple_split) {
+        // PLE row split: rows inside the local range are read from this device's slice file,
+        // every other row is fetched from the row server of the split that owns it. requests
+        // are grouped per owner so one request carries all rows of one peer.
+        std::vector<int64_t> local_rows;
+        std::vector<int32_t> local_slots;
+        std::vector<std::vector<int64_t>> remote_rows((size_t) P.n_split);
+        std::vector<std::vector<int32_t>> remote_slots((size_t) P.n_split);
+        local_rows.reserve(uniq.size());
+        local_slots.reserve(uniq.size());
+
+        bool routed = true;
+        for (size_t j = 0; j < uniq.size(); ++j) {
+            const int64_t r = uniq[j];
+            if (r >= P.local_start && r < P.local_start + P.local_count) {
+                local_rows.push_back(r);
+                local_slots.push_back((int32_t) j);
+                continue;
+            }
+            const int owner = ple_owner_of_row(P.rows, P.n_split, r);
+            if (owner == P.split) {
+                dmsg("llama-disk[ple]: row %lld belongs to the local split %d but is outside the local range"
+                        " %lld..%lld, check LLAMA_DISK_PLE_LOCAL_ROWS",
+                        (long long) r, P.split, (long long) P.local_start,
+                        (long long) (P.local_start + P.local_count));
+                routed = false;
+                break;
+            }
+            remote_rows[(size_t) owner].push_back(r);
+            remote_slots[(size_t) owner].push_back((int32_t) j);
         }
+
+        size_t n_remote = 0;
+        for (int owner = 0; owner < P.n_split; ++owner) {
+            n_remote += remote_rows[(size_t) owner].size();
+        }
+        dmsg("llama-disk[ple]: gather ids=%lld uniq=%zu local=%zu remote=%zu row_bytes=%zu",
+                (long long) n, uniq.size(), local_rows.size(), n_remote, row_bytes);
+
+        if (routed) {
+            for (size_t k = 0; k < local_rows.size(); ++k) {
+                if (!read_exact(wdt.fd_buf, S.arena + off + (size_t) local_slots[k] * row_bytes, row_bytes,
+                                wdt.off + (size_t) local_rows[k] * row_bytes)) {
+                    dmsg("llama-disk[ple]: local slice read failed for row %lld", (long long) local_rows[k]);
+                    routed = false;
+                    break;
+                }
+            }
+            if (routed) {
+                P.n_local_rows += (unsigned long long) local_rows.size();
+            }
+        }
+
+        for (int owner = 0; routed && owner < P.n_split; ++owner) {
+            const std::vector<int64_t> & rrows  = remote_rows[(size_t) owner];
+            const std::vector<int32_t> & rslots = remote_slots[(size_t) owner];
+            if (rrows.empty()) {
+                continue;
+            }
+            std::vector<uint8_t> fetched(rrows.size() * row_bytes);
+            if (!ple_fetch_rows(owner, rrows.data(), (int) rrows.size(), fetched.data())) {
+                dmsg("llama-disk[ple]: %zu PLE row(s) could not be fetched from split %d,"
+                        " using zeros for this gather (the result of this ubatch is invalid)",
+                        rrows.size(), owner);
+                routed = false;
+                break;
+            }
+            for (size_t k = 0; k < rrows.size(); ++k) {
+                memcpy(S.arena + off + (size_t) rslots[k] * row_bytes, fetched.data() + k * row_bytes, row_bytes);
+            }
+        }
+
+        if (!routed) {
+            // keep the gather memory defined so the GET_ROWS kernel never reads out of bounds;
+            // the row data is invalid and has been reported above
+            memset(S.arena + off, 0, total);
+        }
+    } else {
+        for (size_t j = 0; j < uniq.size(); ++j) {
+            if (!read_exact(wdt.fd_buf, S.arena + off + j * row_bytes, row_bytes,
+                            wdt.off + (size_t) uniq[j] * row_bytes)) {
+                read_ok = false;
+                break;
+            }
+        }
+    }
+
+    if (!read_ok) {
+        free_range(off, total);
+        S.slots[idx].owner = nullptr;
+        S.window_saved.erase(w);
+        S.windows.erase(w);
+        S.cv_done.notify_all();
+        return false;
     }
 
     // remap the ids and point the weight at the compact block (row j == compact index j)
@@ -1173,6 +1871,12 @@ bool ensure_rows_window(std::unique_lock<std::mutex> & lk, ggml_tensor * node) {
     auto it = S.tensors.find(w);
     if (it == S.tensors.end()) {
         return false;
+    }
+
+    // the PLE table split across devices must always go through the compact gather: its
+    // local file only holds the local rows, a plain row span would read holes / wrong rows
+    if (it->second.ple_split) {
+        return ensure_rows_compact(lk, node);
     }
 
     const int64_t n = ggml_nelements(ix);
@@ -2390,6 +3094,22 @@ void init() {
     S.window_rows  = (win_mode == 1 || win_mode == 2);
     S.window_views = (win_mode == 1 || win_mode == 3);
 
+    // PLE vocabulary row split: its env has to be read before the tensors are registered
+    // (register_tensor() sets up the local row range and the row server). the PLE gather is
+    // served by the compact GET_ROWS window, never by a full-table load, so the row windows
+    // are forced on while the split is active.
+    ple_parse_env();
+    if (P.enable) {
+        if (!S.window) {
+            S.window       = true;
+            S.window_rows  = true;
+            S.window_views = true;
+            dmsg("llama-disk[ple]: row windows enabled for the PLE gather");
+        } else {
+            S.window_rows = true;
+        }
+    }
+
     const char * env_dbg = getenv("LLAMA_DISK_DEBUG");
     S.debug = env_dbg != nullptr && atoi(env_dbg) == 1;
 
@@ -2679,6 +3399,55 @@ void register_tensor(ggml_tensor * t, int fd, size_t off, size_t nbytes) {
         dt.layer = atoi(ggml_get_name(t) + 4);
     }
 
+    // PLE vocabulary row split: the per-layer token embedding table is the gather target
+    // that got split across devices. remember its geometry / local row range (the slice
+    // file keeps the original header, so local row r is still at off + r * row_bytes) and
+    // start the row server once the file behind the tensor is known.
+    if (P.enable && !P.tensor_seen && t->ne[1] > 0 && t->nb[1] > 0 &&
+            strcmp(ggml_get_name(t), "per_layer_token_embd.weight") == 0) {
+        P.tensor_seen = true;
+        P.rows        = t->ne[1];
+        P.row_bytes   = (size_t) t->nb[1];
+        P.off         = dt.off;
+        P.fd_buf      = dt.fd_buf;
+        dt.ple_split  = true;
+
+        int64_t start = 0;
+        int64_t count = 0;
+        if (P.local_override) {
+            start = P.override_start;
+            count = P.override_count;
+        } else {
+            start = ple_split_start(P.rows, P.split, P.n_split);
+            count = ple_split_start(P.rows, P.split + 1, P.n_split) - start;
+        }
+        if (start < 0) {
+            start = 0;
+        }
+        if (start > P.rows) {
+            start = P.rows;
+        }
+        if (count < 0) {
+            count = 0;
+        }
+        if (start + count > P.rows) {
+            count = P.rows - start;
+        }
+        P.local_start = start;
+        P.local_count = count;
+
+        dmsg("llama-disk: PLE split %d/%d rows %lld..%lld local_rows=%lld serve=%d peers=%zu row_bytes=%zu",
+                P.split, P.n_split, (long long) start, (long long) (start + count),
+                (long long) count, P.serve_port, P.peers.size(), P.row_bytes);
+
+        if (count == 0) {
+            dmsg("llama-disk[ple]: this split owns no rows, every PLE row will be fetched remotely");
+        }
+        if (P.serve_port > 0) {
+            ple_start_server();
+        }
+    }
+
     S.tensors.emplace(t, dt);
 
     if (S.hot_enabled && S.moe) {
@@ -2785,6 +3554,11 @@ void finish_register() {
     dmsg("llama-disk: %zu tensors registered, %llu MiB to stream, largest tensor '%s' %zu MiB\n",
             S.tensors.size(), (unsigned long long) (S.bytes_registered >> 20), S.name_max.c_str(), S.max_tensor >> 20);
 
+    if (P.enable && !P.tensor_seen) {
+        dmsg("llama-disk[ple]: warning: LLAMA_DISK_PLE_SPLIT is set but no '%s' tensor was registered,"
+                " the row split stays idle", "per_layer_token_embd.weight");
+    }
+
     if (!alloc_arena()) {
         S.fail = true;
         return;
@@ -2872,6 +3646,12 @@ void cleanup() {
     if (S.watchdog.joinable()) {
         S.watchdog.join();
     }
+
+    // stop the PLE row server before the slice file handles are closed below
+    ple_stop_server();
+    P.tensor_seen = false;
+    P.fd_buf      = INVALID_DISK_HANDLE;
+    P.peers.clear();
 
     {
         // never leave a weight tensor pointing into the arena: patch every live MoE window back
@@ -3031,6 +3811,14 @@ void get_stats(struct llama_disk_stats * out) {
     out->hot_saved_bytes  = S.n_hot_saved;
     out->hot_epochs       = S.hot_epochs;
     out->hot_tokens       = S.hot_token;
+    out->ple              = P.enable ? 1 : 0;
+    out->ple_local_rows   = P.n_local_rows.load(std::memory_order_relaxed);
+    out->ple_remote_rows  = P.n_remote_rows.load(std::memory_order_relaxed);
+    out->ple_remote_bytes = P.n_remote_bytes.load(std::memory_order_relaxed);
+    out->ple_fetches      = P.n_fetches.load(std::memory_order_relaxed);
+    out->ple_served_rows  = P.n_served_rows.load(std::memory_order_relaxed);
+    out->ple_retries      = P.n_retries.load(std::memory_order_relaxed);
+    out->ple_failures     = P.n_failures.load(std::memory_order_relaxed);
 
     if (S.debug) {
         static int n = 0;

@@ -610,29 +610,44 @@ llama_model_loader::llama_model_loader(
                 throw std::runtime_error(format("illegal split file idx: %d (file: %s), model must be loaded with the first split", idx, fname.c_str()));
             }
 
-            std::vector<char> prefix(fname.size() + 1, 0);
-            if (paths.empty() || llama_split_prefix(prefix.data(), prefix.size(), fname.c_str(), idx, n_split)) {
-                auto backbone = llama_get_list_splits(fname, idx, n_split);
-                auto file_name = [](const std::string & path) {
-                    return path.substr(path.find_last_of("/\\") + 1);
-                };
-                std::vector<std::string> extras;
-                for (const auto & path : paths) {
-                    auto it = std::find_if(backbone.begin(), backbone.end(), [&](const std::string & b) {
-                        return file_name(b) == file_name(path);
-                    });
-                    if (it != backbone.end()) {
-                        *it = path; // given path wins, splits can be in different dirs
-                    } else {
-                        extras.push_back(path);
+            // explicit splits: the caller (llama_model_load_from_splits) owns the ordered file
+            // list, so use it as it was given and skip the automatic derivation from the
+            // `<name>-%05d-of-%05d.gguf` pattern / directory listing. this is what allows a
+            // device to load `backbone + local PLE slice` even when the other backbone shards
+            // (or the full PLE table) are not present in the directory. the leading files are
+            // the backbone shards, anything past those is an extra shard (e.g. a PLE-only GGUF
+            // that replaces the per-layer token embedding table). their split.no is validated
+            // in the loop below, just like an automatically derived backbone.
+            const bool explicit_splits = !paths.empty() && getenv("LLAMA_MODEL_EXPLICIT_SPLITS") != nullptr;
+            if (explicit_splits) {
+                n_backbone = std::min<size_t>(n_split, paths.size());
+                LLAMA_LOG_INFO("%s: explicit splits: %zu file(s) given, %zu backbone shard(s) of %d, %zu extra shard(s)\n",
+                        __func__, paths.size(), n_backbone, (int) n_split, paths.size() - n_backbone);
+            } else {
+                std::vector<char> prefix(fname.size() + 1, 0);
+                if (paths.empty() || llama_split_prefix(prefix.data(), prefix.size(), fname.c_str(), idx, n_split)) {
+                    auto backbone = llama_get_list_splits(fname, idx, n_split);
+                    auto file_name = [](const std::string & path) {
+                        return path.substr(path.find_last_of("/\\") + 1);
+                    };
+                    std::vector<std::string> extras;
+                    for (const auto & path : paths) {
+                        auto it = std::find_if(backbone.begin(), backbone.end(), [&](const std::string & b) {
+                            return file_name(b) == file_name(path);
+                        });
+                        if (it != backbone.end()) {
+                            *it = path; // given path wins, splits can be in different dirs
+                        } else {
+                            extras.push_back(path);
+                        }
                     }
+                    paths = std::move(backbone);
+                    paths.insert(paths.end(), extras.begin(), extras.end());
+                } else if (paths.size() != n_split) {
+                    throw std::runtime_error(format("invalid split count, given: %zu splits, but expected %d", paths.size(), n_split));
                 }
-                paths = std::move(backbone);
-                paths.insert(paths.end(), extras.begin(), extras.end());
-            } else if (paths.size() != n_split) {
-                throw std::runtime_error(format("invalid split count, given: %zu splits, but expected %d", paths.size(), n_split));
+                n_backbone = n_split;
             }
-            n_backbone = n_split;
         } else if (paths.empty()) {
             paths.push_back(fname);
         }

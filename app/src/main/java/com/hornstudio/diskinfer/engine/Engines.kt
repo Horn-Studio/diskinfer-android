@@ -402,8 +402,10 @@ class EngineController(
         registry: EngineRegistry,
         settings: AppSettings,
         clusterArgs: List<String> = emptyList(),
+        extraEnv: Map<String, String> = emptyMap(),
     ): Int = serverMutex.withLock { withContext(Dispatchers.IO) {
-        val key = keyOf(engine, model, settings) + clusterArgs.joinToString("|")
+        val key = keyOf(engine, model, settings) + clusterArgs.joinToString("|") +
+            extraEnv.entries.joinToString("|") { "${it.key}=${it.value}" }
         if (runningKey == key && process?.isAlive == true && readinessPort > 0) {
             return@withContext readinessPort
         }
@@ -459,6 +461,7 @@ class EngineController(
             }
         }
         var (args, env) = buildEngineArgs(engine, model, settings, host, port, if (directLoad) "none" else null, clusterArgs)
+        env.putAll(extraEnv)
         applyRemoteEnv(env, model, settings)
         var p = startEngineProcess(binary, args, env, key)
         var ready = waitReady(
@@ -481,6 +484,7 @@ class EngineController(
             val retry = buildEngineArgs(engine, model, settings, host, port, loadMode = "none", clusterArgs = clusterArgs)
             args = retry.first
             env = retry.second
+            env.putAll(extraEnv)
             applyRemoteEnv(env, model, settings)
             p = startEngineProcess(binary, args, env, key)
             ready = waitReady(p, port, host, 180_000)
@@ -649,6 +653,7 @@ class EngineController(
         endLayer: Int = split,
         nextHost: String = "",
         nextPort: Int = 0,
+        extraEnv: Map<String, String> = emptyMap(),
     ): Int = serverMutex.withLock { withContext(Dispatchers.IO) {
         stop()
         val binary = File(registry.binaryPath(engine))
@@ -667,6 +672,7 @@ class EngineController(
                 }
             },
         )
+        env.putAll(extraEnv)
         applyRemoteEnv(env, model, settings)
         val p = startEngineProcess(binary, args, env, "cluster-worker|${engine.id}|${model.id}|$port|$split|$startLayer|$endLayer|$nextHost:$nextPort")
         process = p

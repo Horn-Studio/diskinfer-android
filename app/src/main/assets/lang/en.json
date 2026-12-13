@@ -969,5 +969,8 @@
   "已安装 %s %s（组件 %s %s）": "Installed %s %s (component %s %s)",
   "网络错误": "Network error",
   "无法读取下载的文件": "Unable to read the downloaded file",
-  "不是有效的引擎包": "Not a valid engine package"
+  "不是有效的引擎包": "Not a valid engine package",
+  "PLE 词表拆分到多设备": "Split PLE vocabulary across devices",
+  "把 PLE 词表按行均分给集群里的每台设备：每台只存自己那份，推理时缺行走局域网取。需要每台设备都已有完整模型。": "Split the PLE table by rows across cluster devices: each device stores only its own share and fetches missing rows over the LAN. Every device needs the full model already.",
+  "等待 PLE 分片": "Waiting for PLE slice"
 }

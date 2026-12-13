@@ -100,7 +100,7 @@ import com.hornstudio.diskinfer.minimal.MinimalChatActivity
 import com.hornstudio.diskinfer.update.AppUpdateDialog
 import com.hornstudio.diskinfer.update.UpdateManager
 
-const val APP_VERSION = "1.1.1"
+const val APP_VERSION = "1.2.0"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -525,6 +525,9 @@ private fun DiskinferAppContent(vm: AppViewModel) {
                     transferMessage = clusterState.transferMessage,
                     onDistributeModel = { host -> vm.distributeCurrentModel(host) },
                     onDistributeShard = { host, split -> vm.distributeShard(host, split) },
+                    pleSplitEnabled = vm.pleSplitEnabled,
+                    onPleSplitChange = { vm.updatePleSplitEnabled(it) },
+                    clusterPleMessage = vm.clusterPleMessage,
                     onStartMaster = { host, port, split, total -> vm.startClusterInference(host, port, split, total) },
                     onStartWorker = { port, split -> vm.startClusterWorker(port, split) },
                     onStopEngine = { vm.stopClusterEngine() },
