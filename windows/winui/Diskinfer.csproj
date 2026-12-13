@@ -32,6 +32,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Pinned: latest stable 1.7 servicing release, works with .NET 8 -->
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.7.260224002" />
     <!-- Explicit pin, otherwise only the transitive minimum (10.0.22621.756) is restored -->

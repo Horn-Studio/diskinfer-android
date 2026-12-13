@@ -1,4 +1,37 @@
-# diskinfer · Windows Web UI
+# diskinfer · Windows（WinUI 3，1.3.0）
+
+Windows 桌面端，和 Android 客户端共用同一个磁盘流式引擎与集群协议；支持：
+本地推理、模型管理、局域网远程共享（给 Android 流式拉模型）、多设备集群、PLE 词表拆分、日志、设置。
+
+- **UI：原生 WinUI 3**（Windows App SDK 1.7 / .NET 8，unpackaged 自包含），深蓝渐变主题，NavigationView 七页。
+- **启动：双击 `Diskinfer.exe`**。发布包内置 Python 3.12 运行时和后端，不需要单独装 Python；窗口关闭时自动结束后端。
+- **截图**：[首页](winui/docs/winui-main.png) · [集群/PLE](winui/docs/winui-cluster2.png) · [打包版首页](winui/docs/winui-packaged-home.png)
+- **发布包**：`F:\Diskinfer\releases\windows-dist\Diskinfer-Windows-1.3.0.zip`（84,688,373 B，SHA256 `867E16D0D591B4F8853CB22579437F26888B4F8E827CDFFA58C3E0B40FD58813`）
+- **详细文档**：[docs/windows-winui3-1.3.0.md](docs/windows-winui3-1.3.0.md) · [打包步骤](docs/package-windows-1.3.0.md)
+
+## 快速使用
+
+1. 解压发布包，双击 `Diskinfer.exe`。
+2. 「模型」页 → 导入 GGUF（或把模型放进 `models\` 后点「扫描」）→ 设为当前 → 加载。
+3. 「聊天」页直接对话；「远程共享」页把模型共享给同 Wi-Fi 的 Android；「集群」页组网，主设备可勾选「PLE 词表拆分到多设备」。
+4. 「设置」页可改模型目录、引擎路径、上下文/线程/内存池、端口等。
+
+## 开发构建
+
+```powershell
+$dotnet = "C:\Users\Horn.Studio\.dotnet\dotnet.exe"
+cd F:\Diskinfer\windows-app\winui
+& $dotnet build -c Release      # bin\x64\Release\net8.0-windows10.0.19041.0\win-x64\Diskinfer.exe
+& $dotnet publish -c Release -r win-x64 --self-contained true -o dist
+```
+
+- 构建机：.NET 8 SDK + NuGet，无需 Visual Studio UWP workload（csproj 里 `EnableMsixTooling=true`）。
+- 运行开发版时，`BackendHost` 会向上查找 `launcher.py` 所在目录作为后端根；也可以设置 `DISKINFER_WIN_ROOT`、`DISKINFER_PYTHON`。
+- 后端 Python API 与 Web UI 仍然保留，`launcher.py`（不带 `--no-window`）可以单独启动浏览器版。
+
+---
+
+# 旧版 Web UI 说明（保留）
 
 Windows counterpart of the Android **diskinfer** client. It uses the same
 diskinfer native engine and the same cluster protocol, so Android and Windows
@@ -181,5 +214,4 @@ python -m pip install -r requirements.txt
 - 远程连接一次只共享一个模型；默认端口 8765 被占用/与 Web UI 相同时自动顺延，
   Android 必须以接口返回的端口为准；跨真机 Android 的局域网访问需先放行 Windows 防火墙（本机已实测通过）；
 - 远程拆片会复制一份模型数据到新目录（每片保留完整 GGUF 元数据），需要足够磁盘空间。
-
 
