@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Windows.Globalization.NumberFormatting;
 using Windows.System;
 
 namespace Diskinfer.Views;
@@ -21,8 +22,29 @@ public sealed partial class ChatPage : Page
     public ChatPage()
     {
         InitializeComponent();
+        ConfigureNumberBoxes();
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+    }
+
+    private void ConfigureNumberBoxes()
+    {
+        // WinUI NumberBox otherwise shows raw float/double tails such as
+        // 0.6999999881 for 0.7 when the value comes from JSON.
+        var twoDigits = new DecimalFormatter
+        {
+            IntegerDigits = 1,
+            FractionDigits = 2,
+            NumberRounder = new IncrementNumberRounder
+            {
+                Increment = 0.01,
+                RoundingAlgorithm = RoundingAlgorithm.RoundHalfAwayFromZero,
+            },
+        };
+        TempBox.NumberFormatter = twoDigits;
+        TopPBox.NumberFormatter = twoDigits;
+        TopKBox.NumberFormatter = new DecimalFormatter { IntegerDigits = 1, FractionDigits = 0 };
+        MaxTokensBox.NumberFormatter = new DecimalFormatter { IntegerDigits = 1, FractionDigits = 0 };
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)

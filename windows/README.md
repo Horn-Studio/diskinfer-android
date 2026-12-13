@@ -6,7 +6,7 @@ Windows 桌面端，和 Android 客户端共用同一个磁盘流式引擎与集
 - **UI：原生 WinUI 3**（Windows App SDK 1.7 / .NET 8，unpackaged 自包含），深蓝渐变主题，NavigationView 七页。
 - **启动：双击 `Diskinfer.exe`**。发布包内置 Python 3.12 运行时和后端，不需要单独装 Python；窗口关闭时自动结束后端。
 - **截图**：[首页](winui/docs/winui-main.png) · [集群/PLE](winui/docs/winui-cluster2.png) · [打包版首页](winui/docs/winui-packaged-home.png)
-- **发布包**：`F:\Diskinfer\releases\windows-dist\Diskinfer-Windows-1.3.0.zip`（84,698,144 B，SHA256 `56D4D3B8D3B10C8EFF98EA6277FDA068C99EF6124EB5626F8395C511C9893B11`）
+- **发布包**：`F:\Diskinfer\releases\windows-dist\Diskinfer-Windows-1.3.0.zip`（84,698,394 B，SHA256 `06E0A86DCFB906A23B028932CF53B68018772338610617FF53ED6181D35727B5`）
 - **详细文档**：[docs/windows-winui3-1.3.0.md](docs/windows-winui3-1.3.0.md) · [打包步骤](docs/package-windows-1.3.0.md)
 
 ## 快速使用
