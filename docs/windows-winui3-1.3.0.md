@@ -23,7 +23,7 @@ Windows 桌面端从“Web UI + 浏览器窗口”整体改成 **原生 WinUI 3*
 
 ## 3. WinUI 3 工程
 
-源码：`F:\Diskinfer\windows-app\winui`（已归档到 Android 仓库 `windows/winui`）。
+源码：`F:\Diskinfer\windows-app\winui`（Windows 源码现由 `Horn-Studio/diskinfer-desktop` 仓库的 `windows/winui` 维护）。
 
 - `Diskinfer.csproj`：`net8.0-windows10.0.19041.0`、`UseWinUI=true`、`WindowsPackageType=None`（unpackaged）、`WindowsAppSDKSelfContained=true`、`EnableMsixTooling=true`、`Platforms=x64`、`ApplicationIcon=Assets\diskinfer.ico`
 - 依赖：`Microsoft.WindowsAppSDK 1.7.260224002`、`Microsoft.Windows.SDK.BuildTools 10.0.26100.7705`
@@ -120,8 +120,8 @@ Windows 引擎替换为同一 fork 的 **静态 PLE 版** `llama-diskui.exe`（�
 
 ## 7. 相关文件
 
-- WinUI 源码：`F:\Diskinfer\windows-app\winui`（归档：`H:\Diskinfer-Release-20261128\diskinfer-android\windows\winui`）
-- Python 后端：`F:\Diskinfer\windows-app\app`（归档：`...\windows\app`）
+- WinUI 源码：`F:\Diskinfer\windows-app\winui`（归档：`Horn-Studio/diskinfer-desktop` 的 `windows/winui`）
+- Python 后端：`F:\Diskinfer\windows-app\app`（归档：`Horn-Studio/diskinfer-desktop` 的 `windows/app`）
 - 打包脚本/说明：`F:\Diskinfer\windows-app\docs\package-windows-1.3.0.md`
 - 截图：`docs\winui-final-home.png`、`docs\winui-final-cluster.png`、`docs\winui-remote-qr.png`、`docs\winui-backend.png`
 - 宿主机双进程 PLE 证据：`docs\ple-two-process-result.json`、`logs\ple-two-process\result.json`
