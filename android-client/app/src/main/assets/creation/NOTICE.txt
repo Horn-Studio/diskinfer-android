@@ -1,0 +1,64 @@
+Local Dream attribution & license notice
+=========================================
+
+This Creation section of Horn AI.Studio is a port of Local Dream:
+    https://github.com/xororz/local-dream
+    Copyright (c) xororz and Local Dream contributors
+
+Licensed under the Creative Commons Attribution-NonCommercial 4.0
+International Public License (CC BY-NC 4.0):
+    https://creativecommons.org/licenses/by-nc/4.0/legalcode
+The complete license text is shipped next to this file as
+LICENSE-local-dream.txt.
+
+IMPORTANT: this feature and any redistribution that includes it are limited
+to NonCommercial use. It may not be used "primarily intended for or directed
+towards commercial advantage or monetary compensation". Do not ship it in a
+paid app, an ad-supported build, or a commercial product without separate
+written permission from the original authors.
+
+What was ported
+---------------
+- The built-in image model catalog (ids, package file lists, download paths,
+  approximate sizes and per-model default prompts) from Local Dream's
+  app/src/main/java/io/github/xororz/localdream/data/Model.kt and
+  GenerationDefaults.kt.
+- The fixed on-disk model layouts and the native server invocation/SSE
+  protocol from app/src/main/cpp/src/main.cpp, service/BackendService.kt and
+  service/BackgroundGenerationService.kt.
+- Kotlin code in com.hornstudio.diskinfer.creation re-implements the client
+  side (model store, zip import, downloader, process facade, ViewModel) for
+  Horn AI.Studio. No Local Dream C++ source is redistributed in this
+  repository; the native binaries are built separately from the upstream
+  project and are not committed here.
+
+Modifications
+-------------
+- Reimplemented in Kotlin against Horn AI.Studio's Compose Material3 app.
+- Renamed the native executable from libstable_diffusion_core.so to
+  libcreation_core.so so it can live in app/src/main/jniLibs/arm64-v8a/.
+- Added a model library / importer / availability inspector tailored to this
+  app; behavior and defaults otherwise follow Local Dream.
+- Native artifacts (libcreation_core.so, libdit_engine.so, QNN runtime) are NOT
+  included in this repository. See docs/creation-handoff.md.
+
+Model weights
+-------------
+The catalog only stores download URLs. Model weights are published by their
+respective authors (Black Forest Labs, Alibaba Qwen, Kijai, Tongyi-MAI,
+xororz and others) under their own licenses. Downloading or using a model
+means accepting that model's license. Local Dream does not rehost the weights
+and neither does this port.
+
+Upstream third-party components referenced by Local Dream
+----------------------------------------------------------
+- alibaba/MNN - Apache License 2.0
+- happyyzy/stable-diffusion.cpp - MIT License
+- ggml-org/ggml - MIT License
+- Qualcomm AI Runtime SDK (QNN) - Qualcomm proprietary license
+- xtensor-stack, nlohmann/json, yhirose/cpp-httplib, nothings/stb,
+  facebook/zstd, mlc-ai/tokenizers-cpp - their respective licenses.
+
+If you redistribute a build that bundles the native core, keep this notice,
+LICENSE-local-dream.txt, the QNN SDK NOTICE files and the upstream license
+texts together with the APK.

@@ -1,0 +1,9 @@
+{
+  "name": "qvac Llama LoRA 训练后端",
+  "kind": "finetune",
+  "version": "1.0.0",
+  "abi": "arm64-v8a",
+  "entry": "llama-finetune-lora",
+  "description": "qvac-fabric-llm-finetune Android arm64 / Vulkan LoRA trainer",
+  "minAppVersion": "1.1.0"
+}

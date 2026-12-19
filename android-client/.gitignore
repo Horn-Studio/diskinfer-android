@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+build/
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Kotlin
+.kotlin/
+
+# APK / outputs (dist/ is the release folder and is kept)
+*.apk
+!dist/*.apk
+
+# OS
+.DS_Store
+Thumbs.db

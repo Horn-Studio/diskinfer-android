@@ -1,0 +1,7 @@
+网盘直链下载助手 6.2.7
+Copyright (c) YouXiaoHou
+Licensed under AGPL-3.0-or-later.
+Source: https://github.com/syhyz1990/baiduyun
+Ported into Horn AI.Studio Android WebView as assets/remote/panlinker.user.js.
+The WebView bridge/GM_* shims are original Horn AI.Studio code.
+Bundled dependencies: jQuery 3.7.0 (MIT), SweetAlert2 10.16.6 (MIT), js-md5 0.7.3 (MIT).

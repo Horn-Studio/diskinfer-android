@@ -1,0 +1,14 @@
+{
+  "id": "llamacpp-vulkan",
+  "displayName": "llama.cpp [Vulkan]",
+  "version": "b12110-vulkan",
+  "binary": "libllamacpp-vulkan-engine.so",
+  "apiFlavor": "llamacpp",
+  "capabilities": {
+    "arena": false,
+    "moe": false,
+    "layerProgress": false,
+    "chatTemplateToggle": true
+  },
+  "extraArgs": ["-ngl", "99"]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Local Dream QNN + DiT 运行库",
+  "kind": "creation",
+  "version": "1.0.0",
+  "abi": "arm64-v8a",
+  "entry": "dit/libdit_engine.so",
+  "description": "QNN HTP 运行库（V68-V85）与 DiT 引擎，画图/创作 Tab 依赖",
+  "minAppVersion": "1.1.0"
+}

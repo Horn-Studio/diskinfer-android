@@ -1,0 +1,5212 @@
+{
+  "0": {
+    "zh": "计算到第 ${(layer + 1).coerceAtMost(nLayer)}/$nLayer 层",
+    "en": "Computing layer ${(layer + 1).coerceAtMost(nLayer)}/$nLayer",
+    "zhTW": "計算到第 ${(layer + 1).coerceAtMost(nLayer)}/$nLayer 層"
+  },
+  "1": {
+    "zh": "等待中",
+    "en": "Waiting",
+    "zhTW": "等待中"
+  },
+  "2": {
+    "zh": "准备加载…",
+    "en": "Preparing to load…",
+    "zhTW": "準備載入…"
+  },
+  "3": {
+    "zh": "已接收副设备模型：${fixed.displayName}（${arch.ifBlank { fixed.arch }}）",
+    "en": "Received peer device model: ${fixed.displayName}（${arch.ifBlank { fixed.arch }}）",
+    "zhTW": "已接收副裝置模型：${fixed.displayName}（${arch.ifBlank { fixed.arch }}）"
+  },
+  "4": {
+    "zh": "副设备已离线，并行模型卡置灰",
+    "en": "Peer device offline; peer model cards greyed out",
+    "zhTW": "副裝置已離線，並行模型卡已置灰"
+  },
+  "5": {
+    "zh": "生成中，暂时不能重新加载模型",
+    "en": "Generating; cannot reload model right now",
+    "zhTW": "產生中，暫時無法重新載入模型"
+  },
+  "6": {
+    "zh": "请先添加并选择一个 GGUF 模型",
+    "en": "Please add and select a GGUF model first",
+    "zhTW": "請先新增並選取一個 GGUF 模型"
+  },
+  "7": {
+    "zh": "启动引擎…",
+    "en": "Starting engine…",
+    "zhTW": "啟動引擎…"
+  },
+  "8": {
+    "zh": "加载完成",
+    "en": "Loading complete",
+    "zhTW": "載入完成"
+  },
+  "9": {
+    "zh": "模型加载失败：${result.exceptionOrNull()?.message ?: \"未知错误\"}",
+    "en": "Model loading failed: ${result.exceptionOrNull()?.message ?: \"未知错误\"}",
+    "zhTW": "模型載入失敗：${result.exceptionOrNull()?.message ?: \"未知错误\"}"
+  },
+  "10": {
+    "zh": "初始化完成…",
+    "en": "Initialization complete…",
+    "zhTW": "初始化完成…"
+  },
+  "11": {
+    "zh": "注册磁盘流式张量…",
+    "en": "Registering disk-streamed tensors…",
+    "zhTW": "註冊磁碟串流張量…"
+  },
+  "12": {
+    "zh": "分配内存池…",
+    "en": "Allocating memory pool…",
+    "zhTW": "配置記憶體池…"
+  },
+  "13": {
+    "zh": "加载模型权重…",
+    "en": "Loading model weights…",
+    "zhTW": "載入模型權重…"
+  },
+  "14": {
+    "zh": "启动推理服务…",
+    "en": "Starting inference service…",
+    "zhTW": "啟動推論服務…"
+  },
+  "15": {
+    "zh": "加载引擎…",
+    "en": "Loading engine…",
+    "zhTW": "載入引擎…"
+  },
+  "16": {
+    "zh": "准备引擎…",
+    "en": "Preparing engine…",
+    "zhTW": "準備引擎…"
+  },
+  "17": {
+    "zh": "下载中",
+    "en": "Downloading",
+    "zhTW": "下載中"
+  },
+  "18": {
+    "zh": "下载失败",
+    "en": "Download failed",
+    "zhTW": "下載失敗"
+  },
+  "19": {
+    "zh": "失败",
+    "en": "Failed",
+    "zhTW": "失敗"
+  },
+  "20": {
+    "zh": "完成",
+    "en": "Done",
+    "zhTW": "完成"
+  },
+  "21": {
+    "zh": "没有在线从设备",
+    "en": "No slave devices online",
+    "zhTW": "沒有線上從裝置"
+  },
+  "22": {
+    "zh": "没有在线从设备，无法开始协同推理",
+    "en": "No slave devices online; collaborative inference cannot start",
+    "zhTW": "沒有線上從裝置，無法啟動協同推理"
+  },
+  "23": {
+    "zh": "已下发 ${peers.size} 台分层计划，主设备负责 ${masterSplit + 1}..${total - 1} 层",
+    "en": "Sent layered plan to ${peers.size} devices; master handles layers ${masterSplit + 1}..${total - 1}",
+    "zhTW": "已下發 ${peers.size} 台分層計畫，主裝置負責 ${masterSplit + 1}..${total - 1} 層"
+  },
+  "24": {
+    "zh": "主设备加载模型…",
+    "en": "Master device loading model…",
+    "zhTW": "主裝置載入模型中…"
+  },
+  "25": {
+    "zh": "主设备参数：$host:$p，分界 $s",
+    "en": "Master params: $host:$p, split $s",
+    "zhTW": "主裝置參數：$host:$p，分界 $s"
+  },
+  "26": {
+    "zh": "并行模型配置已保存，设备在线后可启动",
+    "en": "Parallel model configuration saved; can start when devices come online",
+    "zhTW": "並行模型配置已儲存，裝置上線後可啟動"
+  },
+  "27": {
+    "zh": "并行配置：${config.name}，分界 ${config.split}",
+    "en": "Parallel config: ${config.name}, split ${config.split}",
+    "zhTW": "並行配置：${config.name}，分界 ${config.split}"
+  },
+  "28": {
+    "zh": "请先选择要分发的模型",
+    "en": "Please select a model to distribute first",
+    "zhTW": "請先選擇要分發的模型"
+  },
+  "29": {
+    "zh": "模型文件不存在：${model.path}",
+    "en": "Model file not found: ${model.path}",
+    "zhTW": "模型檔案不存在：${model.path}"
+  },
+  "30": {
+    "zh": "请先选择副设备本地模型",
+    "en": "Please select a local model for the slave device first",
+    "zhTW": "請先選擇副裝置本地模型"
+  },
+  "31": {
+    "zh": "副设备引擎启动中…",
+    "en": "Slave device engine starting…",
+    "zhTW": "副裝置引擎啟動中…"
+  },
+  "32": {
+    "zh": "副设备引擎已监听 $p，分界 $s，等待主设备",
+    "en": "Slave device engine listening on $p, split $s, waiting for master",
+    "zhTW": "副裝置引擎已監聽 $p，分界 $s，等待主裝置"
+  },
+  "33": {
+    "zh": "副设备引擎失败：${it.message}",
+    "en": "Slave device engine failed: ${it.message}",
+    "zhTW": "副裝置引擎失敗：${it.message}"
+  },
+  "34": {
+    "zh": "协同引擎已停止",
+    "en": "Collaborative engine stopped",
+    "zhTW": "協同引擎已停止"
+  },
+  "35": {
+    "zh": "正在请求 root…",
+    "en": "Requesting root…",
+    "zhTW": "正在請求 root…"
+  },
+  "36": {
+    "zh": "root 已授权：可把内存池调到 8192 MiB，并会降低引擎被系统回收的概率",
+    "en": "Root granted: memory pool can be raised to 8192 MiB, and it lowers the chance of the engine being reclaimed by the system",
+    "zhTW": "root 已授權：可把記憶體池調到 8192 MiB，並會降低引擎被系統回收的機率"
+  },
+  "37": {
+    "zh": "未获得 root；请确认设备已 root，并允许 su 请求",
+    "en": "Root not granted; make sure the device is rooted and allow su requests",
+    "zhTW": "未取得 root；請確認裝置已 root，並允許 su 請求"
+  },
+  "38": {
+    "zh": "正在读取远程清单…",
+    "en": "Reading remote manifest…",
+    "zhTW": "正在讀取遠端清單…"
+  },
+  "39": {
+    "zh": "已挂载 ${entry.displayName}，仅下载 header + 按需分片",
+    "en": "Mounted ${entry.displayName}, downloading header + on-demand chunks only",
+    "zhTW": "已掛載 ${entry.displayName}，僅下載 header + 按需分片"
+  },
+  "40": {
+    "zh": "挂载失败：${e.message ?: \"未知错误\"}",
+    "en": "Mount failed: ${e.message ?: \"未知错误\"}",
+    "zhTW": "掛載失敗：${e.message ?: \"未知错误\"}"
+  },
+  "41": {
+    "zh": "请先添加模型",
+    "en": "Please add a model first",
+    "zhTW": "請先加入模型"
+  },
+  "42": {
+    "zh": "API 引擎启动失败：${t.message}",
+    "en": "Failed to start API engine: ${t.message}",
+    "zhTW": "API 引擎啟動失敗：${t.message}"
+  },
+  "43": {
+    "zh": "无法读取文件，请检查存储权限",
+    "en": "Unable to read the file. Please check storage permission",
+    "zhTW": "無法讀取檔案，請檢查儲存權限"
+  },
+  "44": {
+    "zh": "不是有效的 GGUF 文件（或无法读取）",
+    "en": "Not a valid GGUF file (or cannot be read)",
+    "zhTW": "不是有效的 GGUF 檔案（或無法讀取）"
+  },
+  "45": {
+    "zh": "请先在「模型」里添加并选择一个 GGUF 模型",
+    "en": "Please add and select a GGUF model in \"Models\" first",
+    "zhTW": "請先在「模型」裡加入並選擇一個 GGUF 模型"
+  },
+  "46": {
+    "zh": "当前模型没有加载视觉塔（mmproj）",
+    "en": "The current model has no vision tower (mmproj) loaded",
+    "zhTW": "目前模型沒有載入視覺塔（mmproj）"
+  },
+  "47": {
+    "zh": "当前引擎不支持视觉输入（diskinfer 不支持）",
+    "en": "The current engine does not support vision input (diskinfer unsupported)",
+    "zhTW": "目前引擎不支援視覺輸入（diskinfer 不支援）"
+  },
+  "48": {
+    "zh": "发送图片需要打开「使用聊天模板」",
+    "en": "Sending images requires \"Use chat template\" to be enabled",
+    "zhTW": "傳送圖片需要開啟「使用聊天模板」"
+  },
+  "49": {
+    "zh": "未知错误",
+    "en": "Unknown error",
+    "zhTW": "未知錯誤"
+  },
+  "50": {
+    "zh": "[文件: ${m.fileName}]",
+    "en": "[File: ${m.fileName}]",
+    "zhTW": "[檔案: ${m.fileName}]"
+  },
+  "51": {
+    "zh": "⚠️ 生成失败：$message",
+    "en": "⚠️ Generation failed: $message",
+    "zhTW": "⚠️ 生成失敗：$message"
+  },
+  "52": {
+    "zh": "已添加 ${model.displayName}",
+    "en": "Added ${model.displayName}",
+    "zhTW": "已加入 ${model.displayName}"
+  },
+  "53": {
+    "zh": "添加失败：${e.message}",
+    "en": "Failed to add: ${e.message}",
+    "zhTW": "加入失敗：${e.message}"
+  },
+  "54": {
+    "zh": "已导入引擎 ${spec.displayName}",
+    "en": "Imported engine ${spec.displayName}",
+    "zhTW": "已匯入引擎 ${spec.displayName}"
+  },
+  "55": {
+    "zh": "导入失败：${e.message}",
+    "en": "Import failed: ${e.message}",
+    "zhTW": "匯入失敗：${e.message}"
+  },
+  "56": {
+    "zh": "没有存储权限，将尝试复制到 App 目录读取",
+    "en": "No storage permission. Will try copying to the app directory to read",
+    "zhTW": "沒有儲存權限，將嘗試複製到 App 目錄讀取"
+  },
+  "57": {
+    "zh": "搜索模型",
+    "en": "Search models",
+    "zhTW": "搜尋模型"
+  },
+  "58": {
+    "zh": "GGUF / mmproj · 下载到 App 私有目录",
+    "en": "GGUF / mmproj · Download to app private directory",
+    "zhTW": "GGUF / mmproj · 下載到 App 私有目錄"
+  },
+  "59": {
+    "zh": "创造 · Stable Diffusion / 图像",
+    "en": "Create · Stable Diffusion / Images",
+    "zhTW": "創作 · Stable Diffusion / 圖像"
+  },
+  "60": {
+    "zh": "微调 · 实验性",
+    "en": "Fine-tuning · Experimental",
+    "zhTW": "微調 · 實驗性"
+  },
+  "61": {
+    "zh": "手机集群 · 协同推理",
+    "en": "Phone Cluster · Collaborative Inference",
+    "zhTW": "手機叢集 · 協同推論"
+  },
+  "62": {
+    "zh": "返回",
+    "en": "Back",
+    "zhTW": "返回"
+  },
+  "63": {
+    "zh": "释放集群",
+    "en": "Release Cluster",
+    "zhTW": "釋放叢集"
+  },
+  "64": {
+    "zh": "添加模型",
+    "en": "Add Model",
+    "zhTW": "新增模型"
+  },
+  "65": {
+    "zh": "新对话",
+    "en": "New Chat",
+    "zhTW": "新對話"
+  },
+  "66": {
+    "zh": "历史对话",
+    "en": "Chat History",
+    "zhTW": "歷史對話"
+  },
+  "67": {
+    "zh": "API 管理器",
+    "en": "API Manager",
+    "zhTW": "API 管理器"
+  },
+  "68": {
+    "zh": "模型",
+    "en": "Models",
+    "zhTW": "模型"
+  },
+  "69": {
+    "zh": "对话",
+    "en": "Chats",
+    "zhTW": "對話"
+  },
+  "70": {
+    "zh": "创造",
+    "en": "Create",
+    "zhTW": "創造"
+  },
+  "71": {
+    "zh": "微调",
+    "en": "Fine-tune",
+    "zhTW": "微調"
+  },
+  "72": {
+    "zh": "集群",
+    "en": "Cluster",
+    "zhTW": "叢集"
+  },
+  "73": {
+    "zh": "设置",
+    "en": "Settings",
+    "zhTW": "設定"
+  },
+  "74": {
+    "zh": "API 地址已复制",
+    "en": "API endpoint copied",
+    "zhTW": "API 位址已複製"
+  },
+  "75": {
+    "zh": "没有可打开该链接的浏览器",
+    "en": "No browser available to open this link",
+    "zhTW": "沒有可開啟此連結的瀏覽器"
+  },
+  "76": {
+    "zh": "缓存已清理：${String.format(\"%.1f\", freed / 1024.0 / 1024.0)} MiB",
+    "en": "Cache cleared: ${String.format(\"%.1f\", freed / 1024.0 / 1024.0)} MiB",
+    "zhTW": "快取已清理：${String.format(\"%.1f\", freed / 1024.0 / 1024.0)} MiB"
+  },
+  "77": {
+    "zh": "已删除 $removed 个微调运行记录",
+    "en": "Deleted $removed fine-tuning runs",
+    "zhTW": "已刪除 $removed 個微調執行記錄"
+  },
+  "78": {
+    "zh": "${session.messages.size} 条消息",
+    "en": "${session.messages.size} messages",
+    "zhTW": "${session.messages.size} 則訊息"
+  },
+  "79": {
+    "zh": "当前",
+    "en": "Current",
+    "zhTW": "目前"
+  },
+  "80": {
+    "zh": "删除",
+    "en": "Delete",
+    "zhTW": "刪除"
+  },
+  "81": {
+    "zh": "已复制链接并开始挂载 manifest；需要账号请回设置填写",
+    "en": "Link copied and manifest mounting started; if an account is required, go back to Settings to fill it in",
+    "zhTW": "已複製連結並開始掛載 manifest；需要帳號請回設定填寫"
+  },
+  "82": {
+    "zh": "直链已复制，请回设置粘贴到 manifest 地址",
+    "en": "Direct link copied; go back to Settings and paste it into the manifest URL",
+    "zhTW": "直連已複製，請回設定貼上到 manifest 位址"
+  },
+  "83": {
+    "zh": "知道了",
+    "en": "Got it",
+    "zhTW": "知道了"
+  },
+  "84": {
+    "zh": "提示",
+    "en": "Notice",
+    "zhTW": "提示"
+  },
+  "85": {
+    "zh": "端口需要在 $API_RELAY_MIN_PORT-$API_RELAY_MAX_PORT 之间",
+    "en": "Port must be between $API_RELAY_MIN_PORT-$API_RELAY_MAX_PORT",
+    "zhTW": "連接埠需要在 $API_RELAY_MIN_PORT-$API_RELAY_MAX_PORT 之間"
+  },
+  "86": {
+    "zh": "中继运行中，请先停止服务再修改端口",
+    "en": "Relay is running; stop the service before changing the port",
+    "zhTW": "中繼執行中，請先停止服務再修改連接埠"
+  },
+  "87": {
+    "zh": "中继运行中，请先停止服务再修改绑定地址",
+    "en": "Relay is running; stop the service before changing the bind address",
+    "zhTW": "中繼執行中，請先停止服務再修改繫結位址"
+  },
+  "88": {
+    "zh": "接口地址无效：需要 http:// 或 https:// 开头，例如 http://127.0.0.1:4000/v1",
+    "en": "Invalid endpoint URL: must start with http:// or https://, e.g. http://127.0.0.1:4000/v1",
+    "zhTW": "介面位址無效：需要 http:// 或 https:// 開頭，例如 http://127.0.0.1:4000/v1"
+  },
+  "89": {
+    "zh": "外部接口地址无效：需要 http:// 或 https:// 开头，例如 https://api.openai.com",
+    "en": "Invalid external endpoint URL: must start with http:// or https://, e.g. https://api.openai.com",
+    "zhTW": "外部介面位址無效：需要 http:// 或 https:// 開頭，例如 https://api.openai.com"
+  },
+  "90": {
+    "zh": "模型 id 无效",
+    "en": "Invalid model id",
+    "zhTW": "模型 id 無效"
+  },
+  "91": {
+    "zh": "模型 id「$id」已经被${conflict.source.title}占用",
+    "en": "Model id 「$id」 is already taken by ${conflict.source.title}",
+    "zhTW": "模型 id「$id」已經被${conflict.source.title}佔用"
+  },
+  "92": {
+    "zh": "请输入有效的模型 id（1-120 个字符）",
+    "en": "Enter a valid model id (1-120 characters)",
+    "zhTW": "請輸入有效的模型 id（1-120 個字元）"
+  },
+  "93": {
+    "zh": "模型 id「$id」已经添加",
+    "en": "Model id 「$id」 has already been added",
+    "zhTW": "模型 id「$id」已經添加"
+  },
+  "94": {
+    "zh": "密钥 ${config.keys.size + 1}",
+    "en": "Key ${config.keys.size + 1}",
+    "zhTW": "金鑰 ${config.keys.size + 1}"
+  },
+  "95": {
+    "zh": "请先填写并保存接口地址",
+    "en": "Fill in and save the endpoint URL first",
+    "zhTW": "請先填寫並儲存介面位址"
+  },
+  "96": {
+    "zh": "未在 AndroidManifest.xml 注册 ApiRelayService：当前使用应用内托管，",
+    "en": "ApiRelayService is not registered in AndroidManifest.xml: using in-app hosting for now,",
+    "zhTW": "未在 AndroidManifest.xml 註冊 ApiRelayService：目前使用應用程式內託管，"
+  },
+  "97": {
+    "zh": "退出应用后中继会停止。按 docs/api-manager-handoff.md 注册服务即可后台常驻。",
+    "en": "The relay stops when you exit the app. Register the service per docs/api-manager-handoff.md to keep it running in the background.",
+    "zhTW": "結束應用程式後中繼會停止。依 docs/api-manager-handoff.md 註冊服務即可背景常駐。"
+  },
+  "98": {
+    "zh": "前台服务启动失败，已改用应用内托管",
+    "en": "Foreground service failed to start; switched to in-app hosting",
+    "zhTW": "前景服務啟動失敗，已改用應用程式內託管"
+  },
+  "99": {
+    "zh": "前台服务 6 秒内没有启动中继，已改用应用内托管。",
+    "en": "The foreground service did not start the relay within 6 seconds; switched to in-app hosting.",
+    "zhTW": "前景服務 6 秒內沒有啟動中繼，已改用應用程式內託管。"
+  },
+  "100": {
+    "zh": "请检查 Manifest 服务注册与 FOREGROUND_SERVICE 权限。",
+    "en": "Please check the Manifest service registration and the FOREGROUND_SERVICE permission.",
+    "zhTW": "請檢查 Manifest 服務註冊與 FOREGROUND_SERVICE 權限。"
+  },
+  "101": {
+    "zh": "$message；已改用应用内托管，退出应用后中继会停止",
+    "en": "$message; switched to in-app hosting, the relay will stop after you exit the app",
+    "zhTW": "$message；已改用應用程式內託管，退出應用程式後中繼會停止"
+  },
+  "102": {
+    "zh": "端口 $port 已被占用，请换一个端口（本机引擎或另一个服务可能正在使用）",
+    "en": "Port $port is already in use, please choose another port (the local engine or another service may be using it)",
+    "zhTW": "連接埠 $port 已被占用，請換一個連接埠（本機引擎或其他服務可能正在使用）"
+  },
+  "103": {
+    "zh": "没有绑定端口的权限：${t.message.orEmpty()}",
+    "en": "No permission to bind the port: ${t.message.orEmpty()}",
+    "zhTW": "沒有綁定連接埠的權限：${t.message.orEmpty()}"
+  },
+  "104": {
+    "zh": "中继启动失败：${t.message?.takeIf { it.isNotBlank() } ?: t.javaClass.simpleName}",
+    "en": "Failed to start the relay: ${t.message?.takeIf { it.isNotBlank() } ?: t.javaClass.simpleName}",
+    "zhTW": "中繼啟動失敗：${t.message?.takeIf { it.isNotBlank() } ?: t.javaClass.simpleName}"
+  },
+  "105": {
+    "zh": "连接被拒绝：本机引擎 API 未启动。请到「设置 → API 服务」开启，",
+    "en": "Connection refused: the local engine API is not running. Enable it in \"Settings → API Service\",",
+    "zhTW": "連線被拒絕：本機引擎 API 未啟動。請到「設定 → API 服務」開啟，"
+  },
+  "106": {
+    "zh": "或先加载模型（引擎端口 ${engineHint.port}）",
+    "en": "or load a model first (engine port ${engineHint.port})",
+    "zhTW": "或先載入模型（引擎連接埠 ${engineHint.port}）"
+  },
+  "107": {
+    "zh": "连接被拒绝：请检查外部 API 地址与端口",
+    "en": "Connection refused: please check the external API address and port",
+    "zhTW": "連線被拒絕：請檢查外部 API 位址與連接埠"
+  },
+  "108": {
+    "zh": "请求超时：上游没有在限定时间内响应",
+    "en": "Request timed out: the upstream did not respond within the time limit",
+    "zhTW": "請求逾時：上游沒有在限定時間內回應"
+  },
+  "109": {
+    "zh": "域名解析失败：${t.message.orEmpty()}",
+    "en": "Domain resolution failed: ${t.message.orEmpty()}",
+    "zhTW": "網域解析失敗：${t.message.orEmpty()}"
+  },
+  "110": {
+    "zh": "网络权限被拒绝：${t.message.orEmpty()}",
+    "en": "Network permission denied: ${t.message.orEmpty()}",
+    "zhTW": "網路權限被拒絕：${t.message.orEmpty()}"
+  },
+  "111": {
+    "zh": "本机 LLM API",
+    "en": "Local LLM API",
+    "zhTW": "本機 LLM API"
+  },
+  "112": {
+    "zh": "外部 OpenAI 兼容 API",
+    "en": "External OpenAI-compatible API",
+    "zhTW": "外部 OpenAI 相容 API"
+  },
+  "113": {
+    "zh": "密钥",
+    "en": "API key",
+    "zhTW": "密鑰"
+  },
+  "114": {
+    "zh": "正在启动…",
+    "en": "Starting…",
+    "zhTW": "正在啟動…"
+  },
+  "115": {
+    "zh": "前台服务启动失败：${t.message ?: t.javaClass.simpleName}",
+    "en": "Failed to start the foreground service: ${t.message ?: t.javaClass.simpleName}",
+    "zhTW": "前景服務啟動失敗：${t.message ?: t.javaClass.simpleName}"
+  },
+  "116": {
+    "zh": "运行中 · 端口 ${current.port} · ${current.modelCount} 个模型",
+    "en": "Running · port ${current.port} · ${current.modelCount} models",
+    "zhTW": "執行中 · 連接埠 ${current.port} · ${current.modelCount} 個模型"
+  },
+  "117": {
+    "zh": "已停止 · ${current.lastError}",
+    "en": "Stopped · ${current.lastError}",
+    "zhTW": "已停止 · ${current.lastError}"
+  },
+  "118": {
+    "zh": "已停止",
+    "en": "Stopped",
+    "zhTW": "已停止"
+  },
+  "119": {
+    "zh": "API 中继",
+    "en": "API Relay",
+    "zhTW": "API 中繼"
+  },
+  "120": {
+    "zh": "停止",
+    "en": "Stop",
+    "zhTW": "停止"
+  },
+  "121": {
+    "zh": "在后台保持 API 中继运行",
+    "en": "Keep API relay running in background",
+    "zhTW": "在背景保持 API 中繼執行"
+  },
+  "122": {
+    "zh": "接口地址为空",
+    "en": "Endpoint URL is empty",
+    "zhTW": "介面位址為空"
+  },
+  "123": {
+    "zh": "返回内容不是 JSON：${snippet(text)}",
+    "en": "Response is not JSON: ${snippet(text)}",
+    "zhTW": "回應內容不是 JSON：${snippet(text)}"
+  },
+  "124": {
+    "zh": "接口没有返回可用模型（data 为空）",
+    "en": "The endpoint returned no usable models (data is empty)",
+    "zhTW": "介面未回傳可用模型（data 為空）"
+  },
+  "125": {
+    "zh": "请求无效",
+    "en": "Invalid request",
+    "zhTW": "請求無效"
+  },
+  "126": {
+    "zh": "中继内部错误：${t.message ?: t.javaClass.simpleName}",
+    "en": "Relay internal error: ${t.message ?: t.javaClass.simpleName}",
+    "zhTW": "中繼內部錯誤：${t.message ?: t.javaClass.simpleName}"
+  },
+  "127": {
+    "zh": "模型不存在：$modelId",
+    "en": "Model not found: $modelId",
+    "zhTW": "模型不存在：$modelId"
+  },
+  "128": {
+    "zh": "请求体不是合法的 JSON",
+    "en": "Request body is not valid JSON",
+    "zhTW": "請求主體不是合法的 JSON"
+  },
+  "129": {
+    "zh": "缺少 model 字段",
+    "en": "Missing model field",
+    "zhTW": "缺少 model 欄位"
+  },
+  "130": {
+    "zh": "中继还没有对外暴露任何模型，请先在 API 管理器中勾选模型",
+    "en": "No models are exposed by the relay yet. Select models in the API Manager first.",
+    "zhTW": "中繼尚未對外開放任何模型，請先在 API 管理器中勾選模型"
+  },
+  "131": {
+    "zh": "模型不存在：$requestedModel。可用模型：${snapshot.exposed.joinToString(\", \") { it.id }}",
+    "en": "Model not found: $requestedModel. Available models: ${snapshot.exposed.joinToString(\", \") { it.id }}",
+    "zhTW": "模型不存在：$requestedModel。可用模型：${snapshot.exposed.joinToString(\", \") { it.id }}"
+  },
+  "132": {
+    "zh": "${exposed.source.title} 还没有配置接口地址",
+    "en": "${exposed.source.title} has no endpoint URL configured yet",
+    "zhTW": "${exposed.source.title} 尚未設定介面位址"
+  },
+  "133": {
+    "zh": "无法连接上游（${source.baseUrl}）：$reason",
+    "en": "Cannot connect to upstream (${source.baseUrl}): $reason",
+    "zhTW": "無法連線上游（${source.baseUrl}）：$reason"
+  },
+  "134": {
+    "zh": "上游返回 HTTP ${handle.status}",
+    "en": "Upstream returned HTTP ${handle.status}",
+    "zhTW": "上游回傳 HTTP ${handle.status}"
+  },
+  "135": {
+    "zh": "上游响应失败：${t.message ?: t.javaClass.simpleName}",
+    "en": "Upstream response failed: ${t.message ?: t.javaClass.simpleName}",
+    "zhTW": "上游回應失敗：${t.message ?: t.javaClass.simpleName}"
+  },
+  "136": {
+    "zh": "读取上游响应失败：${t.message ?: t.javaClass.simpleName}",
+    "en": "Failed to read upstream response: ${t.message ?: t.javaClass.simpleName}",
+    "zhTW": "讀取上游回應失敗：${t.message ?: t.javaClass.simpleName}"
+  },
+  "137": {
+    "zh": "请求行格式错误",
+    "en": "Malformed request line",
+    "zhTW": "請求行格式錯誤"
+  },
+  "138": {
+    "zh": "不支持的请求方法：$method",
+    "en": "Unsupported request method: $method",
+    "zhTW": "不支援的請求方法：$method"
+  },
+  "139": {
+    "zh": "请求路径无效",
+    "en": "Invalid request path",
+    "zhTW": "請求路徑無效"
+  },
+  "140": {
+    "zh": "请求头不完整",
+    "en": "Incomplete request headers",
+    "zhTW": "請求標頭不完整"
+  },
+  "141": {
+    "zh": "请求头过大",
+    "en": "Request headers too large",
+    "zhTW": "請求標頭過大"
+  },
+  "142": {
+    "zh": "请求体过大",
+    "en": "Request body too large",
+    "zhTW": "請求主體過大"
+  },
+  "143": {
+    "zh": "请求体不完整",
+    "en": "Incomplete request body",
+    "zhTW": "請求主體不完整"
+  },
+  "144": {
+    "zh": "分块请求体不完整",
+    "en": "Incomplete chunked request body",
+    "zhTW": "分塊請求主體不完整"
+  },
+  "145": {
+    "zh": "分块请求体格式错误",
+    "en": "Malformed chunked request body",
+    "zhTW": "分塊請求主體格式錯誤"
+  },
+  "146": {
+    "zh": "请求头行过长",
+    "en": "Request header line too long",
+    "zhTW": "請求標頭行過長"
+  },
+  "147": {
+    "zh": "缺少或无效的 API 密钥。请在 API 管理器中生成 sk- 密钥，并使用 ",
+    "en": "Missing or invalid API key. Generate an sk- key in the API Manager and use ",
+    "zhTW": "缺少或無效的 API 金鑰。請在 API 管理器中產生 sk- 金鑰，並使用 "
+  },
+  "148": {
+    "zh": "Authorization: Bearer <key> 请求",
+    "en": "Authorization: Bearer <key> request",
+    "zhTW": "Authorization: Bearer <key> 請求"
+  },
+  "149": {
+    "zh": "手机集群",
+    "en": "Phone cluster",
+    "zhTW": "手機叢集"
+  },
+  "150": {
+    "zh": "Horn AI.Studio 集群",
+    "en": "Horn AI.Studio cluster",
+    "zhTW": "Horn AI.Studio 叢集"
+  },
+  "151": {
+    "zh": "副设备推理引擎正在运行",
+    "en": "Inference engine is running on secondary device",
+    "zhTW": "副裝置推論引擎正在執行"
+  },
+  "152": {
+    "zh": "选择主设备创建组，副设备通过配对码加入。",
+    "en": "Select a primary device to create a group; secondary devices join with a pairing code.",
+    "zhTW": "選擇主裝置建立群組，副裝置透過配對碼加入。"
+  },
+  "153": {
+    "zh": "组已创建：监听 0.0.0.0:$port，配对码 $code；等待副设备连接。",
+    "en": "Group created: listening on 0.0.0.0:$port, pairing code $code; waiting for secondary devices to connect.",
+    "zhTW": "群組已建立：監聽 0.0.0.0:$port，配對碼 $code；等待副裝置連線。"
+  },
+  "154": {
+    "zh": "请填写主设备 IP / 端口",
+    "en": "Enter the primary device IP / port",
+    "zhTW": "請填寫主裝置 IP / 埠號"
+  },
+  "155": {
+    "zh": "正在连接 $host:$port…",
+    "en": "Connecting to $host:$port…",
+    "zhTW": "正在連線至 $host:$port…"
+  },
+  "156": {
+    "zh": "设备",
+    "en": "Device",
+    "zhTW": "裝置"
+  },
+  "157": {
+    "zh": "未发现设备；10 秒后自动重试。",
+    "en": "No devices found; retrying automatically in 10 seconds.",
+    "zhTW": "未發現裝置；10 秒後自動重試。"
+  },
+  "158": {
+    "zh": "发现 ${found.size} 台设备",
+    "en": "Found ${found.size} devices",
+    "zhTW": "發現 ${found.size} 台裝置"
+  },
+  "159": {
+    "zh": "没有在线副设备",
+    "en": "No secondary devices online",
+    "zhTW": "沒有線上副裝置"
+  },
+  "160": {
+    "zh": "准备分发给 ${peers.size} 台副设备…",
+    "en": "Preparing to distribute to ${peers.size} secondary devices…",
+    "zhTW": "準備分發給 ${peers.size} 台副裝置…"
+  },
+  "161": {
+    "zh": "分发给 ${index + 1}/${peers.size} 台：${(one * 100).toInt()}%",
+    "en": "Distributing to ${index + 1}/${peers.size}: ${(one * 100).toInt()}%",
+    "zhTW": "分發給 ${index + 1}/${peers.size} 台：${(one * 100).toInt()}%"
+  },
+  "162": {
+    "zh": "第 ${index + 1} 台分发失败：${it.message}",
+    "en": "Failed to distribute to device ${index + 1}: ${it.message}",
+    "zhTW": "第 ${index + 1} 台分發失敗：${it.message}"
+  },
+  "163": {
+    "zh": "模型已分发到 ${peers.size} 台副设备：${file.name}",
+    "en": "Model distributed to ${peers.size} secondary devices: ${file.name}",
+    "zhTW": "模型已分發到 ${peers.size} 台副裝置：${file.name}"
+  },
+  "164": {
+    "zh": "正在计算按层分片范围…",
+    "en": "Computing per-layer chunk ranges…",
+    "zhTW": "正在計算按層分片範圍…"
+  },
+  "165": {
+    "zh": "分片分发给 ${index + 1}/${peers.size} 台：${(one * 100).toInt()}%",
+    "en": "Distributing chunks to ${index + 1}/${peers.size}: ${(one * 100).toInt()}%",
+    "zhTW": "分片分發給 ${index + 1}/${peers.size} 台：${(one * 100).toInt()}%"
+  },
+  "166": {
+    "zh": "第 ${index + 1} 台分片失败：${it.message}",
+    "en": "Chunk distribution failed on device ${index + 1}: ${it.message}",
+    "zhTW": "第 ${index + 1} 台分片失敗：${it.message}"
+  },
+  "167": {
+    "zh": "按层分片已分发给 ${peers.size} 台：${plan.ranges.size} 个块，${totalToSend / 1024 / 1024} MiB",
+    "en": "Per-layer chunks distributed to ${peers.size} devices: ${plan.ranges.size} blocks, ${totalToSend / 1024 / 1024} MiB",
+    "zhTW": "按層分片已分發給 ${peers.size} 台：${plan.ranges.size} 個區塊，${totalToSend / 1024 / 1024} MiB"
+  },
+  "168": {
+    "zh": "分片分发失败：${it.message}",
+    "en": "Chunk distribution failed: ${it.message}",
+    "zhTW": "分片分發失敗：${it.message}"
+  },
+  "169": {
+    "zh": "分片分发失败",
+    "en": "Chunk distribution failed",
+    "zhTW": "分片分發失敗"
+  },
+  "170": {
+    "zh": "正在接收模型：${(p * 100).toInt()}%",
+    "en": "Receiving model: ${(p * 100).toInt()}%",
+    "zhTW": "正在接收模型：${(p * 100).toInt()}%"
+  },
+  "171": {
+    "zh": "完整模型校验失败 expected=$expected actual=$actual",
+    "en": "Full model verification failed: expected=$expected actual=$actual",
+    "zhTW": "完整模型校驗失敗 expected=$expected actual=$actual"
+  },
+  "172": {
+    "zh": "模型接收完成：${f.name}",
+    "en": "Model received: ${f.name}",
+    "zhTW": "模型接收完成：${f.name}"
+  },
+  "173": {
+    "zh": "正在接收按层分片：${(p * 100).toInt()}%",
+    "en": "Receiving per-layer chunks: ${(p * 100).toInt()}%",
+    "zhTW": "正在接收按層分片：${(p * 100).toInt()}%"
+  },
+  "174": {
+    "zh": "分片校验失败 expected=$expected actual=$actual",
+    "en": "Chunk verification failed: expected=$expected actual=$actual",
+    "zhTW": "分片校驗失敗 expected=$expected actual=$actual"
+  },
+  "175": {
+    "zh": "按层分片接收完成：${f.name}",
+    "en": "Per-layer chunks received: ${f.name}",
+    "zhTW": "按層分片接收完成：${f.name}"
+  },
+  "176": {
+    "zh": "接收失败：${it.message}",
+    "en": "Receiving failed: ${it.message}",
+    "zhTW": "接收失敗：${it.message}"
+  },
+  "177": {
+    "zh": "接收失败",
+    "en": "Receiving failed",
+    "zhTW": "接收失敗"
+  },
+  "178": {
+    "zh": "文件接收端口 $port 启动失败：${it.message}",
+    "en": "Failed to start file receiving port $port: ${it.message}",
+    "zhTW": "檔案接收埠 $port 啟動失敗：${it.message}"
+  },
+  "179": {
+    "zh": "文件接收端口启动失败",
+    "en": "Failed to start file receiving port",
+    "zhTW": "檔案接收埠啟動失敗"
+  },
+  "180": {
+    "zh": "协同组已停止。",
+    "en": "The collaboration group has stopped.",
+    "zhTW": "協同群組已停止。"
+  },
+  "181": {
+    "zh": "监听 $port 失败：${it.message}",
+    "en": "Listening on $port failed: ${it.message}",
+    "zhTW": "監聽 $port 失敗：${it.message}"
+  },
+  "182": {
+    "zh": "{\\\"type\\\":\\\"reject\\\",\\\"reason\\\":\\\"配对码错误\\\"}\\n",
+    "en": "{\\\"type\\\":\\\"reject\\\",\\\"reason\\\":\\\"Incorrect pairing code\\\"}\\n",
+    "zhTW": "{\\\"type\\\":\\\"reject\\\",\\\"reason\\\":\\\"配對碼錯誤\\\"}\\n"
+  },
+  "183": {
+    "zh": "副设备",
+    "en": "Secondary device",
+    "zhTW": "副設備"
+  },
+  "184": {
+    "zh": "等待副设备连接…",
+    "en": "Waiting for secondary device to connect…",
+    "zhTW": "等待副設備連接…"
+  },
+  "185": {
+    "zh": "${peers.size} 台副设备在线",
+    "en": "${peers.size} secondary devices online",
+    "zhTW": "${peers.size} 台副設備在線"
+  },
+  "186": {
+    "zh": "主设备已断开，退出监视器",
+    "en": "Primary device disconnected, exiting monitor",
+    "zhTW": "主設備已斷開，退出監視器"
+  },
+  "187": {
+    "zh": "主设备没有响应",
+    "en": "Primary device is not responding",
+    "zhTW": "主設備沒有回應"
+  },
+  "188": {
+    "zh": "加入失败",
+    "en": "Failed to join",
+    "zhTW": "加入失敗"
+  },
+  "189": {
+    "zh": "已加入 ${welcome.optString(\"group\", \"手机集群\")}；等待主设备开始推理。",
+    "en": "Joined ${welcome.optString(\\\"group\\\", \\\"phone cluster\\\")}; waiting for the primary device to start inference.",
+    "zhTW": "已加入 ${welcome.optString(\\\"group\\\", \\\"手機集群\\\")}；等待主設備開始推論。"
+  },
+  "190": {
+    "zh": "加入失败：${it.message}",
+    "en": "Failed to join: ${it.message}",
+    "zhTW": "加入失敗：${it.message}"
+  },
+  "191": {
+    "zh": "6B 级 DiT，8 步、CFG 1 出图，1024 原生分辨率，包体约 8.8 GB。",
+    "en": "6B-class DiT, 8-step, CFG 1 generation, 1024 native resolution, ~8.8 GB package.",
+    "zhTW": "6B 級 DiT，8 步、CFG 1 出圖，1024 原生解析度，包體約 8.8 GB。"
+  },
+  "192": {
+    "zh": "快速",
+    "en": "Fast",
+    "zhTW": "快速"
+  },
+  "193": {
+    "zh": "推荐",
+    "en": "Recommended",
+    "zhTW": "推薦"
+  },
+  "194": {
+    "zh": "Klein 9B 版本，画质更好、内存占用更高，4 步出图，包体约 10.8 GB。",
+    "en": "Klein 9B version, better image quality, higher memory usage, 4-step generation, ~10.8 GB package.",
+    "zhTW": "Klein 9B 版本，畫質更好、記憶體佔用更高，4 步出圖，包體約 10.8 GB。"
+  },
+  "195": {
+    "zh": "FLUX.2 蒸馏 4B DiT，4 步、CFG 1 出图，包体约 6.7 GB。",
+    "en": "FLUX.2 distilled 4B DiT, 4-step, CFG 1 generation, ~6.7 GB package.",
+    "zhTW": "FLUX.2 蒸餾 4B DiT，4 步、CFG 1 出圖，包體約 6.7 GB。"
+  },
+  "196": {
+    "zh": "写实",
+    "en": "Photorealistic",
+    "zhTW": "寫實"
+  },
+  "197": {
+    "zh": "FLUX.3 图像模型，16 步出图，需要 Qwen3-VL 文本编码器，包体约 9.0 GB。",
+    "en": "FLUX.3 image model, 16-step generation, requires the Qwen3-VL text encoder, ~9.0 GB package.",
+    "zhTW": "FLUX.3 圖像模型，16 步出圖，需要 Qwen3-VL 文字編碼器，包體約 9.0 GB。"
+  },
+  "198": {
+    "zh": "Qwen 图像蒸馏版，8 步出图，包体约 13.7 GB。",
+    "en": "Distilled Qwen image model, 8-step generation, ~13.7 GB package.",
+    "zhTW": "Qwen 圖像蒸餾版，8 步出圖，包體約 13.7 GB。"
+  },
+  "199": {
+    "zh": "Qwen 图像模型，20 步出图，包体约 13.7 GB。",
+    "en": "Qwen image model, 20-step generation, ~13.7 GB package.",
+    "zhTW": "Qwen 圖像模型，20 步出圖，包體約 13.7 GB。"
+  },
+  "200": {
+    "zh": "高质量",
+    "en": "High Quality",
+    "zhTW": "高品質"
+  },
+  "201": {
+    "zh": "Krea 2 蒸馏 DiT，8 步出图，包体约 9.6 GB。",
+    "en": "Krea 2 distilled DiT, generates in 8 steps, ~9.6 GB package size.",
+    "zhTW": "Krea 2 蒸餾 DiT，8 步出圖，包體約 9.6 GB。"
+  },
+  "202": {
+    "zh": "二次元插画 SDXL 的蒸馏加速版，4~8 步出图，1024 固定画布。",
+    "en": "Distilled and accelerated SDXL for anime illustration, generates in 4~8 steps, fixed 1024 canvas.",
+    "zhTW": "二次元插畫 SDXL 的蒸餾加速版，4~8 步出圖，1024 固定畫布。"
+  },
+  "203": {
+    "zh": "写实摄影风 SDXL 的蒸馏加速版，4~8 步出图，1024 固定画布。",
+    "en": "Distilled and accelerated SDXL for realistic photography, generates in 4~8 steps, fixed 1024 canvas.",
+    "zhTW": "寫實攝影風 SDXL 的蒸餾加速版，4~8 步出圖，1024 固定畫布。"
+  },
+  "204": {
+    "zh": "二次元插画 SDXL，20 步出图，1024 固定画布。",
+    "en": "SDXL for anime illustration, generates in 20 steps, fixed 1024 canvas.",
+    "zhTW": "二次元插畫 SDXL，20 步出圖，1024 固定畫布。"
+  },
+  "205": {
+    "zh": "写实摄影风 SDXL，20 步出图，1024 固定画布。",
+    "en": "SDXL for realistic photography, generates in 20 steps, fixed 1024 canvas.",
+    "zhTW": "寫實攝影風 SDXL，20 步出圖，1024 固定畫布。"
+  },
+  "206": {
+    "zh": "经典二次元 SD1.5 混合模型，1.1 GB，512 分辨率，QNN NPU 加速。",
+    "en": "Classic anime SD1.5 merge model, 1.1 GB, 512 resolution, QNN NPU acceleration.",
+    "zhTW": "經典二次元 SD1.5 混合模型，1.1 GB，512 解析度，QNN NPU 加速。"
+  },
+  "207": {
+    "zh": "Q 版可爱风 SD1.5 模型，512 分辨率，QNN NPU 加速。",
+    "en": "Chibi cute style SD1.5 model, 512 resolution, QNN NPU acceleration.",
+    "zhTW": "Q 版可愛風 SD1.5 模型，512 解析度，QNN NPU 加速。"
+  },
+  "208": {
+    "zh": "日系插画风 SD1.5 模型，512 分辨率，QNN NPU 加速。",
+    "en": "Japanese illustration style SD1.5 model, 512 resolution, QNN NPU acceleration.",
+    "zhTW": "日系插畫風 SD1.5 模型，512 解析度，QNN NPU 加速。"
+  },
+  "209": {
+    "zh": "写实人像 SD1.5 模型，512 分辨率，QNN NPU 加速。",
+    "en": "Realistic portrait SD1.5 model, 512 resolution, QNN NPU acceleration.",
+    "zhTW": "寫實人像 SD1.5 模型，512 解析度，QNN NPU 加速。"
+  },
+  "210": {
+    "zh": "经典写实人像 SD1.5 模型，512 分辨率，QNN NPU 加速。",
+    "en": "Classic realistic portrait SD1.5 model, 512 resolution, QNN NPU acceleration.",
+    "zhTW": "經典寫實人像 SD1.5 模型，512 解析度，QNN NPU 加速。"
+  },
+  "211": {
+    "zh": "Anything V5 的 MNN CPU 版本，不依赖 NPU，兼容性最好，1.2 GB。",
+    "en": "MNN CPU version of Anything V5, no NPU required, best compatibility, 1.2 GB.",
+    "zhTW": "Anything V5 的 MNN CPU 版本，不依賴 NPU，相容性最好，1.2 GB。"
+  },
+  "212": {
+    "zh": "QteaMix 的 MNN CPU 版本，不依赖 NPU，兼容性最好。",
+    "en": "MNN CPU version of QteaMix, no NPU required, best compatibility.",
+    "zhTW": "QteaMix 的 MNN CPU 版本，不依賴 NPU，相容性最好。"
+  },
+  "213": {
+    "zh": "CuteYukiMix 的 MNN CPU 版本，不依赖 NPU。",
+    "en": "MNN CPU version of CuteYukiMix, no NPU required.",
+    "zhTW": "CuteYukiMix 的 MNN CPU 版本，不依賴 NPU。"
+  },
+  "214": {
+    "zh": "AbsoluteReality 的 MNN CPU 版本，不依赖 NPU。",
+    "en": "MNN CPU version of AbsoluteReality, no NPU required.",
+    "zhTW": "AbsoluteReality 的 MNN CPU 版本，不依賴 NPU。"
+  },
+  "215": {
+    "zh": "ChilloutMix 的 MNN CPU 版本，不依赖 NPU。",
+    "en": "MNN CPU version of ChilloutMix, no NPU required.",
+    "zhTW": "ChilloutMix 的 MNN CPU 版本，不依賴 NPU。"
+  },
+  "216": {
+    "zh": "已取消",
+    "en": "Cancelled",
+    "zhTW": "已取消"
+  },
+  "217": {
+    "zh": "下载失败：无法连接下载源",
+    "en": "Download failed: cannot connect to download source",
+    "zhTW": "下載失敗：無法連線下載來源"
+  },
+  "218": {
+    "zh": "校验中",
+    "en": "Verifying",
+    "zhTW": "校驗中"
+  },
+  "219": {
+    "zh": "此模型没有配置下载地址，请使用本地导入",
+    "en": "This model has no download URL configured. Please use local import.",
+    "zhTW": "此模型沒有配置下載位址，請使用本地匯入"
+  },
+  "220": {
+    "zh": "下载失败：${part.localName}",
+    "en": "Download failed: ${part.localName}",
+    "zhTW": "下載失敗：${part.localName}"
+  },
+  "221": {
+    "zh": "下载源不可用",
+    "en": "Download source unavailable",
+    "zhTW": "下載來源不可用"
+  },
+  "222": {
+    "zh": "$title 下载失败：${lastError.ifBlank { \"下载源不可用\" }}",
+    "en": "$title download failed: ${lastError.ifBlank { \"Download source unavailable\" }}",
+    "zhTW": "$title 下載失敗：${lastError.ifBlank { \"下載來源不可用\" }}"
+  },
+  "223": {
+    "zh": "存储空间不足：需要约 ${CreationFormat.bytes(total)}，剩余 ${CreationFormat.bytes(free)}",
+    "en": "Insufficient storage: about ${CreationFormat.bytes(total)} needed, ${CreationFormat.bytes(free)} remaining",
+    "zhTW": "儲存空間不足：需要約 ${CreationFormat.bytes(total)}，剩餘 ${CreationFormat.bytes(free)}"
+  },
+  "224": {
+    "zh": "创造引擎仅支持 arm64 设备；当前设备没有可执行的 arm64 原生核心",
+    "en": "Creation engine only supports arm64 devices; this device has no runnable arm64 native core",
+    "zhTW": "創造引擎僅支援 arm64 裝置；目前裝置沒有可執行的 arm64 原生核心"
+  },
+  "225": {
+    "zh": "缺少原生可执行引擎 libcreation_core.so（arm64-v8a）",
+    "en": "Missing native execution engine libcreation_core.so (arm64-v8a)",
+    "zhTW": "缺少原生可執行引擎 libcreation_core.so（arm64-v8a）"
+  },
+  "226": {
+    "zh": "缺少 QNN 运行库 libQnnHtp.so / libQnnSystem.so（assets/creation/qnnlibs）",
+    "en": "Missing QNN runtime libraries libQnnHtp.so / libQnnSystem.so (assets/creation/qnnlibs)",
+    "zhTW": "缺少 QNN 執行時期函式庫 libQnnHtp.so / libQnnSystem.so（assets/creation/qnnlibs）"
+  },
+  "227": {
+    "zh": "缺少 DiT 引擎 libdit_engine.so（assets/creation/dit）",
+    "en": "Missing DiT engine libdit_engine.so (assets/creation/dit)",
+    "zhTW": "缺少 DiT 引擎 libdit_engine.so（assets/creation/dit）"
+  },
+  "228": {
+    "zh": "加载创作模型失败",
+    "en": "Failed to load creation model",
+    "zhTW": "載入創作模型失敗"
+  },
+  "229": {
+    "zh": "缺少模型文件：$it",
+    "en": "Missing model file: $it",
+    "zhTW": "缺少模型檔案：$it"
+  },
+  "230": {
+    "zh": "缺少原生可执行引擎 libcreation_core.so",
+    "en": "Missing native execution engine libcreation_core.so",
+    "zhTW": "缺少原生可執行引擎 libcreation_core.so"
+  },
+  "231": {
+    "zh": "模型文件不完整：",
+    "en": "Incomplete model files:",
+    "zhTW": "模型檔案不完整："
+  },
+  "232": {
+    "zh": "缺少 QNN 运行库（assets/creation/qnnlibs 未打包）",
+    "en": "Missing QNN runtime libraries (assets/creation/qnnlibs not packaged)",
+    "zhTW": "缺少 QNN 執行時期函式庫（assets/creation/qnnlibs 未打包）"
+  },
+  "233": {
+    "zh": "该 SD1.5 模型没有 ${width}x$height.patch，无法在 ${width}px 生成；请用 512 或导入对应 patch",
+    "en": "This SD1.5 model has no ${width}x$height.patch and cannot generate at ${width}px; use 512 or import the matching patch",
+    "zhTW": "此 SD1.5 模型沒有 ${width}x$height.patch，無法在 ${width}px 生成；請使用 512 或匯入對應的 patch"
+  },
+  "234": {
+    "zh": "创造引擎启动失败（退出码 ${runCatching { target.exitValue() }.getOrDefault(-1)}）：",
+    "en": "Creation engine failed to start (exit code ${runCatching { target.exitValue() }.getOrDefault(-1)}):",
+    "zhTW": "創造引擎啟動失敗（退出碼 ${runCatching { target.exitValue() }.getOrDefault(-1)}）："
+  },
+  "235": {
+    "zh": "等待引擎启动被中断",
+    "en": "Wait for engine startup was interrupted",
+    "zhTW": "等待引擎啟動時被中斷"
+  },
+  "236": {
+    "zh": "创造引擎启动超时（${STARTUP_TIMEOUT_MS / 1000}s）：",
+    "en": "Creation engine startup timed out (${STARTUP_TIMEOUT_MS / 1000}s):",
+    "zhTW": "創造引擎啟動逾時（${STARTUP_TIMEOUT_MS / 1000}s）："
+  },
+  "237": {
+    "zh": "生成请求失败（HTTP $code）：${extractError(body)}",
+    "en": "Generation request failed (HTTP $code): ${extractError(body)}",
+    "zhTW": "生成請求失敗（HTTP $code）：${extractError(body)}"
+  },
+  "238": {
+    "zh": "生成失败：",
+    "en": "Generation failed:",
+    "zhTW": "生成失敗："
+  },
+  "239": {
+    "zh": "引擎没有返回生成结果：",
+    "en": "Engine returned no generation result:",
+    "zhTW": "引擎未回傳生成結果："
+  },
+  "240": {
+    "zh": "无响应内容",
+    "en": "No response content",
+    "zhTW": "無回應內容"
+  },
+  "241": {
+    "zh": "1. 准备 Local Dream 源码与子模块：git clone --recurse-submodules https://github.com/xororz/local-dream.git F:\\\\work\\\\gh\\\\local-dream",
+    "en": "1. Prepare the Local Dream source code and submodules: git clone --recurse-submodules https://github.com/xororz/local-dream.git F:\\\\work\\\\gh\\\\local-dream",
+    "zhTW": "1. 準備 Local Dream 原始碼與子模組：git clone --recurse-submodules https://github.com/xororz/local-dream.git F:\\\\work\\\\gh\\\\local-dream"
+  },
+  "242": {
+    "zh": "2. 安装 NDK r28（CMakePresets 默认 /data/android-ndk-r28，可改 ANDROID_NDK_ROOT）与 Qualcomm AI Runtime SDK 2.51.0.260929，导出 QNN_SDK_ROOT。",
+    "en": "2. Install NDK r28 (CMakePresets defaults to /data/android-ndk-r28; change ANDROID_NDK_ROOT if needed) and Qualcomm AI Runtime SDK 2.51.0.260929, then export QNN_SDK_ROOT.",
+    "zhTW": "2. 安裝 NDK r28（CMakePresets 預設 /data/android-ndk-r28，可改 ANDROID_NDK_ROOT）與 Qualcomm AI Runtime SDK 2.51.0.260929，並匯出 QNN_SDK_ROOT。"
+  },
+  "243": {
+    "zh": "3. 在 app/src/main/cpp 执行 bash build.sh（CMake 预设 android-release，Ninja，arm64-v8a，android-21，c++_static）。",
+    "en": "3. Run bash build.sh in app/src/main/cpp (CMake preset android-release, Ninja, arm64-v8a, android-21, c++_static).",
+    "zhTW": "3. 在 app/src/main/cpp 執行 bash build.sh（CMake 預設 android-release、Ninja、arm64-v8a、android-21、c++_static）。"
+  },
+  "244": {
+    "zh": "4. 把 build/android/bin/arm64-v8a/libstable_diffusion_core.so 复制为 app/src/main/jniLibs/arm64-v8a/libcreation_core.so。",
+    "en": "4. Copy build/android/bin/arm64-v8a/libstable_diffusion_core.so as app/src/main/jniLibs/arm64-v8a/libcreation_core.so.",
+    "zhTW": "4. 將 build/android/bin/arm64-v8a/libstable_diffusion_core.so 複製為 app/src/main/jniLibs/arm64-v8a/libcreation_core.so。"
+  },
+  "245": {
+    "zh": "5. 把 libdit_engine.so 与 FastRPC skel 放进 app/src/main/assets/creation/dit/（引擎本体复制到 files/creation/dit，skel 复制到 files/creation/runtime_libs）。",
+    "en": "5. Put libdit_engine.so and the FastRPC skel into app/src/main/assets/creation/dit/ (copy the engine itself to files/creation/dit, and the skel to files/creation/runtime_libs).",
+    "zhTW": "5. 將 libdit_engine.so 與 FastRPC skel 放進 app/src/main/assets/creation/dit/（引擎本體複製到 files/creation/dit，skel 複製到 files/creation/runtime_libs）。"
+  },
+  "246": {
+    "zh": "6. 把 QNN SDK 的 libQnnHtp.so、libQnnSystem.so 与 libQnnHtpV68..V85*.so（含 skel）放进 app/src/main/assets/creation/qnnlibs/。",
+    "en": "6. Put the QNN SDK's libQnnHtp.so, libQnnSystem.so and libQnnHtpV68..V85*.so (including skel) into app/src/main/assets/creation/qnnlibs/.",
+    "zhTW": "6. 將 QNN SDK 的 libQnnHtp.so、libQnnSystem.so 與 libQnnHtpV68..V85*.so（含 skel）放進 app/src/main/assets/creation/qnnlibs/。"
+  },
+  "247": {
+    "zh": "7. 没有 QNN SDK 时，可拆 LocalDream_armv8a_*.apk：lib/arm64-v8a/libstable_diffusion_core.so → libcreation_core.so，lib/arm64-v8a/libdit_engine.so → assets/creation/dit/。",
+    "en": "7. Without the QNN SDK, you can extract from LocalDream_armv8a_*.apk: lib/arm64-v8a/libstable_diffusion_core.so → libcreation_core.so, lib/arm64-v8a/libdit_engine.so → assets/creation/dit/.",
+    "zhTW": "7. 沒有 QNN SDK 時，可拆解 LocalDream_armv8a_*.apk：lib/arm64-v8a/libstable_diffusion_core.so → libcreation_core.so，lib/arm64-v8a/libdit_engine.so → assets/creation/dit/。"
+  },
+  "248": {
+    "zh": "8. Lead 按 docs/creation-handoff.md 第 3 节添加 Manifest 权限（EXECUTE_PRIVATE_BINARY 等），然后在同一 checkout 上串行编译。",
+    "en": "8. Lead adds the Manifest permissions (EXECUTE_PRIVATE_BINARY, etc.) per section 3 of docs/creation-handoff.md, then builds serially on the same checkout.",
+    "zhTW": "8. Lead 依 docs/creation-handoff.md 第 3 節加入 Manifest 權限（EXECUTE_PRIVATE_BINARY 等），再在同一 checkout 上依序編譯。"
+  },
+  "249": {
+    "zh": "9. 下载任一内置模型（创造页 → 模型库 → 下载），或把 Local Dream 模型目录打成 zip 再本地导入。",
+    "en": "9. Download any built-in model (Creation page → Model library → Download), or zip up the Local Dream model directory and import it locally.",
+    "zhTW": "9. 下載任一內建模型（創造頁 → 模型庫 → 下載），或將 Local Dream 模型目錄打成 zip 再匯入本機。"
+  },
+  "250": {
+    "zh": "10. 重新打开创造页，引擎状态应显示「就绪」，再点生成。",
+    "en": "10. Reopen the Creation page; the engine status should show \"Ready\", then tap Generate.",
+    "zhTW": "10. 重新開啟創造頁，引擎狀態應顯示「就緒」，再點選生成。"
+  },
+  "251": {
+    "zh": "无法创建相册条目",
+    "en": "Unable to create album entry",
+    "zhTW": "無法建立相簿項目"
+  },
+  "252": {
+    "zh": "无法写入相册",
+    "en": "Unable to write to album",
+    "zhTW": "無法寫入相簿"
+  },
+  "253": {
+    "zh": "已保存到相册 Pictures/$ALBUM/$name",
+    "en": "Saved to album Pictures/$ALBUM/$name",
+    "zhTW": "已儲存到相簿 Pictures/$ALBUM/$name"
+  },
+  "254": {
+    "zh": "需要存储权限才能保存到相册",
+    "en": "Storage permission is required to save to the album",
+    "zhTW": "需要儲存權限才能儲存到相簿"
+  },
+  "255": {
+    "zh": "无法写入公共相册，已保存到应用目录：${target.absolutePath}",
+    "en": "Unable to write to the public album; saved to the app directory: ${target.absolutePath}",
+    "zhTW": "無法寫入公開相簿，已儲存到應用程式目錄：${target.absolutePath}"
+  },
+  "256": {
+    "zh": "布局完整",
+    "en": "Layout complete",
+    "zhTW": "版面完整"
+  },
+  "257": {
+    "zh": "缺少文件：",
+    "en": "Missing files: ",
+    "zhTW": "缺少檔案："
+  },
+  "258": {
+    "zh": "dit.safetensors 或 dit.gguf",
+    "en": "dit.safetensors or dit.gguf",
+    "zhTW": "dit.safetensors 或 dit.gguf"
+  },
+  "259": {
+    "zh": "dit.safetensors 或 dit.gguf、",
+    "en": "dit.safetensors or dit.gguf, ",
+    "zhTW": "dit.safetensors 或 dit.gguf、"
+  },
+  "260": {
+    "zh": "复制 zip…",
+    "en": "Copy zip…",
+    "zhTW": "複製 zip…"
+  },
+  "261": {
+    "zh": "无法读取所选文件",
+    "en": "Unable to read the selected file",
+    "zhTW": "無法讀取所選檔案"
+  },
+  "262": {
+    "zh": "导入失败：${t.message ?: t.javaClass.simpleName}",
+    "en": "Import failed: ${t.message ?: t.javaClass.simpleName}",
+    "zhTW": "匯入失敗：${t.message ?: t.javaClass.simpleName}"
+  },
+  "263": {
+    "zh": "zip 文件不存在或为空",
+    "en": "The zip file does not exist or is empty",
+    "zhTW": "zip 檔案不存在或為空"
+  },
+  "264": {
+    "zh": "存储空间不足：需要约 ${CreationFormat.bytes(needed)}，剩余 ${CreationFormat.bytes(free)}",
+    "en": "Insufficient storage: about ${CreationFormat.bytes(needed)} required, ${CreationFormat.bytes(free)} remaining",
+    "zhTW": "儲存空間不足：需要約 ${CreationFormat.bytes(needed)}，剩餘 ${CreationFormat.bytes(free)}"
+  },
+  "265": {
+    "zh": "校验模型布局…",
+    "en": "Validating model layout…",
+    "zhTW": "檢查模型結構…"
+  },
+  "266": {
+    "zh": "解压失败：${t.message ?: t.javaClass.simpleName}",
+    "en": "Extraction failed: ${t.message ?: t.javaClass.simpleName}",
+    "zhTW": "解壓失敗：${t.message ?: t.javaClass.simpleName}"
+  },
+  "267": {
+    "zh": "压缩包内没有可识别的模型文件",
+    "en": "No recognizable model files found in the archive",
+    "zhTW": "壓縮檔內沒有可識別的模型檔案"
+  },
+  "268": {
+    "zh": "无法识别模型类型。请手动选择类型后重试。",
+    "en": "Model type not recognized. Please select the type manually and try again.",
+    "zhTW": "無法識別模型類型。請手動選擇類型後重試。"
+  },
+  "269": {
+    "zh": "SD1.5 需要 tokenizer.json + clip_v2.mnn/bin + unet.mnn/bin；",
+    "en": "SD1.5 requires tokenizer.json + clip_v2.mnn/bin + unet.mnn/bin;",
+    "zhTW": "SD1.5 需要 tokenizer.json + clip_v2.mnn/bin + unet.mnn/bin；"
+  },
+  "270": {
+    "zh": "SDXL 需要 clip.mnn + clip_2.mnn + unet.mnn/bin。",
+    "en": "SDXL requires clip.mnn + clip_2.mnn + unet.mnn/bin.",
+    "zhTW": "SDXL 需要 clip.mnn + clip_2.mnn + unet.mnn/bin。"
+  },
+  "271": {
+    "zh": "所选类型「${forcedType.label}」与文件不匹配",
+    "en": "The selected type \"${forcedType.label}\" does not match the files",
+    "zhTW": "所選類型「${forcedType.label}」與檔案不符"
+  },
+  "272": {
+    "zh": "模型文件不完整（${type.label}）",
+    "en": "Incomplete model files (${type.label})",
+    "zhTW": "模型檔案不完整（${type.label}）"
+  },
+  "273": {
+    "zh": "创造模型",
+    "en": "Create model",
+    "zhTW": "建立模型"
+  },
+  "274": {
+    "zh": "无法替换已有模型目录：${dest.name}",
+    "en": "Unable to replace the existing model directory: ${dest.name}",
+    "zhTW": "無法取代既有模型目錄：${dest.name}"
+  },
+  "275": {
+    "zh": "无法写入模型目录",
+    "en": "Unable to write to the model directory",
+    "zhTW": "無法寫入模型目錄"
+  },
+  "276": {
+    "zh": "模型已安装但索引失败，请重新打开创造页",
+    "en": "The model was installed but indexing failed. Please reopen the Creation page.",
+    "zhTW": "模型已安裝但索引失敗，請重新開啟創造頁"
+  },
+  "277": {
+    "zh": "准备原生运行库失败：${t.message}",
+    "en": "Failed to prepare the native runtime: ${t.message}",
+    "zhTW": "準備原生執行庫失敗：${t.message}"
+  },
+  "278": {
+    "zh": "已准备 ${target.name}",
+    "en": "${target.name} is ready",
+    "zhTW": "已準備 ${target.name}"
+  },
+  "279": {
+    "zh": "解压 ${entry.name.substringAfterLast('/')}…",
+    "en": "Extracting ${entry.name.substringAfterLast('/')}…",
+    "zhTW": "解壓 ${entry.name.substringAfterLast('/')}…"
+  },
+  "280": {
+    "zh": "正在采样",
+    "en": "Sampling",
+    "zhTW": "取樣中"
+  },
+  "281": {
+    "zh": "全部",
+    "en": "All",
+    "zhTW": "全部"
+  },
+  "282": {
+    "zh": "已安装",
+    "en": "Installed",
+    "zhTW": "已安裝"
+  },
+  "283": {
+    "zh": "需要 Qualcomm 骁龙设备（QNN NPU）",
+    "en": "Requires a Qualcomm Snapdragon device (QNN NPU)",
+    "zhTW": "需要 Qualcomm 驍龍裝置（QNN NPU）"
+  },
+  "284": {
+    "zh": "需要 SM8650 / SM8750 / SM8850 等 SDXL NPU 机型",
+    "en": "Requires an SDXL NPU device such as SM8650 / SM8750 / SM8850",
+    "zhTW": "需要 SM8650 / SM8750 / SM8850 等 SDXL NPU 機型"
+  },
+  "285": {
+    "zh": "需要 SM8750（骁龙 8 Elite）或更新机型",
+    "en": "Requires SM8750 (Snapdragon 8 Elite) or newer",
+    "zhTW": "需要 SM8750（驍龍 8 Elite）或更新機型"
+  },
+  "286": {
+    "zh": "请先安装并选择一个创造模型",
+    "en": "Install and select a creation model first",
+    "zhTW": "請先安裝並選擇一個創作模型"
+  },
+  "287": {
+    "zh": "创造引擎未就绪：\\n",
+    "en": "Creation engine not ready:\\n",
+    "zhTW": "創作引擎未就緒：\\n"
+  },
+  "288": {
+    "zh": "加载模型失败：${it.message ?: \"未知错误\"}",
+    "en": "Failed to load model: ${it.message ?: \"未知错误\"}",
+    "zhTW": "載入模型失敗：${it.message ?: \"未知错误\"}"
+  },
+  "289": {
+    "zh": "已释放创造引擎内存",
+    "en": "Creation engine memory released",
+    "zhTW": "已釋放創作引擎記憶體"
+  },
+  "290": {
+    "zh": "请先点击「加载模型」，加载完成后再生成",
+    "en": "Tap \"Load Model\" first, then generate once loading completes",
+    "zhTW": "請先點擊「載入模型」，載入完成後再生成"
+  },
+  "291": {
+    "zh": "请先输入提示词",
+    "en": "Enter a prompt first",
+    "zhTW": "請先輸入提示詞"
+  },
+  "292": {
+    "zh": "已停止生成",
+    "en": "Generation stopped",
+    "zhTW": "已停止生成"
+  },
+  "293": {
+    "zh": "生成失败：${outcome.message}",
+    "en": "Generation failed: ${outcome.message}",
+    "zhTW": "生成失敗：${outcome.message}"
+  },
+  "294": {
+    "zh": "创造引擎不可用：\\n",
+    "en": "Creation engine unavailable:\\n",
+    "zhTW": "創作引擎不可用：\\n"
+  },
+  "295": {
+    "zh": "保存失败：${t.message ?: \"未知错误\"}",
+    "en": "Save failed: ${t.message ?: \"未知错误\"}",
+    "zhTW": "儲存失敗：${t.message ?: \"未知错误\"}"
+  },
+  "296": {
+    "zh": "导入失败：${it.message ?: \"未知错误\"}",
+    "en": "Import failed: ${it.message ?: \"未知错误\"}",
+    "zhTW": "匯入失敗：${it.message ?: \"未知错误\"}"
+  },
+  "297": {
+    "zh": "校验 ${file.name}…",
+    "en": "Verifying ${file.name}…",
+    "zhTW": "驗證 ${file.name}…"
+  },
+  "298": {
+    "zh": "已删除 ${file.name}",
+    "en": "Deleted ${file.name}",
+    "zhTW": "已刪除 ${file.name}"
+  },
+  "299": {
+    "zh": "已安装 ${model.name}（${model.backend.label}）",
+    "en": "Installed ${model.name} (${model.backend.label})",
+    "zhTW": "已安裝 ${model.name}（${model.backend.label}）"
+  },
+  "300": {
+    "zh": "这是一个 DiT 模型包，但没有 Local Dream 的类型标记文件。",
+    "en": "This is a DiT model package, but it has no Local Dream type marker file.",
+    "zhTW": "這是一個 DiT 模型包，但沒有 Local Dream 的類型標記檔案。"
+  },
+  "301": {
+    "zh": "请在导入时手动选择 Z-Image / Klein / Qwen Image / Krea 2 类型后重试。",
+    "en": "Please manually select the Z-Image / Klein / Qwen Image / Krea 2 type when importing, then retry.",
+    "zhTW": "請在匯入時手動選擇 Z-Image / Klein / Qwen Image / Krea 2 類型後重試。"
+  },
+  "303": {
+    "zh": "此模型无法在当前设备运行：${CreationDevice.unsupportedReason(spec)}",
+    "en": "This model cannot run on the current device: ${CreationDevice.unsupportedReason(spec)}",
+    "zhTW": "此模型無法在目前裝置上執行：${CreationDevice.unsupportedReason(spec)}"
+  },
+  "304": {
+    "zh": "准备下载…",
+    "en": "Preparing to download…",
+    "zhTW": "準備下載…"
+  },
+  "305": {
+    "zh": "需选择类型",
+    "en": "Type selection required",
+    "zhTW": "需選擇類型"
+  },
+  "306": {
+    "zh": "下载失败：${t.message ?: \"未知错误\"}",
+    "en": "Download failed: ${t.message ?: \"Unknown error\"}",
+    "zhTW": "下載失敗：${t.message ?: \"未知錯誤\"}"
+  },
+  "307": {
+    "zh": "正在取消…",
+    "en": "Cancelling…",
+    "zhTW": "正在取消…"
+  },
+  "308": {
+    "zh": "正在生成或下载，暂时不能删除模型",
+    "en": "Generating or downloading; models cannot be deleted right now",
+    "zhTW": "正在生成或下載，暫時無法刪除模型"
+  },
+  "309": {
+    "zh": "已删除 ${model.name}",
+    "en": "Deleted ${model.name}",
+    "zhTW": "已刪除 ${model.name}"
+  },
+  "310": {
+    "zh": "删除失败：${model.name}",
+    "en": "Failed to delete: ${model.name}",
+    "zhTW": "刪除失敗：${model.name}"
+  },
+  "311": {
+    "zh": "请输入仓库关键词，例如 sdxl、anythingv5",
+    "en": "Enter a repository keyword, e.g. sdxl, anythingv5",
+    "zhTW": "請輸入倉庫關鍵字，例如 sdxl、anythingv5"
+  },
+  "312": {
+    "zh": "没有结果，或当前网络无法访问 HuggingFace / hf-mirror",
+    "en": "No results, or the current network cannot reach HuggingFace / hf-mirror",
+    "zhTW": "沒有結果，或目前網路無法存取 HuggingFace / hf-mirror"
+  },
+  "313": {
+    "zh": "搜索失败：${t.message ?: \"网络错误\"}",
+    "en": "Search failed: ${t.message ?: \"Network error\"}",
+    "zhTW": "搜尋失敗：${t.message ?: \"網路錯誤\"}"
+  },
+  "314": {
+    "zh": "该仓库没有 .zip 格式的本地模型包，无法直接导入",
+    "en": "This repository has no .zip local model package and cannot be imported directly",
+    "zhTW": "該倉庫沒有 .zip 格式的本地模型包，無法直接匯入"
+  },
+  "315": {
+    "zh": "读取仓库失败：${t.message ?: \"网络错误\"}",
+    "en": "Failed to read repository: ${t.message ?: \"Network error\"}",
+    "zhTW": "讀取倉庫失敗：${t.message ?: \"網路錯誤\"}"
+  },
+  "316": {
+    "zh": "${model.displayName.removeSuffix(\".gguf\")} · 并行",
+    "en": "${model.displayName.removeSuffix(\".gguf\")} · Parallel",
+    "zhTW": "${model.displayName.removeSuffix(\".gguf\")} · 並行"
+  },
+  "317": {
+    "zh": "清单地址必须是 http:// 或 https://",
+    "en": "Manifest URL must be http:// or https://",
+    "zhTW": "清單地址必須是 http:// 或 https://"
+  },
+  "318": {
+    "zh": "manifest 缺少 size",
+    "en": "manifest is missing size",
+    "zhTW": "manifest 缺少 size"
+  },
+  "319": {
+    "zh": "$modelName (远程)",
+    "en": "$modelName (remote)",
+    "zhTW": "$modelName (遠端)"
+  },
+  "320": {
+    "zh": "远端返回 HTTP $code",
+    "en": "Remote returned HTTP $code",
+    "zhTW": "遠端回傳 HTTP $code"
+  },
+  "321": {
+    "zh": "远端 header 只收到 $got/$length 字节",
+    "en": "Only received $got/$length bytes of the remote header",
+    "zhTW": "遠端 header 僅收到 $got/$length 位元組"
+  },
+  "322": {
+    "zh": "应用 + 引擎",
+    "en": "App + Engine",
+    "zhTW": "應用程式 + 引擎"
+  },
+  "323": {
+    "zh": "无法打开 zip 文件",
+    "en": "Cannot open zip file",
+    "zhTW": "無法開啟 zip 檔案"
+  },
+  "324": {
+    "zh": "zip 里没有 engine.json",
+    "en": "No engine.json in zip",
+    "zhTW": "zip 中沒有 engine.json"
+  },
+  "325": {
+    "zh": "engine.json 不是有效的 JSON",
+    "en": "engine.json is not valid JSON",
+    "zhTW": "engine.json 不是有效的 JSON"
+  },
+  "326": {
+    "zh": "engine.json 的 id 非法（仅 a-z 0-9 . _ -）",
+    "en": "Invalid id in engine.json (a-z 0-9 . _ - only)",
+    "zhTW": "engine.json 的 id 非法（僅限 a-z 0-9 . _ -）"
+  },
+  "327": {
+    "zh": "id「$id」与内置引擎冲突，请换一个 id",
+    "en": "The id 「$id」 conflicts with a built-in engine, please choose another id",
+    "zhTW": "id「$id」與內建引擎衝突，請換一個 id"
+  },
+  "328": {
+    "zh": "engine.json 的 binary 非法",
+    "en": "Invalid binary in engine.json",
+    "zhTW": "engine.json 的 binary 非法"
+  },
+  "329": {
+    "zh": "zip 里没有任何架构的引擎二进制：bin/<架构>/$binaryName",
+    "en": "No engine binary for any architecture in the zip: bin/<arch>/$binaryName",
+    "zhTW": "zip 中沒有任何架構的引擎二進位：bin/<架構>/$binaryName"
+  },
+  "330": {
+    "zh": "引擎二进制不是有效的 ELF 文件",
+    "en": "Engine binary is not a valid ELF file",
+    "zhTW": "引擎二進位不是有效的 ELF 檔案"
+  },
+  "331": {
+    "zh": "引擎包已解压但无法加载（检查 apiFlavor/二进制）",
+    "en": "Engine package extracted but could not be loaded (check apiFlavor/binary)",
+    "zhTW": "引擎套件已解壓縮但無法載入（請檢查 apiFlavor/二進位）"
+  },
+  "332": {
+    "zh": "导入失败",
+    "en": "Import failed",
+    "zhTW": "匯入失敗"
+  },
+  "333": {
+    "zh": "zip 条目过多",
+    "en": "Too many zip entries",
+    "zhTW": "zip 項目過多"
+  },
+  "334": {
+    "zh": "zip 路径非法：${entry.name}",
+    "en": "Invalid zip path: ${entry.name}",
+    "zhTW": "zip 路徑非法：${entry.name}"
+  },
+  "335": {
+    "zh": "引擎包解压后超过 512 MiB",
+    "en": "Engine package exceeds 512 MiB after extraction",
+    "zhTW": "引擎套件解壓縮後超過 512 MiB"
+  },
+  "336": {
+    "zh": "zip 路径越界",
+    "en": "Zip path out of bounds",
+    "zhTW": "zip 路徑越界"
+  },
+  "337": {
+    "zh": "引擎未启动",
+    "en": "Engine not started",
+    "zhTW": "引擎未啟動"
+  },
+  "338": {
+    "zh": "第 ${(layer + 1).coerceAtMost(nLayer)}/$nLayer 层",
+    "en": "Layer ${(layer + 1).coerceAtMost(nLayer)}/$nLayer",
+    "zhTW": "第 ${(layer + 1).coerceAtMost(nLayer)}/$nLayer 層"
+  },
+  "339": {
+    "zh": "当前设备（${registry.abi}）没有该引擎的二进制",
+    "en": "This device (${registry.abi}) has no binary for this engine",
+    "zhTW": "目前裝置（${registry.abi}）沒有此引擎的二進位檔"
+  },
+  "340": {
+    "zh": "该引擎包不含 ${registry.abi} 架构的二进制",
+    "en": "The engine package contains no binaries for the ${registry.abi} architecture",
+    "zhTW": "該引擎包不含 ${registry.abi} 架構的二進位檔"
+  },
+  "341": {
+    "zh": "找不到引擎二进制：${binary.name}",
+    "en": "Engine binary not found: ${binary.name}",
+    "zhTW": "找不到引擎二進位檔：${binary.name}"
+  },
+  "342": {
+    "zh": "引擎二进制没有执行权限",
+    "en": "The engine binary has no execute permission",
+    "zhTW": "引擎二進位檔沒有執行權限"
+  },
+  "343": {
+    "zh": "正在启动 ${engine.displayName}…",
+    "en": "Starting ${engine.displayName}…",
+    "zhTW": "正在啟動 ${engine.displayName}…"
+  },
+  "344": {
+    "zh": "[engine] 远程分片：本地代理 ${proxy.url}",
+    "en": "[engine] Remote shard: local proxy ${proxy.url}",
+    "zhTW": "[engine] 遠端分片：本機代理 ${proxy.url}"
+  },
+  "345": {
+    "zh": "[engine] 远程分片：直连 ${model.remoteRangeUrl}",
+    "en": "[engine] Remote shard: direct connection ${model.remoteRangeUrl}",
+    "zhTW": "[engine] 遠端分片：直連 ${model.remoteRangeUrl}"
+  },
+  "346": {
+    "zh": "[engine] 检测到 VirtualBox 环境，使用 --load-mode none 直接读取模型",
+    "en": "[engine] VirtualBox environment detected, using --load-mode none to read the model directly",
+    "zhTW": "[engine] 偵測到 VirtualBox 環境，使用 --load-mode none 直接讀取模型"
+  },
+  "347": {
+    "zh": "[engine] mmap 加载超时，改用 --load-mode none 直接读取重试…",
+    "en": "[engine] mmap load timed out, retrying with --load-mode none to read directly…",
+    "zhTW": "[engine] mmap 載入逾時，改用 --load-mode none 直接讀取重試…"
+  },
+  "348": {
+    "zh": "引擎启动失败",
+    "en": "Failed to start the engine",
+    "zhTW": "引擎啟動失敗"
+  },
+  "349": {
+    "zh": "${engine.displayName} 已就绪",
+    "en": "${engine.displayName} is ready",
+    "zhTW": "${engine.displayName} 已就緒"
+  },
+  "350": {
+    "zh": "副设备引擎没有进入监听状态\\n",
+    "en": "Secondary device engine did not enter listening state\\n",
+    "zhTW": "副裝置引擎未進入監聽狀態\\n"
+  },
+  "351": {
+    "zh": "副设备引擎已就绪，等待主设备",
+    "en": "Secondary device engine is ready, waiting for the primary device",
+    "zhTW": "副裝置引擎已就緒，等待主裝置"
+  },
+  "352": {
+    "zh": " · 全量微调",
+    "en": " · Full fine-tuning",
+    "zhTW": " · 全量微調"
+  },
+  "353": {
+    "zh": "$label：不存在",
+    "en": "$label: does not exist",
+    "zhTW": "$label：不存在"
+  },
+  "354": {
+    "zh": "$label：未找到 ${BINARY_NAMES.joinToString(\" / \")}",
+    "en": "$label: ${BINARY_NAMES.joinToString(\" / \")} not found",
+    "zhTW": "$label：未找到 ${BINARY_NAMES.joinToString(\" / \")}"
+  },
+  "355": {
+    "zh": "已找到训练后端",
+    "en": "Training backend found",
+    "zhTW": "已找到訓練後端"
+  },
+  "356": {
+    "zh": "未安装训练后端（本 APK 不内置训练二进制）",
+    "en": "Training backend not installed (this APK does not bundle training binaries)",
+    "zhTW": "未安裝訓練後端（本 APK 不內建訓練二進位檔）"
+  },
+  "357": {
+    "zh": "zip 里没有找到 ${BINARY_NAMES.joinToString(\" / \")}",
+    "en": "${BINARY_NAMES.joinToString(\" / \")} not found in the zip",
+    "zhTW": "zip 裡沒有找到 ${BINARY_NAMES.joinToString(\" / \")}"
+  },
+  "358": {
+    "zh": "二进制不可用",
+    "en": "Binary not available",
+    "zhTW": "二進位檔不可用"
+  },
+  "359": {
+    "zh": "解压成功但没有可执行的训练二进制",
+    "en": "Extraction succeeded but no executable training binary was found",
+    "zhTW": "解壓成功但沒有可執行的訓練二進位檔"
+  },
+  "360": {
+    "zh": "导入训练后端失败",
+    "en": "Failed to import training backend",
+    "zhTW": "匯入訓練後端失敗"
+  },
+  "361": {
+    "zh": "文件过小",
+    "en": "File too small",
+    "zhTW": "檔案過小"
+  },
+  "362": {
+    "zh": "${file.name} 不是有效二进制",
+    "en": "${file.name} is not a valid binary",
+    "zhTW": "${file.name} 不是有效的二進位檔"
+  },
+  "363": {
+    "zh": "非 ELF",
+    "en": "Not ELF",
+    "zhTW": "非 ELF"
+  },
+  "364": {
+    "zh": "${file.name} 不是 ELF 可执行文件",
+    "en": "${file.name} is not an ELF executable",
+    "zhTW": "${file.name} 不是 ELF 可執行檔"
+  },
+  "365": {
+    "zh": "架构不匹配（$name）",
+    "en": "Architecture mismatch ($name)",
+    "zhTW": "架構不符（$name）"
+  },
+  "366": {
+    "zh": "${file.name} 是为 $name 编译的，当前设备 ${Build.SUPPORTED_ABIS.firstOrNull() ?: \"?\"} 无法执行",
+    "en": "${file.name} is compiled for $name and cannot run on this device ${Build.SUPPORTED_ABIS.firstOrNull() ?: \"?\"}",
+    "zhTW": "${file.name} 是為 $name 編譯的，目前裝置 ${Build.SUPPORTED_ABIS.firstOrNull() ?: \"?\"} 無法執行"
+  },
+  "367": {
+    "zh": "无执行权限",
+    "en": "No execute permission",
+    "zhTW": "無執行權限"
+  },
+  "368": {
+    "zh": "${file.name} 没有执行权限",
+    "en": "${file.name} has no execute permission",
+    "zhTW": "${file.name} 沒有執行權限"
+  },
+  "369": {
+    "zh": "训练包解压后超过 2 GiB",
+    "en": "Training package exceeds 2 GiB after extraction",
+    "zhTW": "訓練包解壓後超過 2 GiB"
+  },
+  "370": {
+    "zh": "已检测到可执行训练后端。首次运行会加载模型并写 LoRA 适配器，训练期间请保持应用在前台。",
+    "en": "Executable training backend detected. The first run will load the model and write the LoRA adapter; keep the app in the foreground during training.",
+    "zhTW": "已偵測到可執行的訓練後端。首次執行會載入模型並寫入 LoRA 介接器，訓練期間請讓 App 保持在前景。"
+  },
+  "371": {
+    "zh": "本 APK 内置了 qvac llama-finetune-lora（arm64）用于 LoRA 训练；若当前设备不是 arm64，或资产缺失，则需要在下方导入训练后端 zip。",
+    "en": "This APK bundles qvac llama-finetune-lora (arm64) for LoRA training; if the device is not arm64 or the asset is missing, import the training backend zip below.",
+    "zhTW": "本 APK 內建 qvac llama-finetune-lora（arm64）用於 LoRA 訓練；若目前裝置不是 arm64，或資產缺失，則需在下方匯入訓練後端 zip。"
+  },
+  "372": {
+    "zh": "安装一个 LoRA 训练后端后即可在本页真实训练：\\n\\n",
+    "en": "Install a LoRA training backend to train for real on this page:\\n\\n",
+    "zhTW": "安裝 LoRA 訓練後端後即可在本頁實際訓練：\\n\\n"
+  },
+  "373": {
+    "zh": "1. 下载 qvac Android 训练包（arm64-v8a、Android 10+）：\\n",
+    "en": "1. Download the qvac Android training package (arm64-v8a, Android 10+):\\n",
+    "zhTW": "1. 下載 qvac Android 訓練包（arm64-v8a、Android 10+）：\\n"
+  },
+  "374": {
+    "zh": "2. 回到本页点「导入训练后端（zip）」，选择该 zip；",
+    "en": "2. Return to this page, tap \"Import training backend (zip)\" and select the zip;",
+    "zhTW": "2. 回到本頁點「匯入訓練後端（zip）」，選擇該 zip；"
+  },
+  "375": {
+    "zh": "文件会解压到 App 私有目录 files/finetune/backend/ 并自动 chmod +x。\\n",
+    "en": "The files will be extracted to the app-private directory files/finetune/backend/ and chmod +x will be applied automatically.\\n",
+    "zhTW": "檔案會解壓到 App 私有目錄 files/finetune/backend/ 並自動 chmod +x。\\n"
+  },
+  "376": {
+    "zh": "3. 也可以先在电脑上解压，把 bin/ 与全部 .so 重新打成 zip 后导入，",
+    "en": "3. Alternatively, extract it on a computer first, repackage bin/ and all .so files into a zip, then import it,",
+    "zhTW": "3. 也可以先在電腦上解壓，把 bin/ 與所有 .so 重新打包成 zip 後匯入，"
+  },
+  "377": {
+    "zh": "或用 adb push 到 /sdcard/Download 再从这里导入。\\n\\n",
+    "en": "or use adb push to /sdcard/Download and import it from here.\\n\\n",
+    "zhTW": "或用 adb push 到 /sdcard/Download 再從這裡匯入。\\n\\n"
+  },
+  "378": {
+    "zh": "注意：qvac 的 Android 包只提供 arm64-v8a；x86_64 模拟器上无法运行。",
+    "en": "Note: the qvac Android package only provides arm64-v8a; it cannot run on x86_64 emulators.",
+    "zhTW": "注意：qvac 的 Android 包只提供 arm64-v8a；在 x86_64 模擬器上無法執行。"
+  },
+  "379": {
+    "zh": "纯文本数据集不使用 --assistant-loss-only；qvac 会按普通文本训练。",
+    "en": "Plain-text datasets do not use --assistant-loss-only; qvac trains them as normal text.",
+    "zhTW": "純文字資料集不使用 --assistant-loss-only；qvac 會以一般文字訓練。"
+  },
+  "380": {
+    "zh": "qvac 后端用 --num-epochs 控制训练长度；「步数」用于进度参考，曲线只画引擎真实上报的 step/loss。",
+    "en": "The qvac backend uses --num-epochs to control training length; \"steps\" is for progress reference only, and the curve plots only the step/loss actually reported by the engine.",
+    "zhTW": "qvac 後端以 --num-epochs 控制訓練長度；「步數」僅供進度參考，曲線只繪製引擎實際回報的 step/loss。"
+  },
+  "381": {
+    "zh": "--fa off 是 qvac Android/Vulkan 构建的要求（Vulkan 暂不支持 flash attention）。",
+    "en": "--fa off is required for qvac Android/Vulkan builds (Vulkan does not support flash attention yet).",
+    "zhTW": "--fa off 是 qvac Android/Vulkan 建置的要求（Vulkan 暫不支援 flash attention）。"
+  },
+  "382": {
+    "zh": "旧版 llama-finetune 通过 --n-iter 控制步数，不支持 --lora-modules / --output-adapter。",
+    "en": "The legacy llama-finetune controls the step count with --n-iter and does not support --lora-modules / --output-adapter.",
+    "zhTW": "舊版 llama-finetune 以 --n-iter 控制步數，不支援 --lora-modules / --output-adapter。"
+  },
+  "383": {
+    "zh": "旧版 llama-finetune 只接受纯文本训练集；Chat JSONL 需要先转换成 txt。",
+    "en": "The legacy llama-finetune accepts plain-text training sets only; Chat JSONL must first be converted to txt.",
+    "zhTW": "舊版 llama-finetune 只接受純文字訓練集；Chat JSONL 需先轉換成 txt。"
+  },
+  "384": {
+    "zh": "当前二进制是 llama-finetune（全量微调），内存占用远高于 LoRA；手机建议改用 llama-finetune-lora。",
+    "en": "The current binary is llama-finetune (full fine-tuning), which uses far more memory than LoRA; for phones, llama-finetune-lora is recommended instead.",
+    "zhTW": "目前的二進位檔是 llama-finetune（全量微調），記憶體用量遠高於 LoRA；手機建議改用 llama-finetune-lora。"
+  },
+  "385": {
+    "zh": "学习率 ${FineTuneConfig.formatLearningRate(config.learningRate)} · rank ${config.loraRank} · alpha ${config.loraAlpha} · ctx ${config.contextLength}",
+    "en": "Learning rate ${FineTuneConfig.formatLearningRate(config.learningRate)} · rank ${config.loraRank} · alpha ${config.loraAlpha} · ctx ${config.contextLength}",
+    "zhTW": "學習率 ${FineTuneConfig.formatLearningRate(config.learningRate)} · rank ${config.loraRank} · alpha ${config.loraAlpha} · ctx ${config.contextLength}"
+  },
+  "386": {
+    "zh": "qvac：--num-epochs ${config.epochs}（步数 ${config.steps} 仅作进度参考）",
+    "en": "qvac: --num-epochs ${config.epochs} (steps ${config.steps} for progress reference only)",
+    "zhTW": "qvac：--num-epochs ${config.epochs}（步數 ${config.steps} 僅作進度參考）"
+  },
+  "387": {
+    "zh": "qvac-fabric-llm-finetune / llama.cpp LoRA 分支",
+    "en": "qvac-fabric-llm-finetune / llama.cpp LoRA branch",
+    "zhTW": "qvac-fabric-llm-finetune / llama.cpp LoRA 分支"
+  },
+  "388": {
+    "zh": "2024 年前的 llama-finetune 示例（已从上游移除）",
+    "en": "llama-finetune examples from before 2024 (removed from upstream)",
+    "zhTW": "2024 年前的 llama-finetune 範例（已從上游移除）"
+  },
+  "389": {
+    "zh": "请选择一个 GGUF 模型",
+    "en": "Please select a GGUF model",
+    "zhTW": "請選擇一個 GGUF 模型"
+  },
+  "390": {
+    "zh": "请选择训练数据集",
+    "en": "Please select a training dataset",
+    "zhTW": "請選擇訓練資料集"
+  },
+  "391": {
+    "zh": "学习率需在 (0, 1] 之间",
+    "en": "The learning rate must be in (0, 1]",
+    "zhTW": "學習率需在 (0, 1] 之間"
+  },
+  "392": {
+    "zh": "步数需在 1–200000 之间",
+    "en": "Steps must be between 1 and 200000",
+    "zhTW": "步數需在 1–200000 之間"
+  },
+  "393": {
+    "zh": "上下文长度需在 32–32768 之间",
+    "en": "Context length must be between 32 and 32768",
+    "zhTW": "上下文長度需在 32–32768 之間"
+  },
+  "394": {
+    "zh": "LoRA rank 需在 1–256 之间",
+    "en": "LoRA rank must be between 1 and 256",
+    "zhTW": "LoRA rank 需在 1–256 之間"
+  },
+  "395": {
+    "zh": "LoRA alpha 需在 1–512 之间",
+    "en": "LoRA alpha must be between 1 and 512",
+    "zhTW": "LoRA alpha 需在 1–512 之間"
+  },
+  "396": {
+    "zh": "批大小需在 1–4096 之间",
+    "en": "Batch size must be between 1 and 4096",
+    "zhTW": "批次大小需在 1–4096 之間"
+  },
+  "397": {
+    "zh": "训练轮数需在 1–200 之间",
+    "en": "Epochs must be between 1 and 200",
+    "zhTW": "訓練輪數需在 1–200 之間"
+  },
+  "398": {
+    "zh": "线程数需在 1–$maxThreads 之间",
+    "en": "Thread count must be between 1 and $maxThreads",
+    "zhTW": "執行緒數需在 1–$maxThreads 之間"
+  },
+  "399": {
+    "zh": "GPU 层数需在 0–999 之间",
+    "en": "GPU layers must be between 0 and 999",
+    "zhTW": "GPU 層數需在 0–999 之間"
+  },
+  "400": {
+    "zh": "检查点间隔需在 0–100000 之间",
+    "en": "Checkpoint interval must be between 0 and 100000",
+    "zhTW": "檢查點間隔需介於 0–100000 之間"
+  },
+  "401": {
+    "zh": "LoRA 目标模块不能为空",
+    "en": "LoRA target modules cannot be empty",
+    "zhTW": "LoRA 目標模組不可為空"
+  },
+  "402": {
+    "zh": "LoRA 目标模块只能包含 a-z 0-9 _",
+    "en": "LoRA target modules may only contain a-z 0-9 _",
+    "zhTW": "LoRA 目標模組只能包含 a-z 0-9 _"
+  },
+  "403": {
+    "zh": "未开始",
+    "en": "Not started",
+    "zhTW": "未開始"
+  },
+  "404": {
+    "zh": "数据集不可用",
+    "en": "Dataset unavailable",
+    "zhTW": "資料集不可用"
+  },
+  "405": {
+    "zh": "训练后端未安装",
+    "en": "Training backend not installed",
+    "zhTW": "訓練後端未安裝"
+  },
+  "406": {
+    "zh": "安装训练后端并选择数据集后显示完整命令。\\n",
+    "en": "The full command will be shown after installing the training backend and selecting a dataset.\n",
+    "zhTW": "安裝訓練後端並選擇資料集後將顯示完整指令。\n"
+  },
+  "407": {
+    "zh": "正在导入数据集…",
+    "en": "Importing dataset…",
+    "zhTW": "正在匯入資料集…"
+  },
+  "408": {
+    "zh": "数据集已导入：${info.name} · ${info.summary}",
+    "en": "Dataset imported: ${info.name} · ${info.summary}",
+    "zhTW": "資料集已匯入：${info.name} · ${info.summary}"
+  },
+  "409": {
+    "zh": "导入数据集失败",
+    "en": "Failed to import dataset",
+    "zhTW": "匯入資料集失敗"
+  },
+  "410": {
+    "zh": "已载入示例数据集：$info.name · $info.summary",
+    "en": "Loaded sample dataset: $info.name · $info.summary",
+    "zhTW": "已載入範例資料集：$info.name · $info.summary"
+  },
+  "411": {
+    "zh": "示例数据集不可用",
+    "en": "Sample dataset unavailable",
+    "zhTW": "範例資料集不可用"
+  },
+  "412": {
+    "zh": "检查训练后端时出错：${t.message ?: \"未知错误\"}",
+    "en": "Error checking training backend: ${t.message ?: \"Unknown error\"}",
+    "zhTW": "檢查訓練後端時出錯：${t.message ?: \"未知錯誤\"}"
+  },
+  "413": {
+    "zh": "训练后端已就绪：${binary.label}",
+    "en": "Training backend ready: ${binary.label}",
+    "zhTW": "訓練後端已就緒：${binary.label}"
+  },
+  "414": {
+    "zh": "正在导入训练后端…",
+    "en": "Importing training backend…",
+    "zhTW": "正在匯入訓練後端…"
+  },
+  "415": {
+    "zh": "训练后端已安装：${binary.label}",
+    "en": "Training backend installed: ${binary.label}",
+    "zhTW": "訓練後端已安裝：${binary.label}"
+  },
+  "416": {
+    "zh": "已删除导入的训练后端",
+    "en": "Imported training backend removed",
+    "zhTW": "已刪除匯入的訓練後端"
+  },
+  "417": {
+    "zh": "训练后端未安装：请先导入 llama-finetune-lora（见下方安装说明）",
+    "en": "Training backend not installed: import llama-finetune-lora first (see installation instructions below)",
+    "zhTW": "訓練後端未安裝：請先匯入 llama-finetune-lora（見下方安裝說明）"
+  },
+  "418": {
+    "zh": "数据集不可用：${dataset?.error ?: \"请选择数据集\"}",
+    "en": "Dataset unavailable: ${dataset?.error ?: \"Please select a dataset\"}",
+    "zhTW": "資料集不可用：${dataset?.error ?: \"請選擇資料集\"}"
+  },
+  "419": {
+    "zh": "模型文件不存在：${config.modelPath}",
+    "en": "Model file not found: ${config.modelPath}",
+    "zhTW": "模型檔案不存在：${config.modelPath}"
+  },
+  "420": {
+    "zh": "警告：旧版 finetune 只接受纯文本；JSONL 可能无法解析。",
+    "en": "Warning: legacy finetune only accepts plain text; JSONL may fail to parse.",
+    "zhTW": "警告：舊版 finetune 只接受純文字；JSONL 可能無法解析。"
+  },
+  "421": {
+    "zh": "无法创建输出目录：${runDir.absolutePath}",
+    "en": "Cannot create output directory: ${runDir.absolutePath}",
+    "zhTW": "無法建立輸出目錄：${runDir.absolutePath}"
+  },
+  "422": {
+    "zh": "准备训练数据失败：${t.message ?: \"无法转换数据集\"}",
+    "en": "Failed to prepare training data: ${t.message ?: \"Unable to convert dataset\"}",
+    "zhTW": "準備訓練資料失敗：${t.message ?: \"無法轉換資料集\"}"
+  },
+  "423": {
+    "zh": "数据集已转换：${dataset.format.label} → ChatML（${prepared.name}）",
+    "en": "Dataset converted: ${dataset.format.label} → ChatML（${prepared.name}）",
+    "zhTW": "資料集已轉換：${dataset.format.label} → ChatML（${prepared.name}）"
+  },
+  "424": {
+    "zh": "diskinfer LoRA 微调",
+    "en": "diskinfer LoRA fine-tuning",
+    "zhTW": "diskinfer LoRA 微調"
+  },
+  "425": {
+    "zh": "时间：${SimpleDateFormat(\"yyyy-MM-dd HH:mm:ss\", Locale.US).format(Date())}",
+    "en": "Time: ${SimpleDateFormat(\"yyyy-MM-dd HH:mm:ss\", Locale.US).format(Date())}",
+    "zhTW": "時間：${SimpleDateFormat(\"yyyy-MM-dd HH:mm:ss\", Locale.US).format(Date())}"
+  },
+  "426": {
+    "zh": "模型：${config.modelPath}",
+    "en": "Model: ${config.modelPath}",
+    "zhTW": "模型：${config.modelPath}"
+  },
+  "427": {
+    "zh": "数据集：${dataset.path}（${dataset.summary}）",
+    "en": "Dataset: ${dataset.path}（${dataset.summary}）",
+    "zhTW": "資料集：${dataset.path}（${dataset.summary}）"
+  },
+  "428": {
+    "zh": "后端：${binary.path}（${binary.dialect.label}${if (binary.fullFineTune) \" · 全量微调\" else \"\"}）",
+    "en": "Backend: ${binary.path}（${binary.dialect.label}${if (binary.fullFineTune) \" · Full fine-tune\" else \"\"}）",
+    "zhTW": "後端：${binary.path}（${binary.dialect.label}${if (binary.fullFineTune) \" · 全量微調\" else \"\"}）"
+  },
+  "429": {
+    "zh": "输出：$runDir",
+    "en": "Output: $runDir",
+    "zhTW": "輸出：$runDir"
+  },
+  "430": {
+    "zh": "命令：${command.display}",
+    "en": "Command: ${command.display}",
+    "zhTW": "指令：${command.display}"
+  },
+  "431": {
+    "zh": "说明：$it",
+    "en": "Note: $it",
+    "zhTW": "說明：$it"
+  },
+  "432": {
+    "zh": "启动训练进程…",
+    "en": "Starting training process…",
+    "zhTW": "啟動訓練處理程序…"
+  },
+  "433": {
+    "zh": "无法启动训练进程",
+    "en": "Cannot start training process",
+    "zhTW": "無法啟動訓練處理程序"
+  },
+  "434": {
+    "zh": "训练进程启动失败",
+    "en": "Failed to start training process",
+    "zhTW": "訓練處理程序啟動失敗"
+  },
+  "435": {
+    "zh": "正在停止…",
+    "en": "Stopping…",
+    "zhTW": "正在停止…"
+  },
+  "436": {
+    "zh": "收到停止请求，正在结束训练进程…",
+    "en": "Stop requested, terminating training process…",
+    "zhTW": "收到停止要求，正在結束訓練處理程序…"
+  },
+  "437": {
+    "zh": "启动",
+    "en": "Start",
+    "zhTW": "啟動"
+  },
+  "438": {
+    "zh": "训练中",
+    "en": "Training",
+    "zhTW": "訓練中"
+  },
+  "439": {
+    "zh": "训练完成 · 适配器已写出",
+    "en": "Training complete · adapter written",
+    "zhTW": "訓練完成 · 轉接器已寫出"
+  },
+  "440": {
+    "zh": "训练完成（未发现适配器文件）",
+    "en": "Training completed (no adapter file found)",
+    "zhTW": "訓練完成（未發現適配器檔案）"
+  },
+  "441": {
+    "zh": "已停止（检查点可能已保存）",
+    "en": "Stopped (checkpoint may have been saved)",
+    "zhTW": "已停止（檢查點可能已儲存）"
+  },
+  "442": {
+    "zh": "训练进程退出（code $code）",
+    "en": "Training process exited (code $code)",
+    "zhTW": "訓練程序結束（code $code）"
+  },
+  "443": {
+    "zh": "训练进程退出码 $code，详见终端日志",
+    "en": "Training process exited with code $code; see terminal log for details",
+    "zhTW": "訓練程序結束碼 $code，詳見終端日誌"
+  },
+  "444": {
+    "zh": "── 训练结束：exit=$code · $status ──",
+    "en": "── Training finished: exit=$code · $status ──",
+    "zhTW": "── 訓練結束：exit=$code · $status ──"
+  },
+  "445": {
+    "zh": "参数未就绪",
+    "en": "Parameters not ready",
+    "zhTW": "參數未就緒"
+  },
+  "446": {
+    "zh": "纯文本",
+    "en": "Plain text",
+    "zhTW": "純文字"
+  },
+  "447": {
+    "zh": "未知",
+    "en": "Unknown",
+    "zhTW": "未知"
+  },
+  "448": {
+    "zh": " 行",
+    "en": " lines",
+    "zhTW": " 行"
+  },
+  "449": {
+    "zh": " 条",
+    "en": " entries",
+    "zhTW": " 條"
+  },
+  "450": {
+    "zh": " · 仅统计前 $MAX_SCAN_LINES 条",
+    "en": " · only the first $MAX_SCAN_LINES counted",
+    "zhTW": " · 僅統計前 $MAX_SCAN_LINES 條"
+  },
+  "451": {
+    "zh": "文件不存在或无法读取",
+    "en": "File does not exist or cannot be read",
+    "zhTW": "檔案不存在或無法讀取"
+  },
+  "452": {
+    "zh": "读取失败：${t.message ?: \"未知错误\"}",
+    "en": "Read failed: ${t.message ?: \"未知错误\"}",
+    "zhTW": "讀取失敗：${t.message ?: \"未知错误\"}"
+  },
+  "453": {
+    "zh": "数据集为空",
+    "en": "Dataset is empty",
+    "zhTW": "資料集為空"
+  },
+  "454": {
+    "zh": "无法识别数据集格式（支持 ChatML / ShareGPT / Alpaca JSONL 或纯文本）",
+    "en": "Unrecognized dataset format (ChatML / ShareGPT / Alpaca JSONL or plain text supported)",
+    "zhTW": "無法識別資料集格式（支援 ChatML / ShareGPT / Alpaca JSONL 或純文字）"
+  },
+  "455": {
+    "zh": "第 $firstBadLine 行不是有效 JSON",
+    "en": "Line $firstBadLine is not valid JSON",
+    "zhTW": "第 $firstBadLine 行不是有效 JSON"
+  },
+  "456": {
+    "zh": "数据集中没有有效样本",
+    "en": "No valid samples in the dataset",
+    "zhTW": "資料集中沒有有效樣本"
+  },
+  "457": {
+    "zh": "无法打开所选文件",
+    "en": "Cannot open the selected file",
+    "zhTW": "無法開啟所選檔案"
+  },
+  "458": {
+    "zh": "数据集超过 ${MAX_IMPORT_BYTES / 1024 / 1024} MiB",
+    "en": "Dataset exceeds ${MAX_IMPORT_BYTES / 1024 / 1024} MiB",
+    "zhTW": "資料集超過 ${MAX_IMPORT_BYTES / 1024 / 1024} MiB"
+  },
+  "459": {
+    "zh": "所选文件为空",
+    "en": "The selected file is empty",
+    "zhTW": "所選檔案為空"
+  },
+  "460": {
+    "zh": "数据集文件不存在",
+    "en": "Dataset file does not exist",
+    "zhTW": "資料集檔案不存在"
+  },
+  "461": {
+    "zh": "该格式不能转换为 ChatML：${info.format.label}",
+    "en": "This format cannot be converted to ChatML: ${info.format.label}",
+    "zhTW": "該格式無法轉換為 ChatML：${info.format.label}"
+  },
+  "462": {
+    "zh": "转换数据集失败：${t.message ?: \"格式错误\"}",
+    "en": "Failed to convert dataset: ${t.message ?: \"Invalid format\"}",
+    "zhTW": "轉換資料集失敗：${t.message ?: \"格式錯誤\"}"
+  },
+  "463": {
+    "zh": "\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"diskinfer 的磁盘流式推理是什么？\"},{\"role\":\"assistant\",\"content\":\"推理时按计算图节点从磁盘按需读取权重，用很小的 arena 跑大模型，模型只需记录路径，不必整份载入内存。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"为什么模型不用复制进 App 目录？\"},{\"role\":\"assistant\",\"content\":\"模型页只保存 GGUF 的绝对路径，引擎启动时直接读取该文件，所以换模型不需要重复拷贝。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"视觉输入需要什么条件？\"},{\"role\":\"assistant\",\"content\":\"需要一个 mmproj 视觉塔文件并选择给当前 GGUF，加载时引擎会带上 --mmproj 参数，并且要打开使用聊天模板。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"targetSdk 为什么固定 28？\"},{\"role\":\"assistant\",\"content\":\"Android 10 起对 targetSdk 29 以上的应用禁止执行从导入目录来的二进制，而引擎是独立可执行文件，所以固定在 28。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"LoRA 微调和全量微调有什么区别？\"},{\"role\":\"assistant\",\"content\":\"LoRA 只训练低秩旁路矩阵 A 和 B，基础权重冻结，显存和可训练参数都小得多；全量微调要更新全部权重，手机上通常放不下。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"手机上训练 LoRA 需要注意什么？\"},{\"role\":\"assistant\",\"content\":\"用小模型和小上下文，先 0.6B 级别试跑；注意散热和内存，训练时保持应用在前台，并适当调低 batch。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"训练日志里的 loss 说明什么？\"},{\"role\":\"assistant\",\"content\":\"loss 是当前批次的交叉熵，整体应当缓慢下降；剧烈震荡通常意味着学习率过大，样本太少时也很难稳定。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"LoRA 适配器怎么用来推理？\"},{\"role\":\"assistant\",\"content\":\"把导出的适配器 GGUF 交给 llama.cpp 的 --lora 参数，和同一个基础模型一起加载即可。\"}]}\n",
+    "en": "\n{\"messages\":[{\"role\":\"system\",\"content\":\"You are the local assistant for diskinfer-android; answer briefly and accurately.\"},{\"role\":\"user\",\"content\":\"What is diskinfer's disk streaming inference?\"},{\"role\":\"assistant\",\"content\":\"During inference, weights are read on demand from disk following the computation graph nodes, so large models run with a very small arena; the model only records the path and doesn't need to be fully loaded into memory.\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"You are the local assistant for diskinfer-android; answer briefly and accurately.\"},{\"role\":\"user\",\"content\":\"Why doesn't the model need to be copied into the App directory?\"},{\"role\":\"assistant\",\"content\":\"The model page only stores the absolute path of the GGUF; the engine reads that file directly at startup, so switching models requires no extra copying.\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"You are the local assistant for diskinfer-android; answer briefly and accurately.\"},{\"role\":\"user\",\"content\":\"What are the requirements for visual input?\"},{\"role\":\"assistant\",\"content\":\"You need an mmproj vision tower file assigned to the current GGUF; at load time the engine passes the --mmproj argument, and 'use chat template' must be enabled.\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"You are the local assistant for diskinfer-android; answer briefly and accurately.\"},{\"role\":\"user\",\"content\":\"Why is targetSdk fixed at 28?\"},{\"role\":\"assistant\",\"content\":\"Since Android 10, apps targeting targetSdk 29 or above may not execute binaries from the import directory, and the engine is a standalone executable, so it is fixed at 28.\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"You are the local assistant for diskinfer-android; answer briefly and accurately.\"},{\"role\":\"user\",\"content\":\"What's the difference between LoRA fine-tuning and full fine-tuning?\"},{\"role\":\"assistant\",\"content\":\"LoRA only trains the low-rank bypass matrices A and B with the base weights frozen, so memory and trainable parameters are far smaller; full fine-tuning updates every weight and usually doesn't fit on a phone.\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"You are the local assistant for diskinfer-android; answer briefly and accurately.\"},{\"role\":\"user\",\"content\":\"What should I watch for when training LoRA on a phone?\"},{\"role\":\"assistant\",\"content\":\"Use a small model and a small context, starting with a 0.6B-class model; watch heat and memory, keep the app in the foreground while training, and lower the batch size as needed.\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"You are the local assistant for diskinfer-android; answer briefly and accurately.\"},{\"role\":\"user\",\"content\":\"What does the loss in the training log tell me?\"},{\"role\":\"assistant\",\"content\":\"The loss is the cross-entropy of the current batch and should drift down slowly overall; wild swings usually mean the learning rate is too high, and it's hard to stabilize with too few samples.\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"You are the local assistant for diskinfer-android; answer briefly and accurately.\"},{\"role\":\"user\",\"content\":\"How is a LoRA adapter used for inference?\"},{\"role\":\"assistant\",\"content\":\"Pass the exported adapter GGUF to llama.cpp's --lora argument and load it together with the same base model.\"}]}\n",
+    "zhTW": "\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答簡短準確。\"},{\"role\":\"user\",\"content\":\"diskinfer 的磁碟串流推論是什麼？\"},{\"role\":\"assistant\",\"content\":\"推論時按計算圖節點從磁碟按需讀取權重，用很小的 arena 跑大模型，模型只需記錄路徑，不必整份載入記憶體。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答簡短準確。\"},{\"role\":\"user\",\"content\":\"為什麼模型不用複製進 App 目錄？\"},{\"role\":\"assistant\",\"content\":\"模型頁只儲存 GGUF 的絕對路徑，引擎啟動時直接讀取該檔案，所以換模型不需要重複拷貝。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答簡短準確。\"},{\"role\":\"user\",\"content\":\"視覺輸入需要什麼條件？\"},{\"role\":\"assistant\",\"content\":\"需要一個 mmproj 視覺塔檔案並指派給目前的 GGUF，載入時引擎會帶上 --mmproj 參數，並且要開啟使用聊天模板。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答簡短準確。\"},{\"role\":\"user\",\"content\":\"targetSdk 為什麼固定 28？\"},{\"role\":\"assistant\",\"content\":\"Android 10 起對 targetSdk 29 以上的應用程式禁止執行從匯入目錄來的二進位檔，而引擎是獨立可執行檔，所以固定在 28。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答簡短準確。\"},{\"role\":\"user\",\"content\":\"LoRA 微調和全量微調有什麼差別？\"},{\"role\":\"assistant\",\"content\":\"LoRA 只訓練低秩旁路矩陣 A 和 B，基礎權重凍結，顯示記憶體與可訓練參數都小得多；全量微調要更新全部權重，手機上通常放不下。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答簡短準確。\"},{\"role\":\"user\",\"content\":\"手機上訓練 LoRA 需要注意什麼？\"},{\"role\":\"assistant\",\"content\":\"用小模型與小上下文，先以 0.6B 等級試跑；注意散熱與記憶體，訓練時保持應用程式在前景，並適度調低 batch。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答簡短準確。\"},{\"role\":\"user\",\"content\":\"訓練日誌裡的 loss 說明什麼？\"},{\"role\":\"assistant\",\"content\":\"loss 是目前批次的交叉熵，整體應當緩慢下降；劇烈震盪通常代表學習率過大，樣本太少時也很難穩定。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答簡短準確。\"},{\"role\":\"user\",\"content\":\"LoRA 適配器怎麼用來推論？\"},{\"role\":\"assistant\",\"content\":\"把匯出的適配器 GGUF 交給 llama.cpp 的 --lora 參數，和同一個基礎模型一起載入即可。\"}]}\n"
+  },
+  "464": {
+    "zh": "视觉塔不能作为训练基座",
+    "en": "The vision tower cannot be used as the training base",
+    "zhTW": "視覺塔不能作為訓練基座"
+  },
+  "465": {
+    "zh": "架构 ${model.arch.ifBlank { \"未知\" }} 不在 qvac 支持列表",
+    "en": "Architecture ${model.arch.ifBlank { \"Unknown\" }} is not in the qvac supported list",
+    "zhTW": "架構 ${model.arch.ifBlank { \"未知\" }} 不在 qvac 支援清單"
+  },
+  "466": {
+    "zh": "量化不在 qvac 支持列表（仅 F32/F16/Q8_0/Q4_0）",
+    "en": "Quantization not in the qvac supported list (F32/F16/Q8_0/Q4_0 only)",
+    "zhTW": "量化不在 qvac 支援清單（僅 F32/F16/Q8_0/Q4_0）"
+  },
+  "467": {
+    "zh": "训练进程已在运行",
+    "en": "Training process is already running",
+    "zhTW": "訓練程序已在執行"
+  },
+  "468": {
+    "zh": "估算：LoRA 参数 = rank × Σ(in+out) × 层数；额外内存 = 参数 × 16B + 激活粗估。",
+    "en": "Estimate: LoRA parameters = rank × Σ(in+out) × layers; extra memory = parameters × 16B + rough activation estimate.",
+    "zhTW": "估算：LoRA 參數 = rank × Σ(in+out) × 層數；額外記憶體 = 參數 × 16B + 激活粗估。"
+  },
+  "469": {
+    "zh": "基础权重按 mmap 读取，不计入常驻。",
+    "en": "Base weights are read via mmap and not counted as resident.",
+    "zhTW": "基礎權重按 mmap 讀取，不計入常駐。"
+  },
+  "470": {
+    "zh": "未知模块「$module」未计入估算",
+    "en": "Unknown module '$module' not included in the estimate",
+    "zhTW": "未知模組「$module」未計入估算"
+  },
+  "471": {
+    "zh": "GGUF 缺少 feed_forward_length，ffn_* 未计入估算",
+    "en": "GGUF is missing feed_forward_length; ffn_* not included in the estimate",
+    "zhTW": "GGUF 缺少 feed_forward_length，ffn_* 未計入估算"
+  },
+  "472": {
+    "zh": "GGUF 缺少 attention.head_count，K/V 按整维估算",
+    "en": "GGUF is missing attention.head_count; K/V estimated by full dimension",
+    "zhTW": "GGUF 缺少 attention.head_count，K/V 按整維估算"
+  },
+  "473": {
+    "zh": "没有可估算的 LoRA 模块",
+    "en": "No LoRA modules to estimate",
+    "zhTW": "沒有可估算的 LoRA 模組"
+  },
+  "474": {
+    "zh": "预计额外内存 %.0f MiB，接近或超过设备可用 %.0f MiB",
+    "en": "Estimated extra memory %.0f MiB, close to or exceeding the device's available %.0f MiB",
+    "zhTW": "預計額外記憶體 %.0f MiB，接近或超過裝置可用的 %.0f MiB"
+  },
+  "475": {
+    "zh": "运行中 · 端口 ${status.port} · ${config.exposed.size} 个模型",
+    "en": "Running · Port ${status.port} · ${config.exposed.size} models",
+    "zhTW": "執行中 · 埠 ${status.port} · ${config.exposed.size} 個模型"
+  },
+  "476": {
+    "zh": "已停止 · 上次错误",
+    "en": "Stopped · Last error",
+    "zhTW": "已停止 · 上次錯誤"
+  },
+  "477": {
+    "zh": "已停止 · 默认端口 ${config.port}",
+    "en": "Stopped · Default port ${config.port}",
+    "zhTW": "已停止 · 預設埠 ${config.port}"
+  },
+  "478": {
+    "zh": "中继服务",
+    "en": "Relay service",
+    "zhTW": "中繼服務"
+  },
+  "479": {
+    "zh": "模型来源",
+    "en": "Model source",
+    "zhTW": "模型來源"
+  },
+  "480": {
+    "zh": "${config.exposed.size} 个已暴露",
+    "en": "${config.exposed.size} exposed",
+    "zhTW": "${config.exposed.size} 個已暴露"
+  },
+  "481": {
+    "zh": "API 密钥",
+    "en": "API Keys",
+    "zhTW": "API 金鑰"
+  },
+  "482": {
+    "zh": "${config.activeKeyCount} 个可用",
+    "en": "${config.activeKeyCount} available",
+    "zhTW": "${config.activeKeyCount} 個可用"
+  },
+  "483": {
+    "zh": "接入方式",
+    "en": "Access Method",
+    "zhTW": "連線方式"
+  },
+  "484": {
+    "zh": "取消",
+    "en": "Cancel",
+    "zhTW": "取消"
+  },
+  "485": {
+    "zh": "关闭",
+    "en": "Close",
+    "zhTW": "關閉"
+  },
+  "486": {
+    "zh": "运行中",
+    "en": "Running",
+    "zhTW": "執行中"
+  },
+  "487": {
+    "zh": "启动中…",
+    "en": "Starting…",
+    "zhTW": "啟動中…"
+  },
+  "488": {
+    "zh": "${status.requests} 次请求",
+    "en": "${status.requests} requests",
+    "zhTW": "${status.requests} 次請求"
+  },
+  "489": {
+    "zh": "复制",
+    "en": "Copy",
+    "zhTW": "複製"
+  },
+  "490": {
+    "zh": "绑定 0.0.0.0：同一 Wi-Fi 的设备可用本机 IP 访问",
+    "en": "Bind to 0.0.0.0: devices on the same Wi-Fi can access via this machine's IP",
+    "zhTW": "綁定 0.0.0.0：同一 Wi-Fi 的裝置可用本機 IP 連線"
+  },
+  "491": {
+    "zh": "仅绑定 127.0.0.1：电脑调试请先 adb forward tcp:$port tcp:$port",
+    "en": "Bind to 127.0.0.1 only: for desktop debugging run adb forward tcp:$port tcp:$port first",
+    "zhTW": "僅綁定 127.0.0.1：電腦除錯請先 adb forward tcp:$port tcp:$port"
+  },
+  "492": {
+    "zh": "端口",
+    "en": "Port",
+    "zhTW": "連接埠"
+  },
+  "493": {
+    "zh": "局域网访问",
+    "en": "LAN Access",
+    "zhTW": "區域網路存取"
+  },
+  "494": {
+    "zh": "0.0.0.0（需谨慎）",
+    "en": "0.0.0.0 (use with caution)",
+    "zhTW": "0.0.0.0（需謹慎）"
+  },
+  "495": {
+    "zh": "127.0.0.1（推荐）",
+    "en": "127.0.0.1 (recommended)",
+    "zhTW": "127.0.0.1（建議）"
+  },
+  "496": {
+    "zh": "运行中不能修改端口 / 绑定地址，请先停止",
+    "en": "Cannot change port / bind address while running; stop it first",
+    "zhTW": "執行中不能修改連接埠／綁定位址，請先停止"
+  },
+  "497": {
+    "zh": "端口范围 1024-65535",
+    "en": "Port range 1024-65535",
+    "zhTW": "連接埠範圍 1024-65535"
+  },
+  "498": {
+    "zh": "中继端口与本机引擎 API 端口相同（${engineHint.port}），启动会被占用；请换一个端口",
+    "en": "Relay port is the same as the local engine API port (${engineHint.port}); startup will fail as it's in use. Choose a different port",
+    "zhTW": "中繼連接埠與本機引擎 API 連接埠相同（${engineHint.port}），啟動時會被佔用；請換一個連接埠"
+  },
+  "499": {
+    "zh": "还没有勾选模型：/v1/models 会为空，聊天请求返回 503",
+    "en": "No models selected: /v1/models will be empty and chat requests will return 503",
+    "zhTW": "尚未勾選模型：/v1/models 會為空，聊天請求會回傳 503"
+  },
+  "500": {
+    "zh": "还没有可用密钥：所有请求会返回 401，请先生成 sk- 密钥",
+    "en": "No keys available yet: all requests will return 401, generate an sk- key first",
+    "zhTW": "尚無可用金鑰：所有請求會回傳 401，請先產生 sk- 金鑰"
+  },
+  "501": {
+    "zh": "后台常驻",
+    "en": "Run in background",
+    "zhTW": "背景常駐"
+  },
+  "502": {
+    "zh": "已注册前台服务，息屏后继续运行",
+    "en": "Foreground service registered: keeps running when screen is off",
+    "zhTW": "已註冊前景服務，關螢幕後持續執行"
+  },
+  "503": {
+    "zh": "未注册前台服务：应用内托管，退出应用后停止",
+    "en": "Foreground service not registered: hosted in app, stops when app exits",
+    "zhTW": "未註冊前景服務：由應用程式內託管，離開應用程式後停止"
+  },
+  "504": {
+    "zh": "电池设置",
+    "en": "Battery settings",
+    "zhTW": "電池設定"
+  },
+  "505": {
+    "zh": "已暴露模型",
+    "en": "Exposed models",
+    "zhTW": "已暴露模型"
+  },
+  "506": {
+    "zh": "可用密钥",
+    "en": "Available keys",
+    "zhTW": "可用金鑰"
+  },
+  "507": {
+    "zh": "最近调用",
+    "en": "Recent calls",
+    "zhTW": "最近呼叫"
+  },
+  "508": {
+    "zh": "复用本机引擎的 /v1 接口",
+    "en": "Reuse this device's engine /v1 endpoint",
+    "zhTW": "重複使用本機引擎的 /v1 介面"
+  },
+  "509": {
+    "zh": "任意 OpenAI 兼容服务（自动补 /v1）",
+    "en": "Any OpenAI-compatible service (/v1 added automatically)",
+    "zhTW": "任何 OpenAI 相容服務（自動補上 /v1）"
+  },
+  "510": {
+    "zh": "${exposed.size} 已选",
+    "en": "${exposed.size} selected",
+    "zhTW": "${exposed.size} 已選"
+  },
+  "511": {
+    "zh": "接口地址",
+    "en": "Endpoint URL",
+    "zhTW": "介面網址"
+  },
+  "512": {
+    "zh": "服务商 API Key",
+    "en": "Provider API Key",
+    "zhTW": "服務商 API Key"
+  },
+  "513": {
+    "zh": "隐藏",
+    "en": "Hide",
+    "zhTW": "隱藏"
+  },
+  "514": {
+    "zh": "显示",
+    "en": "Show",
+    "zhTW": "顯示"
+  },
+  "515": {
+    "zh": "保存",
+    "en": "Save",
+    "zhTW": "儲存"
+  },
+  "516": {
+    "zh": "刷新中…",
+    "en": "Refreshing…",
+    "zhTW": "重新整理中…"
+  },
+  "517": {
+    "zh": "刷新模型",
+    "en": "Refresh models",
+    "zhTW": "重新整理模型"
+  },
+  "518": {
+    "zh": "同步引擎端口",
+    "en": "Sync engine port",
+    "zhTW": "同步引擎連接埠"
+  },
+  "519": {
+    "zh": "引擎 API 已开启（端口 ${engineHint.port}）",
+    "en": "Engine API is enabled (port ${engineHint.port})",
+    "zhTW": "引擎 API 已開啟（連接埠 ${engineHint.port}）"
+  },
+  "520": {
+    "zh": "设置里未开启 API 服务；加载模型后端口 ${engineHint.port} 也可用",
+    "en": "API service is not enabled in settings; after loading the model, port ${engineHint.port} is also available",
+    "zhTW": "設定中未啟用 API 服務；載入模型後，連接埠 ${engineHint.port} 亦可使用"
+  },
+  "521": {
+    "zh": "去设置",
+    "en": "Go to settings",
+    "zhTW": "前往設定"
+  },
+  "522": {
+    "zh": "上次刷新 ${formatTime(probe.checkedAt)}",
+    "en": "Last refreshed ${formatTime(probe.checkedAt)}",
+    "zhTW": "上次重新整理 ${formatTime(probe.checkedAt)}"
+  },
+  "523": {
+    "zh": "接口返回 ${probe.models.size} 个模型 · 勾选后对外暴露",
+    "en": "The API returned ${probe.models.size} models · Checked ones are exposed externally",
+    "zhTW": "介面回傳 ${probe.models.size} 個模型 · 勾選後對外開放"
+  },
+  "524": {
+    "zh": "仅显示前 200 个模型",
+    "en": "Only the first 200 models are shown",
+    "zhTW": "僅顯示前 200 個模型"
+  },
+  "525": {
+    "zh": "手动添加 / 已不在列表中的模型",
+    "en": "Manually add / models no longer in the list",
+    "zhTW": "手動新增 / 已不在清單中的模型"
+  },
+  "526": {
+    "zh": "自定义模型 id",
+    "en": "Custom model id",
+    "zhTW": "自訂模型 id"
+  },
+  "527": {
+    "zh": "例如 qwen2.5-7b-instruct",
+    "en": "e.g. qwen2.5-7b-instruct",
+    "zhTW": "例如 qwen2.5-7b-instruct"
+  },
+  "528": {
+    "zh": "添加",
+    "en": "Add",
+    "zhTW": "新增"
+  },
+  "529": {
+    "zh": "取消全部暴露",
+    "en": "Unexpose all",
+    "zhTW": "取消全部對外開放"
+  },
+  "530": {
+    "zh": "自定义 id",
+    "en": "Custom id",
+    "zhTW": "自訂 id"
+  },
+  "531": {
+    "zh": "移除模型",
+    "en": "Remove model",
+    "zhTW": "移除模型"
+  },
+  "532": {
+    "zh": "生成 sk- 密钥",
+    "en": "Generate sk- key",
+    "zhTW": "產生 sk- 金鑰"
+  },
+  "533": {
+    "zh": "密钥只保存在本机，客户端用 Authorization: Bearer sk-… 访问中继",
+    "en": "The key is stored only on this device; clients access the relay with Authorization: Bearer sk-…",
+    "zhTW": "金鑰僅儲存在本機，用戶端使用 Authorization: Bearer sk-… 連線中繼"
+  },
+  "534": {
+    "zh": "名称（可选）",
+    "en": "Name (optional)",
+    "zhTW": "名稱（選填）"
+  },
+  "535": {
+    "zh": "例如：笔记本 / 手机 App",
+    "en": "e.g. laptop / mobile app",
+    "zhTW": "例如：筆記型電腦 / 手機 App"
+  },
+  "536": {
+    "zh": "生成",
+    "en": "Generate",
+    "zhTW": "產生"
+  },
+  "537": {
+    "zh": "创建于 ${formatTime(key.createdAt)}",
+    "en": "Created ${formatTime(key.createdAt)}",
+    "zhTW": "建立於 ${formatTime(key.createdAt)}"
+  },
+  "538": {
+    "zh": " · ${key.requests} 次调用",
+    "en": " · ${key.requests} calls",
+    "zhTW": " · ${key.requests} 次呼叫"
+  },
+  "539": {
+    "zh": " · 最近 ${formatTime(key.lastUsedAt)}",
+    "en": " · Last used ${formatTime(key.lastUsedAt)}",
+    "zhTW": " · 最近使用 ${formatTime(key.lastUsedAt)}"
+  },
+  "540": {
+    "zh": "正在生成安全随机密钥…",
+    "en": "Generating a secure random key…",
+    "zhTW": "正在產生安全隨機金鑰…"
+  },
+  "541": {
+    "zh": "吊销",
+    "en": "Revoke",
+    "zhTW": "撤銷"
+  },
+  "542": {
+    "zh": "已吊销，中继会立即拒绝此密钥",
+    "en": "Revoked; the relay will immediately reject this key",
+    "zhTW": "已撤銷，中繼會立即拒絕此金鑰"
+  },
+  "543": {
+    "zh": "删除密钥",
+    "en": "Delete key",
+    "zhTW": "刪除金鑰"
+  },
+  "544": {
+    "zh": "吊销密钥",
+    "en": "Revoke key",
+    "zhTW": "撤銷金鑰"
+  },
+  "545": {
+    "zh": "吊销「${key.name}」后，使用该密钥的客户端会立即收到 401。",
+    "en": "After revoking \"${key.name}\", clients using this key will immediately receive a 401.",
+    "zhTW": "撤銷「${key.name}」後，使用此金鑰的用戶端會立即收到 401。"
+  },
+  "546": {
+    "zh": "删除「${key.name}」后无法恢复。",
+    "en": "Deleting \"${key.name}\" cannot be undone.",
+    "zhTW": "刪除「${key.name}」後無法復原。"
+  },
+  "547": {
+    "zh": "生成中",
+    "en": "Generating",
+    "zhTW": "產生中"
+  },
+  "548": {
+    "zh": "可用",
+    "en": "Available",
+    "zhTW": "可用"
+  },
+  "549": {
+    "zh": "已吊销",
+    "en": "Revoked",
+    "zhTW": "已撤銷"
+  },
+  "550": {
+    "zh": "sk-你的密钥",
+    "en": "sk-your-key",
+    "zhTW": "sk-你的金鑰"
+  },
+  "551": {
+    "zh": "模型id",
+    "en": "Model ID",
+    "zhTW": "模型 ID"
+  },
+  "552": {
+    "zh": "模型: $model\\n\\n",
+    "en": "Model: $model\\n\\n",
+    "zhTW": "模型: $model\\n\\n"
+  },
+  "553": {
+    "zh": "  -d '{\\\"model\\\":\\\"$model\\\",\\\"messages\\\":[{\\\"role\\\":\\\"user\\\",\\\"content\\\":\\\"你好\\\"}],\\\"stream\\\":true}'\\n",
+    "en": "  -d '{\\\"model\\\":\\\"$model\\\",\\\"messages\\\":[{\\\"role\\\":\\\"user\\\",\\\"content\\\":\\\"你好\\\"}],\\\"stream\\\":true}'\\n",
+    "zhTW": "  -d '{\\\"model\\\":\\\"$model\\\",\\\"messages\\\":[{\\\"role\\\":\\\"user\\\",\\\"content\\\":\\\"你好\\\"}],\\\"stream\\\":true}'\\n"
+  },
+  "554": {
+    "zh": "API 接入信息",
+    "en": "API connection info",
+    "zhTW": "API 連線資訊"
+  },
+  "555": {
+    "zh": "复制接入信息",
+    "en": "Copy connection info",
+    "zhTW": "複製連線資訊"
+  },
+  "556": {
+    "zh": "支持 GET /v1/models、POST /v1/chat/completions（含 SSE 流式）；",
+    "en": "Supports GET /v1/models, POST /v1/chat/completions (including SSE streaming);",
+    "zhTW": "支援 GET /v1/models、POST /v1/chat/completions（含 SSE 串流）；"
+  },
+  "557": {
+    "zh": "model 填上面已暴露的 id，中继会按来源转发到本机引擎或外部服务。",
+    "en": "Enter the id exposed above for model; the relay will forward to the local engine or an external service based on the source.",
+    "zhTW": "model 填入上方顯示的 id，中繼會依來源轉送至本機引擎或外部服務。"
+  },
+  "558": {
+    "zh": "我的手机集群",
+    "en": "My phone cluster",
+    "zhTW": "我的手機叢集"
+  },
+  "559": {
+    "zh": "主设备负责聊天、采样和模型分发；副设备只执行分配到的层，并进入监视器状态。",
+    "en": "The primary device handles chat, sampling, and model distribution; secondary devices only run the assigned layers and enter monitor mode.",
+    "zhTW": "主裝置負責聊天、取樣與模型分發；副裝置只執行分配到的層，並進入監視器狀態。"
+  },
+  "560": {
+    "zh": "主设备",
+    "en": "Primary device",
+    "zhTW": "主設備"
+  },
+  "561": {
+    "zh": "创建协同组",
+    "en": "Create collaboration group",
+    "zhTW": "建立協同組"
+  },
+  "562": {
+    "zh": "组名",
+    "en": "Group name",
+    "zhTW": "組名"
+  },
+  "563": {
+    "zh": "TCP 端口（默认 3249）",
+    "en": "TCP port (default 3249)",
+    "zhTW": "TCP 連接埠（預設 3249）"
+  },
+  "564": {
+    "zh": "配对码",
+    "en": "Pairing code",
+    "zhTW": "配對碼"
+  },
+  "565": {
+    "zh": "换一个",
+    "en": "Generate another",
+    "zhTW": "換一個"
+  },
+  "566": {
+    "zh": "组网中…",
+    "en": "Setting up network…",
+    "zhTW": "組網中…"
+  },
+  "567": {
+    "zh": "创建设备组",
+    "en": "Create device group",
+    "zhTW": "建立裝置組"
+  },
+  "568": {
+    "zh": "停止组网",
+    "en": "Stop networking",
+    "zhTW": "停止組網"
+  },
+  "569": {
+    "zh": "在线设备",
+    "en": "Online devices",
+    "zhTW": "線上裝置"
+  },
+  "570": {
+    "zh": "设备发现：UDP 3249 广播；副设备使用配对码加入。",
+    "en": "Device discovery: UDP 3249 broadcast; secondary devices join using a pairing code.",
+    "zhTW": "裝置探索：UDP 3249 廣播；副設備使用配對碼加入。"
+  },
+  "571": {
+    "zh": "组网后在这里显示在线副设备。",
+    "en": "Online secondary devices will appear here after networking.",
+    "zhTW": "組網後在這裡顯示線上副設備。"
+  },
+  "572": {
+    "zh": "0 台副设备在线",
+    "en": "0 secondary devices online",
+    "zhTW": "0 台副設備線上"
+  },
+  "573": {
+    "zh": "自动建议层：$cursor..$end",
+    "en": "Auto-suggest layers: $cursor..$end",
+    "zhTW": "自動建議層：$cursor..$end"
+  },
+  "574": {
+    "zh": "自动发现（10 秒刷新）",
+    "en": "Auto-discovery (refreshes every 10 seconds)",
+    "zhTW": "自動探索（10 秒更新）"
+  },
+  "575": {
+    "zh": "从设备",
+    "en": "Secondary device",
+    "zhTW": "副設備"
+  },
+  "576": {
+    "zh": "协同推理",
+    "en": "Collaborative inference",
+    "zhTW": "協同推理"
+  },
+  "577": {
+    "zh": "本机模型：${currentModelName.ifBlank { \"未选择\" }}",
+    "en": "Local model: ${currentModelName.ifBlank { \"None selected\" }}",
+    "zhTW": "本機模型：${currentModelName.ifBlank { \"未選擇\" }}"
+  },
+  "578": {
+    "zh": "主设备负责后半段层、采样和聊天；副设备必须先在另一台设备启动。",
+    "en": "The primary device handles the later layers, sampling, and chat; secondary devices must first be started on another device.",
+    "zhTW": "主設備負責後半段層、採樣和聊天；副設備必須先在另一台裝置啟動。"
+  },
+  "579": {
+    "zh": "副设备 IP",
+    "en": "Secondary device IP",
+    "zhTW": "副設備 IP"
+  },
+  "580": {
+    "zh": "协同端口（默认 3249）",
+    "en": "Collaboration port (default 3249)",
+    "zhTW": "協同連接埠（預設 3249）"
+  },
+  "581": {
+    "zh": "副设备层数分界（0..n-1）",
+    "en": "Secondary device layer split (0..n-1)",
+    "zhTW": "次要裝置層數分界（0..n-1）"
+  },
+  "582": {
+    "zh": "总层数",
+    "en": "Total layers",
+    "zhTW": "總層數"
+  },
+  "583": {
+    "zh": "自动分界",
+    "en": "Auto split",
+    "zhTW": "自動分界"
+  },
+  "584": {
+    "zh": "重新加载",
+    "en": "Reload",
+    "zhTW": "重新載入"
+  },
+  "585": {
+    "zh": "开始协同推理",
+    "en": "Start collaborative inference",
+    "zhTW": "開始協同推理"
+  },
+  "586": {
+    "zh": "分发完整模型到副设备",
+    "en": "Distribute full model to secondary devices",
+    "zhTW": "分發完整模型到次要裝置"
+  },
+  "587": {
+    "zh": "按层分片分发（0..${split}）",
+    "en": "Distribute layer-wise shards (0..${split})",
+    "zhTW": "按層分片分發（0..${split}）"
+  },
+  "588": {
+    "zh": "加入协同组",
+    "en": "Join collaboration group",
+    "zhTW": "加入協同群組"
+  },
+  "589": {
+    "zh": "主设备 IP",
+    "en": "Primary device IP",
+    "zhTW": "主裝置 IP"
+  },
+  "590": {
+    "zh": "配对码（UDP 发现可留空）",
+    "en": "Pairing code (leave blank for UDP discovery)",
+    "zhTW": "配對碼（UDP 探索可留空）"
+  },
+  "591": {
+    "zh": "连接中…",
+    "en": "Connecting…",
+    "zhTW": "連線中…"
+  },
+  "592": {
+    "zh": "UDP 发现",
+    "en": "UDP discovery",
+    "zhTW": "UDP 探索"
+  },
+  "593": {
+    "zh": "退出",
+    "en": "Exit",
+    "zhTW": "退出"
+  },
+  "594": {
+    "zh": "自动发现的设备（10 秒刷新，点击直连）",
+    "en": "Auto-discovered devices (refreshes every 10 s, tap to connect directly)",
+    "zhTW": "自動探索的裝置（10 秒重新整理，點選直接連線）"
+  },
+  "595": {
+    "zh": "等待主设备调度",
+    "en": "Waiting for the primary device to schedule",
+    "zhTW": "等待主裝置調度"
+  },
+  "596": {
+    "zh": "副设备不需要启动引擎或分发模型；主设备点“开始协同推理”后会自动拉起本机 worker，并强制进入监视器。",
+    "en": "Secondary devices do not need to start the engine or distribute models; after the primary device taps \"Start collaborative inference\", it will automatically launch the local worker and force entry into the monitor.",
+    "zhTW": "次要裝置不需要啟動引擎或分發模型；主裝置點選「開始協同推理」後會自動拉起本機 worker，並強制進入監視器。"
+  },
+  "597": {
+    "zh": "监听端口由主设备下发，当前记录：$enginePort",
+    "en": "The listening port is assigned by the primary device; current record: $enginePort",
+    "zhTW": "監聽連接埠由主裝置下發，目前記錄：$enginePort"
+  },
+  "598": {
+    "zh": "监视器",
+    "en": "Monitor",
+    "zhTW": "監視器"
+  },
+  "599": {
+    "zh": "副设备状态",
+    "en": "Secondary device status",
+    "zhTW": "次要裝置狀態"
+  },
+  "600": {
+    "zh": "监听中 · 主设备未连接 / 推理中",
+    "en": "Listening · Primary device not connected / Inferring",
+    "zhTW": "監聽中 · 主裝置未連線 / 推理中"
+  },
+  "601": {
+    "zh": "未启动",
+    "en": "Not started",
+    "zhTW": "未啟動"
+  },
+  "602": {
+    "zh": "当前层：${if (workerLayer >= 0) workerLayer.toString() else \"—\"}  ·  已生成 token：$workerTokens",
+    "en": "Current layer: ${if (workerLayer >= 0) workerLayer.toString() else \"—\"}  ·  Tokens generated: $workerTokens",
+    "zhTW": "目前層：${if (workerLayer >= 0) workerLayer.toString() else \"—\"}  ·  已生成 token：$workerTokens"
+  },
+  "603": {
+    "zh": "聊天、取消和卸载只允许主设备操作。",
+    "en": "Chat, cancel, and unload are only allowed on the primary device.",
+    "zhTW": "聊天、取消和卸載只允許主裝置操作。"
+  },
+  "604": {
+    "zh": "并行模型",
+    "en": "Parallel model",
+    "zhTW": "並行模型"
+  },
+  "605": {
+    "zh": "还没有并行模型",
+    "en": "No parallel models yet",
+    "zhTW": "尚無並行模型"
+  },
+  "606": {
+    "zh": "选择一台有完整 GGUF 的设备，自动按设备状态拆分并分发；完成后模型卡会带「并行」标签，设备在线时变绿。",
+    "en": "Select a device with a complete GGUF. It will be split and distributed automatically based on device status. When done, the model card gets a \"Parallel\" tag and turns green when the device is online.",
+    "zhTW": "選擇一台有完整 GGUF 的裝置，會自動按裝置狀態拆分並分發；完成後模型卡會帶「並行」標籤，裝置上線時變綠。"
+  },
+  "607": {
+    "zh": "内存 ${peer.freeMemMiB} MiB · CPU ${peer.cores} 核 · 负载 ${\"%.2f\".format(peer.load)}",
+    "en": "Memory ${peer.freeMemMiB} MiB · CPU ${peer.cores} cores · Load ${\"%.2f\".format(peer.load)}",
+    "zhTW": "記憶體 ${peer.freeMemMiB} MiB · CPU ${peer.cores} 核 · 負載 ${\"%.2f\".format(peer.load)}"
+  },
+  "608": {
+    "zh": "在线",
+    "en": "Online",
+    "zhTW": "線上"
+  },
+  "609": {
+    "zh": "离线",
+    "en": "Offline",
+    "zhTW": "離線"
+  },
+  "610": {
+    "zh": "已选择",
+    "en": "Selected",
+    "zhTW": "已選擇"
+  },
+  "611": {
+    "zh": "重命名模型",
+    "en": "Rename model",
+    "zhTW": "重新命名模型"
+  },
+  "612": {
+    "zh": "删除模型",
+    "en": "Delete model",
+    "zhTW": "刪除模型"
+  },
+  "613": {
+    "zh": "并行",
+    "en": "Parallel",
+    "zhTW": "並行"
+  },
+  "614": {
+    "zh": "${config.host}:${config.port} · 分界 ${config.split} · ",
+    "en": "${config.host}:${config.port} · Split ${config.split} · ",
+    "zhTW": "${config.host}:${config.port} · 分割 ${config.split} · "
+  },
+  "615": {
+    "zh": "设备在线，可推理",
+    "en": "Device online, ready to infer",
+    "zhTW": "裝置上線，可推理"
+  },
+  "616": {
+    "zh": "设备离线，点击配置",
+    "en": "Device offline, tap to configure",
+    "zhTW": "裝置離線，點擊設定"
+  },
+  "617": {
+    "zh": "没有存储权限，无法保存到公共相册",
+    "en": "No storage permission, cannot save to the public gallery",
+    "zhTW": "沒有儲存權限，無法儲存至公開相簿"
+  },
+  "618": {
+    "zh": "模型与代码来源：Local Dream（CC BY-NC 4.0，仅限非商业使用）",
+    "en": "Model and code source: Local Dream (CC BY-NC 4.0, non-commercial use only)",
+    "zhTW": "模型與程式碼來源：Local Dream（CC BY-NC 4.0，僅限非商業使用）"
+  },
+  "619": {
+    "zh": "正在加载模型…",
+    "en": "Loading model…",
+    "zhTW": "正在載入模型…"
+  },
+  "620": {
+    "zh": "加载模型",
+    "en": "Load model",
+    "zhTW": "載入模型"
+  },
+  "621": {
+    "zh": "先添加/选择一个模型；加载完成后再进入提示词与生成界面。",
+    "en": "Add/select a model first; continue to the prompt and generation screen after loading.",
+    "zhTW": "請先新增/選擇一個模型；載入完成後再進入提示詞與生成介面。"
+  },
+  "622": {
+    "zh": "原生引擎未就绪，修复上方提示后再加载。",
+    "en": "Native engine not ready; fix the issue above before loading.",
+    "zhTW": "原生引擎尚未就緒，請先修復上方提示再載入。"
+  },
+  "623": {
+    "zh": "加载会把模型常驻到本地引擎；完成后自动进入生成界面。",
+    "en": "Loading keeps the model resident in the local engine; you'll enter the generation screen when done.",
+    "zhTW": "載入會將模型常駐於本機引擎；完成後自動進入生成介面。"
+  },
+  "624": {
+    "zh": "模型已加载",
+    "en": "Model loaded",
+    "zhTW": "模型已載入"
+  },
+  "625": {
+    "zh": "已加载 · ${model?.backend?.label ?: \"本地引擎\"}",
+    "en": "Loaded · ${model?.backend?.label ?: \"local engine\"}",
+    "zhTW": "已載入 · ${model?.backend?.label ?: \"本機引擎\"}"
+  },
+  "626": {
+    "zh": "更换模型",
+    "en": "Change model",
+    "zhTW": "變更模型"
+  },
+  "627": {
+    "zh": "本地 Stable Diffusion · 无需联网 · 由 Local Dream 引擎驱动",
+    "en": "Local Stable Diffusion · No internet required · Powered by Local Dream engine",
+    "zhTW": "本機 Stable Diffusion · 無需網路 · 由 Local Dream 引擎驅動"
+  },
+  "628": {
+    "zh": "创造模型库",
+    "en": "Creation model library",
+    "zhTW": "創造模型庫"
+  },
+  "629": {
+    "zh": "导入模型",
+    "en": "Import model",
+    "zhTW": "匯入模型"
+  },
+  "630": {
+    "zh": "正在检查创造引擎…",
+    "en": "Checking creation engine…",
+    "zhTW": "正在檢查創造引擎…"
+  },
+  "631": {
+    "zh": "创造引擎就绪",
+    "en": "Creation engine ready",
+    "zhTW": "創造引擎就緒"
+  },
+  "632": {
+    "zh": "创造引擎未就绪",
+    "en": "Creation engine not ready",
+    "zhTW": "創造引擎未就緒"
+  },
+  "633": {
+    "zh": "模型: ${status.serverModelId ?: \"未加载\"} · 端口 ${CreationEngine.PORT}",
+    "en": "Model: ${status.serverModelId ?: \"not loaded\"} · Port ${CreationEngine.PORT}",
+    "zhTW": "模型: ${status.serverModelId ?: \"未載入\"} · 埠 ${CreationEngine.PORT}"
+  },
+  "634": {
+    "zh": " · 运行中",
+    "en": " · Running",
+    "zhTW": " · 執行中"
+  },
+  "635": {
+    "zh": "原生库尚未打包，生成按钮保持禁用，不会伪造结果。",
+    "en": "Native libraries are not bundled yet; the generate button stays disabled and no results will be faked.",
+    "zhTW": "原生函式庫尚未打包，生成按鈕保持停用，不會偽造結果。"
+  },
+  "636": {
+    "zh": "• 缺少模型文件：",
+    "en": "• Missing model file:",
+    "zhTW": "• 缺少模型檔案："
+  },
+  "637": {
+    "zh": "查看构建步骤",
+    "en": "View build steps",
+    "zhTW": "查看建置步驟"
+  },
+  "638": {
+    "zh": "重新检查",
+    "en": "Recheck",
+    "zhTW": "重新檢查"
+  },
+  "639": {
+    "zh": "释放引擎内存",
+    "en": "Release engine memory",
+    "zhTW": "釋放引擎記憶體"
+  },
+  "640": {
+    "zh": "还没有创造模型",
+    "en": "No creation models yet",
+    "zhTW": "尚無創作模型"
+  },
+  "641": {
+    "zh": "从内置榜添加，或搜索在线仓库 / 导入本地 zip",
+    "en": "Add from the built-in list, or search online repositories / import a local zip",
+    "zhTW": "從內建榜新增，或搜尋線上倉庫 / 匯入本機 zip"
+  },
+  "642": {
+    "zh": "选择",
+    "en": "Select",
+    "zhTW": "選取"
+  },
+  "643": {
+    "zh": "更换",
+    "en": "Change",
+    "zhTW": "更換"
+  },
+  "644": {
+    "zh": "正在导入模型",
+    "en": "Importing model",
+    "zhTW": "正在匯入模型"
+  },
+  "645": {
+    "zh": "准备中…",
+    "en": "Preparing…",
+    "zhTW": "準備中…"
+  },
+  "646": {
+    "zh": "正在下载 ${task?.title ?: \"\"}",
+    "en": "Downloading ${task?.title ?: \"\"}",
+    "zhTW": "正在下載 ${task?.title ?: \"\"}"
+  },
+  "647": {
+    "zh": "${task?.state ?: \"下载中\"} · ${CreationFormat.bytes(task?.doneBytes ?: 0L)}",
+    "en": "${task?.state ?: \"Downloading\"} · ${CreationFormat.bytes(task?.doneBytes ?: 0L)}",
+    "zhTW": "${task?.state ?: \"下載中\"} · ${CreationFormat.bytes(task?.doneBytes ?: 0L)}"
+  },
+  "648": {
+    "zh": "取消下载",
+    "en": "Cancel download",
+    "zhTW": "取消下載"
+  },
+  "649": {
+    "zh": "提示词",
+    "en": "Prompt",
+    "zhTW": "提示詞"
+  },
+  "650": {
+    "zh": "描述你想生成的画面…",
+    "en": "Describe the image you want to generate…",
+    "zhTW": "描述你想生成的畫面…"
+  },
+  "651": {
+    "zh": "反向提示词（可选）",
+    "en": "Negative prompt (optional)",
+    "zhTW": "反向提示詞（可選）"
+  },
+  "652": {
+    "zh": "参数",
+    "en": "Parameters",
+    "zhTW": "參數"
+  },
+  "653": {
+    "zh": "仅对当前模型生效",
+    "en": "Applies only to the current model",
+    "zhTW": "僅對目前模型生效"
+  },
+  "654": {
+    "zh": "步数",
+    "en": "Steps",
+    "zhTW": "步數"
+  },
+  "655": {
+    "zh": "计算后端",
+    "en": "Compute backend",
+    "zhTW": "計算後端"
+  },
+  "656": {
+    "zh": "GPU 走 MNN OpenCL；部分 Adreno/Mali 驱动可用，失败时切回 CPU。",
+    "en": "GPU uses MNN OpenCL; works on some Adreno/Mali drivers, falls back to CPU on failure.",
+    "zhTW": "GPU 走 MNN OpenCL；部分 Adreno/Mali 驅動可用，失敗時切回 CPU。"
+  },
+  "657": {
+    "zh": "尺寸",
+    "en": "Size",
+    "zhTW": "尺寸"
+  },
+  "658": {
+    "zh": "SDXL 固定 1024；SD1.5 仅 512，除非模型目录带 patch；DiT 支持 512–2048。",
+    "en": "SDXL is fixed at 1024; SD1.5 only 512, unless the model directory includes a patch; DiT supports 512–2048.",
+    "zhTW": "SDXL 固定 1024；SD1.5 僅 512，除非模型目錄帶 patch；DiT 支援 512–2048。"
+  },
+  "659": {
+    "zh": "种子（留空 = 随机）",
+    "en": "Seed (leave empty = random)",
+    "zhTW": "種子（留空 = 隨機）"
+  },
+  "660": {
+    "zh": "随机",
+    "en": "Random",
+    "zhTW": "隨機"
+  },
+  "661": {
+    "zh": "恢复模型默认参数",
+    "en": "Restore model defaults",
+    "zhTW": "還原模型預設參數"
+  },
+  "662": {
+    "zh": "采样器",
+    "en": "Sampler",
+    "zhTW": "取樣器"
+  },
+  "663": {
+    "zh": "生成中…",
+    "en": "Generating…",
+    "zhTW": "產生中…"
+  },
+  "664": {
+    "zh": "生成图片",
+    "en": "Generate image",
+    "zhTW": "產生圖片"
+  },
+  "665": {
+    "zh": "引擎未就绪，生成已禁用。点上方「查看构建步骤」查看剩余工作。",
+    "en": "Engine not ready, generation is disabled. Tap \"View build steps\" above to see the remaining work.",
+    "zhTW": "引擎未就緒，產生已停用。點上方「查看建置步驟」查看剩餘工作。"
+  },
+  "666": {
+    "zh": "请先在模型库安装并选择一个模型。",
+    "en": "Install and select a model in the model library first.",
+    "zhTW": "請先在模型庫安裝並選擇一個模型。"
+  },
+  "667": {
+    "zh": "请输入提示词后生成。",
+    "en": "Enter a prompt before generating.",
+    "zhTW": "請輸入提示詞後產生。"
+  },
+  "668": {
+    "zh": "正在生成",
+    "en": "Generating",
+    "zhTW": "正在產生"
+  },
+  "669": {
+    "zh": "第 ${progress.step.coerceAtMost(progress.totalSteps)}/${progress.totalSteps} 步 · ",
+    "en": "Step ${progress.step.coerceAtMost(progress.totalSteps)}/${progress.totalSteps} · ",
+    "zhTW": "第 ${progress.step.coerceAtMost(progress.totalSteps)}/${progress.totalSteps} 步 · "
+  },
+  "670": {
+    "zh": "启动引擎 / 加载模型…",
+    "en": "Starting engine / loading model…",
+    "zhTW": "啟動引擎 / 載入模型…"
+  },
+  "671": {
+    "zh": "生成预览",
+    "en": "Generation preview",
+    "zhTW": "產生預覽"
+  },
+  "672": {
+    "zh": "首次生成需要启动引擎并加载模型，可能需要数十秒。",
+    "en": "The first generation starts the engine and loads the model, which may take tens of seconds.",
+    "zhTW": "首次產生需要啟動引擎並載入模型，可能需要數十秒。"
+  },
+  "673": {
+    "zh": "生成结果",
+    "en": "Generation result",
+    "zhTW": "產生結果"
+  },
+  "674": {
+    "zh": "保存到相册",
+    "en": "Save to photo album",
+    "zhTW": "儲存到相簿"
+  },
+  "675": {
+    "zh": "← 返回",
+    "en": "← Back",
+    "zhTW": "← 返回"
+  },
+  "676": {
+    "zh": "模型库",
+    "en": "Model library",
+    "zhTW": "模型庫"
+  },
+  "677": {
+    "zh": "在线仓库",
+    "en": "Online repository",
+    "zhTW": "線上倉庫"
+  },
+  "678": {
+    "zh": "下载与导入",
+    "en": "Download & import",
+    "zhTW": "下載與匯入"
+  },
+  "679": {
+    "zh": "搜索内置模型，如 sdxl、anything、flux",
+    "en": "Search built-in models, e.g. sdxl, anything, flux",
+    "zhTW": "搜尋內建模型，如 sdxl、anything、flux"
+  },
+  "680": {
+    "zh": "下载源",
+    "en": "Download sources",
+    "zhTW": "下載來源"
+  },
+  "681": {
+    "zh": "内置清单离线可用；下载按钮才会访问网络。下载前请确认剩余存储空间。",
+    "en": "The built-in catalog works offline; only the download button accesses the network. Please check remaining storage space before downloading.",
+    "zhTW": "內建清單可離線使用；只有下載按鈕會連線。下載前請確認剩餘儲存空間。"
+  },
+  "682": {
+    "zh": "没有匹配的模型",
+    "en": "No matching models",
+    "zhTW": "沒有符合的模型"
+  },
+  "683": {
+    "zh": "${catalog.size} 个内置模型 · 推荐 ${CreationCatalog.recommended().size} 个",
+    "en": "${catalog.size} built-in models · ${CreationCatalog.recommended().size} recommended",
+    "zhTW": "${catalog.size} 個內建模型 · 推薦 ${CreationCatalog.recommended().size} 個"
+  },
+  "684": {
+    "zh": "已安装的自定义 / 导入模型",
+    "en": "Installed custom / imported models",
+    "zhTW": "已安裝的自訂 / 匯入模型"
+  },
+  "685": {
+    "zh": "确定删除 ${target.name}？将同时删除本地模型文件。",
+    "en": "Delete ${target.name}? This will also delete the local model files.",
+    "zhTW": "確定刪除 ${target.name}？將同時刪除本機模型檔案。"
+  },
+  "686": {
+    "zh": "本机不支持：",
+    "en": "Not supported on this device:",
+    "zhTW": "此裝置不支援："
+  },
+  "687": {
+    "zh": "使用",
+    "en": "Use",
+    "zhTW": "使用"
+  },
+  "688": {
+    "zh": "多文件包",
+    "en": "Multi-file package",
+    "zhTW": "多檔案包"
+  },
+  "689": {
+    "zh": "zip 包",
+    "en": "zip package",
+    "zhTW": "zip 包"
+  },
+  "690": {
+    "zh": "不可用",
+    "en": "Unavailable",
+    "zhTW": "不可用"
+  },
+  "691": {
+    "zh": "下载 ${spec.source.files.size} 个文件",
+    "en": "Download ${spec.source.files.size} files",
+    "zhTW": "下載 ${spec.source.files.size} 個檔案"
+  },
+  "692": {
+    "zh": "下载",
+    "en": "Download",
+    "zhTW": "下載"
+  },
+  "693": {
+    "zh": "检索 HuggingFace 仓库，如 anythingv5、sdxl",
+    "en": "Search HuggingFace repositories, e.g. anythingv5, sdxl",
+    "zhTW": "搜尋 HuggingFace 儲存庫，例如 anythingv5、sdxl"
+  },
+  "694": {
+    "zh": "搜索",
+    "en": "Search",
+    "zhTW": "搜尋"
+  },
+  "695": {
+    "zh": "可选功能：只检索可下载的 .zip 包，并在安装前校验 Local Dream 固定布局。",
+    "en": "Optional: only retrieve downloadable .zip packages, and verify the Local Dream fixed layout before installing.",
+    "zhTW": "選用功能：只取得可下載的 .zip 套件，並在安裝前驗證 Local Dream 固定佈局。"
+  },
+  "696": {
+    "zh": "默认内置清单不需要网络。",
+    "en": "The default built-in catalog requires no network access.",
+    "zhTW": "預設內建清單不需要網路。"
+  },
+  "697": {
+    "zh": "输入关键词后搜索。仓库必须提供 .zip 本地模型包才能安装。",
+    "en": "Enter keywords to search. The repository must provide a .zip local model package to install.",
+    "zhTW": "輸入關鍵字後搜尋。儲存庫必須提供 .zip 本機模型包才能安裝。"
+  },
+  "698": {
+    "zh": "选择 zip 包下载；下载完成后自动校验布局并安装。",
+    "en": "Select a zip package to download; the layout is verified and installed automatically after download.",
+    "zhTW": "選擇 zip 套件下載；下載完成後會自動驗證佈局並安裝。"
+  },
+  "699": {
+    "zh": "该仓库没有可安装的 zip 包。",
+    "en": "This repository has no installable zip packages.",
+    "zhTW": "此儲存庫沒有可安裝的 zip 套件。"
+  },
+  "700": {
+    "zh": "下载并导入",
+    "en": "Download and import",
+    "zhTW": "下載並匯入"
+  },
+  "701": {
+    "zh": "当前的下载任务",
+    "en": "Current download tasks",
+    "zhTW": "當前的下載任務"
+  },
+  "702": {
+    "zh": "没有下载任务。在「模型库」点下载，或在「在线仓库」下载 zip。",
+    "en": "No download tasks. Tap download in 「Model Library」, or download a zip from 「Online Repository」.",
+    "zhTW": "沒有下載任務。在「模型庫」點下載，或在「線上倉庫」下載 zip。"
+  },
+  "703": {
+    "zh": "已下载 / 导入的 zip",
+    "en": "Downloaded / imported zips",
+    "zhTW": "已下載 / 匯入的 zip"
+  },
+  "704": {
+    "zh": "导入新 zip",
+    "en": "Import new zip",
+    "zhTW": "匯入新 zip"
+  },
+  "705": {
+    "zh": "正在导入…",
+    "en": "Importing…",
+    "zhTW": "正在匯入…"
+  },
+  "706": {
+    "zh": "没有 zip 文件。导入成功后 zip 会自动删除；失败时保留在这里以便重试。",
+    "en": "No zip files. After a successful import the zip is deleted automatically; failed ones are kept here for retry.",
+    "zhTW": "沒有 zip 檔案。匯入成功後 zip 會自動刪除；失敗時保留在這裡以便重試。"
+  },
+  "707": {
+    "zh": "许可与来源（CC BY-NC 4.0）",
+    "en": "License & source (CC BY-NC 4.0)",
+    "zhTW": "授權與來源（CC BY-NC 4.0）"
+  },
+  "708": {
+    "zh": "下载任务",
+    "en": "Download tasks",
+    "zhTW": "下載任務"
+  },
+  "709": {
+    "zh": "清除",
+    "en": "Clear",
+    "zhTW": "清除"
+  },
+  "710": {
+    "zh": "导入",
+    "en": "Import",
+    "zhTW": "匯入"
+  },
+  "711": {
+    "zh": "导入创造模型",
+    "en": "Import Creative Model",
+    "zhTW": "匯入創造模型"
+  },
+  "712": {
+    "zh": "可导入 Local Dream 固定布局的 zip（SD1.5 / SDXL / Anima / DiT）。",
+    "en": "You can import zips with Local Dream's fixed layout (SD1.5 / SDXL / Anima / DiT).",
+    "zhTW": "可匯入 Local Dream 固定佈局的 zip（SD1.5 / SDXL / Anima / DiT）。"
+  },
+  "713": {
+    "zh": "压缩包内的文件会被平铺到模型目录。",
+    "en": "Files in the archive will be flattened into the model directory.",
+    "zhTW": "壓縮檔內的檔案會被平鋪到模型目錄。"
+  },
+  "714": {
+    "zh": "模型类型",
+    "en": "Model type",
+    "zhTW": "模型類型"
+  },
+  "715": {
+    "zh": "自动识别",
+    "en": "Auto-detect",
+    "zhTW": "自動辨識"
+  },
+  "716": {
+    "zh": "已下载的 zip",
+    "en": "Downloaded zips",
+    "zhTW": "已下載的 zip"
+  },
+  "717": {
+    "zh": "没有可用的 zip，点下方「选择本地 zip」。",
+    "en": "No zip available. Tap 「Choose local zip」 below.",
+    "zhTW": "沒有可用的 zip，點下方「選擇本地 zip」。"
+  },
+  "718": {
+    "zh": "选择类型可以避免 DiT 子类型识别失败；不确定时保持「自动识别」。",
+    "en": "Choosing a type avoids DiT subtype detection failures; keep 「Auto-detect」 if unsure.",
+    "zhTW": "選擇類型可以避免 DiT 子類型辨識失敗；不確定時保持「自動辨識」。"
+  },
+  "719": {
+    "zh": "导入 ${zip.name}",
+    "en": "Import ${zip.name}",
+    "zhTW": "匯入 ${zip.name}"
+  },
+  "720": {
+    "zh": "选择本地 zip…",
+    "en": "Choose local zip…",
+    "zhTW": "選擇本機 zip…"
+  },
+  "721": {
+    "zh": "让创造引擎可用：剩余构建步骤",
+    "en": "Make the creation engine available: remaining build steps",
+    "zhTW": "讓創作引擎可用：剩餘建置步驟"
+  },
+  "722": {
+    "zh": "本页不会伪造生成结果。原生库缺失时，下面是让生成可用的确切工作。",
+    "en": "This page does not fake generation results. If native libraries are missing, here is the exact work needed to make generation available.",
+    "zhTW": "本頁不會偽造生成結果。原生函式庫缺失時，以下是讓生成可用的確切工作。"
+  },
+  "723": {
+    "zh": "详细集成命令见 docs/creation-handoff.md。",
+    "en": "See docs/creation-handoff.md for detailed integration commands.",
+    "zhTW": "詳細整合命令見 docs/creation-handoff.md。"
+  },
+  "724": {
+    "zh": "来源与许可",
+    "en": "Sources & Licenses",
+    "zhTW": "來源與授權"
+  },
+  "725": {
+    "zh": "本创造功能移植自 Local Dream（https://github.com/xororz/local-dream），",
+    "en": "This creation feature is ported from Local Dream (https://github.com/xororz/local-dream),",
+    "zhTW": "本創作功能移植自 Local Dream（https://github.com/xororz/local-dream），"
+  },
+  "726": {
+    "zh": "Copyright (c) xororz 及贡献者，采用 Attribution-NonCommercial 4.0 ",
+    "en": "Copyright (c) xororz and contributors, under the Attribution-NonCommercial 4.0 ",
+    "zhTW": "Copyright (c) xororz 及貢獻者，採用 Attribution-NonCommercial 4.0 "
+  },
+  "727": {
+    "zh": "International（CC BY-NC 4.0）许可。",
+    "en": "International (CC BY-NC 4.0) license.",
+    "zhTW": "International（CC BY-NC 4.0）授權。"
+  },
+  "728": {
+    "zh": "本移植同样仅限非商业用途。完整许可文本见 ",
+    "en": "This port is likewise limited to non-commercial use. See the full license text at ",
+    "zhTW": "本移植同樣僅限非商業用途。完整授權文字見 "
+  },
+  "729": {
+    "zh": "归属声明见 app/src/main/assets/creation/NOTICE.txt。",
+    "en": "Attribution notice at app/src/main/assets/creation/NOTICE.txt.",
+    "zhTW": "歸屬聲明見 app/src/main/assets/creation/NOTICE.txt。"
+  },
+  "730": {
+    "zh": "模型权重由各自的作者发布，请遵守对应模型仓库的许可；",
+    "en": "Model weights are published by their respective authors; please comply with the license of the corresponding model repository;",
+    "zhTW": "模型權重由各自的作者發布，請遵守對應模型儲存庫的授權；"
+  },
+  "731": {
+    "zh": "Local Dream 的下载清单仅提供地址，不重新分发权重。",
+    "en": "Local Dream's download manifest only provides links and does not redistribute weights.",
+    "zhTW": "Local Dream 的下載清單僅提供位址，不重新分發權重。"
+  },
+  "732": {
+    "zh": "LoRA 微调",
+    "en": "LoRA Fine-tuning",
+    "zhTW": "LoRA 微調"
+  },
+  "733": {
+    "zh": "本地训练 · 数据不离开设备",
+    "en": "On-device training · Data never leaves your device",
+    "zhTW": "本機訓練 · 資料不離開裝置"
+  },
+  "734": {
+    "zh": "终端",
+    "en": "Terminal",
+    "zhTW": "終端機"
+  },
+  "735": {
+    "zh": "曲线",
+    "en": "Curves",
+    "zhTW": "曲線"
+  },
+  "736": {
+    "zh": "基础模型（GGUF）",
+    "en": "Base model (GGUF)",
+    "zhTW": "基礎模型（GGUF）"
+  },
+  "737": {
+    "zh": "无可用模型",
+    "en": "No models available",
+    "zhTW": "無可用模型"
+  },
+  "738": {
+    "zh": "${models.size} 个",
+    "en": "${models.size} items",
+    "zhTW": "${models.size} 個"
+  },
+  "739": {
+    "zh": "没有 qvac 支持的 GGUF",
+    "en": "No qvac-supported GGUF",
+    "zhTW": "沒有 qvac 支援的 GGUF"
+  },
+  "740": {
+    "zh": "选择模型",
+    "en": "Select Model",
+    "zhTW": "選擇模型"
+  },
+  "741": {
+    "zh": "仅显示 Qwen3 / Gemma3 / LLaMA / TinyLlama 且量化为 F32/F16/Q8_0/Q4_0 的 GGUF",
+    "en": "Show only GGUF quantized as F32/F16/Q8_0/Q4_0 with Qwen3 / Gemma3 / LLaMA / TinyLlama",
+    "zhTW": "僅顯示 Qwen3 / Gemma3 / LLaMA / TinyLlama 且量化為 F32/F16/Q8_0/Q4_0 的 GGUF"
+  },
+  "742": {
+    "zh": "没有符合 qvac 白名单的 GGUF：需要 Qwen3/Gemma3/LLaMA/TinyLlama + F32/F16/Q8_0/Q4_0",
+    "en": "No GGUF matching the qvac whitelist: requires Qwen3/Gemma3/LLaMA/TinyLlama + F32/F16/Q8_0/Q4_0",
+    "zhTW": "沒有符合 qvac 白名單的 GGUF：需要 Qwen3/Gemma3/LLaMA/TinyLlama + F32/F16/Q8_0/Q4_0"
+  },
+  "743": {
+    "zh": "仅显示 qvac 支持的架构与量化；主模型库仍保留全部 GGUF 供推理",
+    "en": "Only architectures and quantizations supported by qvac are shown; the main model library still keeps all GGUF for inference",
+    "zhTW": "僅顯示 qvac 支援的架構與量化；主模型庫仍保留全部 GGUF 供推理"
+  },
+  "744": {
+    "zh": "刷新模型列表",
+    "en": "Refresh Model List",
+    "zhTW": "重新整理模型列表"
+  },
+  "745": {
+    "zh": "训练数据集",
+    "en": "Training Dataset",
+    "zhTW": "訓練資料集"
+  },
+  "746": {
+    "zh": "已截断统计",
+    "en": "Truncated Statistics",
+    "zhTW": "已截斷統計"
+  },
+  "747": {
+    "zh": "支持 Chat JSONL（{\\\"messages\\\":[…]} 每行一条）或纯文本；文件会复制到 App 私有目录供训练进程读取。",
+    "en": "Supports Chat JSONL ({\"messages\":[…]} one per line) or plain text; the file is copied to the app's private directory for the training process to read.",
+    "zhTW": "支援 Chat JSONL（{\"messages\":[…]} 每行一筆）或純文字；檔案會複製到 App 私有目錄供訓練程序讀取。"
+  },
+  "748": {
+    "zh": "示例：${dataset.sample}",
+    "en": "Example: ${dataset.sample}",
+    "zhTW": "範例：${dataset.sample}"
+  },
+  "749": {
+    "zh": "选择数据集",
+    "en": "Select Dataset",
+    "zhTW": "選擇資料集"
+  },
+  "750": {
+    "zh": "更换数据集",
+    "en": "Change Dataset",
+    "zhTW": "更換資料集"
+  },
+  "751": {
+    "zh": "示例数据",
+    "en": "Sample Data",
+    "zhTW": "範例資料"
+  },
+  "752": {
+    "zh": "清除选择",
+    "en": "Clear Selection",
+    "zhTW": "清除選擇"
+  },
+  "753": {
+    "zh": "训练参数",
+    "en": "Training Parameters",
+    "zhTW": "訓練參數"
+  },
+  "754": {
+    "zh": "进度参考",
+    "en": "Progress Reference",
+    "zhTW": "進度參考"
+  },
+  "755": {
+    "zh": "上下文长度",
+    "en": "Context Length",
+    "zhTW": "上下文長度"
+  },
+  "756": {
+    "zh": "qvac 后端以「轮数」控制训练长度（高级参数里设置），步数用于进度参考。",
+    "en": "The qvac backend controls training length by \"epochs\" (set in advanced parameters); steps are used as a progress reference.",
+    "zhTW": "qvac 後端以「輪數」控制訓練長度（進階參數裡設定），步數用於進度參考。"
+  },
+  "757": {
+    "zh": "旧版 finetune 以 --n-iter 控制总步数。",
+    "en": "The legacy finetune controls total steps with --n-iter.",
+    "zhTW": "舊版 finetune 以 --n-iter 控制總步數。"
+  },
+  "758": {
+    "zh": "高级参数",
+    "en": "Advanced Parameters",
+    "zhTW": "進階參數"
+  },
+  "759": {
+    "zh": "收起",
+    "en": "Collapse",
+    "zhTW": "收起"
+  },
+  "760": {
+    "zh": "展开",
+    "en": "Expand",
+    "zhTW": "展開"
+  },
+  "761": {
+    "zh": "收起高级参数",
+    "en": "Collapse advanced parameters",
+    "zhTW": "收起進階參數"
+  },
+  "762": {
+    "zh": "展开高级参数",
+    "en": "Expand advanced parameters",
+    "zhTW": "展開進階參數"
+  },
+  "763": {
+    "zh": "批大小",
+    "en": "Batch size",
+    "zhTW": "批次大小"
+  },
+  "764": {
+    "zh": "训练轮数",
+    "en": "Epochs",
+    "zhTW": "訓練週期"
+  },
+  "765": {
+    "zh": "线程数",
+    "en": "Threads",
+    "zhTW": "執行緒數"
+  },
+  "766": {
+    "zh": "GPU 层数",
+    "en": "GPU layers",
+    "zhTW": "GPU 層數"
+  },
+  "767": {
+    "zh": "检查点间隔（步）",
+    "en": "Checkpoint interval (steps)",
+    "zhTW": "檢查點間隔（步）"
+  },
+  "768": {
+    "zh": "0 = 关闭",
+    "en": "0 = disabled",
+    "zhTW": "0 = 停用"
+  },
+  "769": {
+    "zh": "LoRA 目标模块（可多选）",
+    "en": "LoRA target modules (multi-select)",
+    "zhTW": "LoRA 目標模組（可複選）"
+  },
+  "770": {
+    "zh": "已选 ${selectedModules.size} 个模块；ffn 模块会增加训练时间。",
+    "en": "${selectedModules.size} modules selected; ffn modules increase training time.",
+    "zhTW": "已選取 ${selectedModules.size} 個模組；ffn 模組會增加訓練時間。"
+  },
+  "771": {
+    "zh": "全选",
+    "en": "Select all",
+    "zhTW": "全選"
+  },
+  "772": {
+    "zh": "只在 assistant 上计算 loss",
+    "en": "Compute loss on assistant only",
+    "zhTW": "僅對 assistant 計算 loss"
+  },
+  "773": {
+    "zh": "--assistant-loss-only（仅 Chat JSONL 有意义）",
+    "en": "--assistant-loss-only (only meaningful for Chat JSONL)",
+    "zhTW": "--assistant-loss-only（僅對 Chat JSONL 有意義）"
+  },
+  "774": {
+    "zh": "恢复默认参数",
+    "en": "Restore default parameters",
+    "zhTW": "還原預設參數"
+  },
+  "775": {
+    "zh": "规模估算",
+    "en": "Size estimate",
+    "zhTW": "規模估算"
+  },
+  "776": {
+    "zh": "读不到 GGUF 元数据：确认文件是有效的 GGUF，且模型页可以正常识别架构。",
+    "en": "Unable to read GGUF metadata: make sure the file is a valid GGUF and the model page can recognize its architecture.",
+    "zhTW": "無法讀取 GGUF 中繼資料：請確認檔案是有效的 GGUF，且模型頁面能正常辨識架構。"
+  },
+  "777": {
+    "zh": "模型文件",
+    "en": "Model file",
+    "zhTW": "模型檔案"
+  },
+  "778": {
+    "zh": "LoRA 参数",
+    "en": "LoRA parameters",
+    "zhTW": "LoRA 參數"
+  },
+  "779": {
+    "zh": "额外内存",
+    "en": "Extra memory",
+    "zhTW": "額外記憶體"
+  },
+  "780": {
+    "zh": "层 ${gguf.layers} · 维度 ${gguf.embedding} · FF ${if (gguf.feedForward > 0) gguf.feedForward else \"—\"} · ",
+    "en": "Layers ${gguf.layers} · Dim ${gguf.embedding} · FF ${if (gguf.feedForward > 0) gguf.feedForward else \"—\"} · ",
+    "zhTW": "層 ${gguf.layers} · 維度 ${gguf.embedding} · FF ${if (gguf.feedForward > 0) gguf.feedForward else \"—\"} · "
+  },
+  "781": {
+    "zh": "训练后端",
+    "en": "Training backend",
+    "zhTW": "訓練後端"
+  },
+  "782": {
+    "zh": "检查中…",
+    "en": "Checking…",
+    "zhTW": "檢查中…"
+  },
+  "783": {
+    "zh": "已就绪",
+    "en": "Ready",
+    "zhTW": "已就緒"
+  },
+  "784": {
+    "zh": "未安装",
+    "en": "Not installed",
+    "zhTW": "未安裝"
+  },
+  "785": {
+    "zh": "正在检查可用的训练二进制…",
+    "en": "Checking for available training binaries…",
+    "zhTW": "正在檢查可用的訓練二進位檔…"
+  },
+  "786": {
+    "zh": "尚未检查",
+    "en": "Not checked yet",
+    "zhTW": "尚未檢查"
+  },
+  "787": {
+    "zh": "已检测到训练后端",
+    "en": "Training backend detected",
+    "zhTW": "已偵測到訓練後端"
+  },
+  "788": {
+    "zh": "重新检查训练后端",
+    "en": "Recheck training backend",
+    "zhTW": "重新檢查訓練後端"
+  },
+  "789": {
+    "zh": "APK 已内置 qvac llama-finetune-lora（arm64）。当前设备不是 arm64 或内置解压失败时，可导入训练后端 zip。",
+    "en": "qvac llama-finetune-lora (arm64) is built into the APK. If this device is not arm64 or the built-in extraction fails, you can import a training backend zip.",
+    "zhTW": "APK 已內建 qvac llama-finetune-lora（arm64）。若目前裝置非 arm64 或內建解壓失敗，可匯入訓練後端 zip。"
+  },
+  "790": {
+    "zh": "导入中…",
+    "en": "Importing…",
+    "zhTW": "匯入中…"
+  },
+  "791": {
+    "zh": "导入训练后端（zip）",
+    "en": "Import training backend (zip)",
+    "zhTW": "匯入訓練後端（zip）"
+  },
+  "792": {
+    "zh": "收起步骤",
+    "en": "Collapse steps",
+    "zhTW": "收合步驟"
+  },
+  "793": {
+    "zh": "安装步骤",
+    "en": "Installation steps",
+    "zhTW": "安裝步驟"
+  },
+  "794": {
+    "zh": "未提供安装说明",
+    "en": "No installation instructions provided",
+    "zhTW": "未提供安裝說明"
+  },
+  "795": {
+    "zh": "收起命令",
+    "en": "Hide commands",
+    "zhTW": "隱藏指令"
+  },
+  "796": {
+    "zh": "查看命令",
+    "en": "View commands",
+    "zhTW": "檢視指令"
+  },
+  "797": {
+    "zh": "删除导入",
+    "en": "Remove import",
+    "zhTW": "刪除匯入"
+  },
+  "798": {
+    "zh": "检查路径：${availability.checked.joinToString(\" · \")}",
+    "en": "Checked paths: ${availability.checked.joinToString(\" · \")}",
+    "zhTW": "檢查路徑：${availability.checked.joinToString(\" · \")}"
+  },
+  "799": {
+    "zh": "设备状态",
+    "en": "Device status",
+    "zhTW": "裝置狀態"
+  },
+  "800": {
+    "zh": "训练进程 + 应用",
+    "en": "Training Process + App",
+    "zhTW": "訓練程序 + 應用程式"
+  },
+  "801": {
+    "zh": "CPU 占用",
+    "en": "CPU Usage",
+    "zhTW": "CPU 使用率"
+  },
+  "802": {
+    "zh": "内存占用",
+    "en": "Memory Usage",
+    "zhTW": "記憶體使用量"
+  },
+  "803": {
+    "zh": "磁盘读",
+    "en": "Disk Read",
+    "zhTW": "磁碟讀取"
+  },
+  "804": {
+    "zh": "磁盘写",
+    "en": "Disk Write",
+    "zhTW": "磁碟寫入"
+  },
+  "805": {
+    "zh": "剩余空间",
+    "en": "Free Space",
+    "zhTW": "剩餘空間"
+  },
+  "806": {
+    "zh": "耗时 ${formatElapsed(state.elapsedMs)} · 输出 ${state.runDir ?: \"files/finetune/runs/\"}",
+    "en": "Elapsed ${formatElapsed(state.elapsedMs)} · Output ${state.runDir ?: \"files/finetune/runs/\"}",
+    "zhTW": "耗時 ${formatElapsed(state.elapsedMs)} · 輸出 ${state.runDir ?: \"files/finetune/runs/\"}"
+  },
+  "807": {
+    "zh": "训练框架许可：llama.cpp（MIT）· qvac-fabric-llm-finetune（仓库 README 标注 Apache-2.0，",
+    "en": "Training framework licenses: llama.cpp (MIT) · qvac-fabric-llm-finetune (repo README states Apache-2.0, ",
+    "zhTW": "訓練框架授權：llama.cpp（MIT）· qvac-fabric-llm-finetune（儲存庫 README 標示 Apache-2.0，"
+  },
+  "808": {
+    "zh": "Android 包 README 标注 MIT）· LoRA（Hu et al., 2021）。",
+    "en": "Android package README states MIT) · LoRA (Hu et al., 2021).",
+    "zhTW": "Android 套件 README 標示 MIT）· LoRA（Hu et al., 2021）。"
+  },
+  "809": {
+    "zh": "APK 内置 qvac Android arm64 训练器；qvac Android 构建需要 Vulkan 1.2（模拟器可能不满足）。许可与来源见设置关于页。",
+    "en": "The APK includes the qvac Android arm64 trainer; qvac Android builds require Vulkan 1.2 (emulators may not meet this). See Settings › About for licenses and sources.",
+    "zhTW": "APK 內建 qvac Android arm64 訓練器；qvac Android 建置需要 Vulkan 1.2（模擬器可能不符合）。授權與來源請見設定的關於頁。"
+  },
+  "810": {
+    "zh": "输出：${state.runDir}",
+    "en": "Output: ${state.runDir}",
+    "zhTW": "輸出：${state.runDir}"
+  },
+  "811": {
+    "zh": "适配器：${state.adapterPath}",
+    "en": "Adapter: ${state.adapterPath}",
+    "zhTW": "Adapter：${state.adapterPath}"
+  },
+  "812": {
+    "zh": "输出目录：${state.runDir}",
+    "en": "Output directory: ${state.runDir}",
+    "zhTW": "輸出目錄：${state.runDir}"
+  },
+  "813": {
+    "zh": "训练数据不会上传；开始后可在下方终端查看引擎原始输出",
+    "en": "Training data is never uploaded; raw engine output can be viewed in the terminal below after starting",
+    "zhTW": "訓練資料不會上傳；開始後可在下方終端機查看引擎原始輸出"
+  },
+  "814": {
+    "zh": "停止中…",
+    "en": "Stopping…",
+    "zhTW": "停止中…"
+  },
+  "815": {
+    "zh": "开始训练",
+    "en": "Start Training",
+    "zhTW": "開始訓練"
+  },
+  "816": {
+    "zh": "自动滚动",
+    "en": "Auto-scroll",
+    "zhTW": "自動捲動"
+  },
+  "817": {
+    "zh": "已暂停",
+    "en": "Paused",
+    "zhTW": "已暫停"
+  },
+  "818": {
+    "zh": "清空",
+    "en": "Clear",
+    "zhTW": "清空"
+  },
+  "819": {
+    "zh": "训练引擎的真实输出会显示在这里\\n日志同时写入 files/finetune/runs/<run>/train.log",
+    "en": "The training engine's real output will appear here\\nLogs are also written to files/finetune/runs/<run>/train.log",
+    "zhTW": "訓練引擎的實際輸出會顯示在這裡\\n日誌同時寫入 files/finetune/runs/<run>/train.log"
+  },
+  "820": {
+    "zh": "还没有 loss 数据\\n训练开始后，引擎每上报一步就画一个点（不插值、不预测）",
+    "en": "No loss data yet\\nOnce training starts, the engine draws a point for each reported step (no interpolation, no prediction)",
+    "zhTW": "還沒有 loss 資料\\n訓練開始後，引擎每回報一步就畫一個點（不插值、不預測）"
+  },
+  "821": {
+    "zh": "loss 曲线",
+    "en": "Loss curve",
+    "zhTW": "loss 曲線"
+  },
+  "822": {
+    "zh": "${samples.size} 点 · step ${last.step}",
+    "en": "${samples.size} points · step ${last.step}",
+    "zhTW": "${samples.size} 點 · step ${last.step}"
+  },
+  "823": {
+    "zh": "样本点太少，多跑几步曲线才有意义",
+    "en": "Too few sample points; run more steps for the curve to be meaningful",
+    "zhTW": "樣本點太少，多跑幾步曲線才有意義"
+  },
+  "824": {
+    "zh": "横轴：step ${samples.first().step} → ${last.step}",
+    "en": "X-axis: step ${samples.first().step} → ${last.step}",
+    "zhTW": "橫軸：step ${samples.first().step} → ${last.step}"
+  },
+  "825": {
+    "zh": "学习率 (LR)",
+    "en": "Learning rate (LR)",
+    "zhTW": "學習率 (LR)"
+  },
+  "826": {
+    "zh": "例如 0.0001 或 5e-5",
+    "en": "e.g. 0.0001 or 5e-5",
+    "zhTW": "例如 0.0001 或 5e-5"
+  },
+  "827": {
+    "zh": "空",
+    "en": "Empty",
+    "zhTW": "空"
+  },
+  "828": {
+    "zh": "${ggufModels.size} 个",
+    "en": "${ggufModels.size}",
+    "zhTW": "${ggufModels.size} 個"
+  },
+  "829": {
+    "zh": "选择模型来源",
+    "en": "Choose model source",
+    "zhTW": "選擇模型來源"
+  },
+  "830": {
+    "zh": "本地模型",
+    "en": "Local models",
+    "zhTW": "本機模型"
+  },
+  "831": {
+    "zh": "远程模型",
+    "en": "Remote models",
+    "zhTW": "遠端模型"
+  },
+  "832": {
+    "zh": "远程模型会跳到设置页的「远程模型（网盘）」卡片。",
+    "en": "Remote models will jump to the \"Remote Models (Cloud Drive)\" card in Settings.",
+    "zhTW": "遠端模型會跳到設定頁的「遠端模型（網盤）」卡片。"
+  },
+  "833": {
+    "zh": "还没有模型",
+    "en": "No models yet",
+    "zhTW": "還沒有模型"
+  },
+  "834": {
+    "zh": "点「添加模型」选择一个 GGUF 文件。\\n首次使用需要授予文件访问权限。",
+    "en": "Tap \"Add Model\" and choose a GGUF file.\\nFile access permission is required the first time.",
+    "zhTW": "點「新增模型」選擇一個 GGUF 檔案。\\n首次使用需要授予檔案存取權限。"
+  },
+  "835": {
+    "zh": "${parallelModels.size} 个 · ${if (parallelExpanded) \"收起\" else \"展开\"}",
+    "en": "${parallelModels.size} · ${if (parallelExpanded) \"collapse\" else \"expand\"}",
+    "zhTW": "${parallelModels.size} 個 · ${if (parallelExpanded) \"收合\" else \"展開\"}"
+  },
+  "836": {
+    "zh": "视觉塔 (mmproj)",
+    "en": "Vision tower (mmproj)",
+    "zhTW": "視覺塔 (mmproj)"
+  },
+  "837": {
+    "zh": "选一个跟随当前模型",
+    "en": "Pick one to follow the current model",
+    "zhTW": "選一個跟隨目前模型"
+  },
+  "838": {
+    "zh": "显示名称",
+    "en": "Display name",
+    "zhTW": "顯示名稱"
+  },
+  "839": {
+    "zh": "修复并行模型",
+    "en": "Fix parallel models",
+    "zhTW": "修復並行模型"
+  },
+  "840": {
+    "zh": "副设备 IP / 端口 / 分界",
+    "en": "Secondary Device IP / Port / Split Point",
+    "zhTW": "次要裝置 IP / 埠 / 分界"
+  },
+  "841": {
+    "zh": "层分界",
+    "en": "Layer Split Point",
+    "zhTW": "層分界"
+  },
+  "842": {
+    "zh": "模型加载中…",
+    "en": "Loading model…",
+    "zhTW": "模型載入中…"
+  },
+  "843": {
+    "zh": "引擎已就绪",
+    "en": "Engine ready",
+    "zhTW": "引擎已就緒"
+  },
+  "844": {
+    "zh": "引擎加载中…",
+    "en": "Loading engine…",
+    "zhTW": "引擎載入中…"
+  },
+  "845": {
+    "zh": "当前模型",
+    "en": "Current Model",
+    "zhTW": "目前模型"
+  },
+  "846": {
+    "zh": "未选择",
+    "en": "Not Selected",
+    "zhTW": "未選取"
+  },
+  "847": {
+    "zh": "内存池",
+    "en": "Memory Pool",
+    "zhTW": "記憶體集區"
+  },
+  "848": {
+    "zh": "自动",
+    "en": "Auto",
+    "zhTW": "自動"
+  },
+  "849": {
+    "zh": "上下文",
+    "en": "Context",
+    "zhTW": "上下文"
+  },
+  "850": {
+    "zh": "请先加载模型，再发送消息",
+    "en": "Please load a model before sending messages",
+    "zhTW": "請先載入模型，再傳送訊息"
+  },
+  "851": {
+    "zh": "加载中…",
+    "en": "Loading…",
+    "zhTW": "載入中…"
+  },
+  "852": {
+    "zh": "卸载模型",
+    "en": "Unload Model",
+    "zhTW": "卸載模型"
+  },
+  "853": {
+    "zh": "手机状态",
+    "en": "Phone Status",
+    "zhTW": "手機狀態"
+  },
+  "854": {
+    "zh": "应用 + 推理引擎",
+    "en": "App + Inference Engine",
+    "zhTW": "應用程式 + 推理引擎"
+  },
+  "855": {
+    "zh": "API 服务",
+    "en": "API Service",
+    "zhTW": "API 服務"
+  },
+  "856": {
+    "zh": "复制地址",
+    "en": "Copy Address",
+    "zhTW": "複製地址"
+  },
+  "857": {
+    "zh": "绑定",
+    "en": "Bind",
+    "zhTW": "綁定"
+  },
+  "858": {
+    "zh": "0.0.0.0（局域网）",
+    "en": "0.0.0.0 (LAN)",
+    "zhTW": "0.0.0.0（區域網路）"
+  },
+  "859": {
+    "zh": "127.0.0.1（本机）",
+    "en": "127.0.0.1 (localhost)",
+    "zhTW": "127.0.0.1（本機）"
+  },
+  "860": {
+    "zh": "地址",
+    "en": "Address",
+    "zhTW": "位址"
+  },
+  "861": {
+    "zh": "下载详情",
+    "en": "Download Details",
+    "zhTW": "下載詳情"
+  },
+  "862": {
+    "zh": "网络请求失败",
+    "en": "Network request failed",
+    "zhTW": "網路請求失敗"
+  },
+  "863": {
+    "zh": "无法读取仓库文件（可能被网络限制或仓库不存在）",
+    "en": "Unable to read repository files (may be restricted by network or the repository does not exist)",
+    "zhTW": "無法讀取儲存庫檔案（可能受到網路限制或儲存庫不存在）"
+  },
+  "864": {
+    "zh": "选择量化文件（只显示 GGUF）",
+    "en": "Select quantized file (GGUF only)",
+    "zhTW": "選擇量化檔（只顯示 GGUF）"
+  },
+  "865": {
+    "zh": "这个仓库没有可下载的 GGUF 文件",
+    "en": "This repository has no downloadable GGUF files",
+    "zhTW": "這個儲存庫沒有可下載的 GGUF 檔案"
+  },
+  "866": {
+    "zh": "视觉塔（可选，mmproj）",
+    "en": "Vision tower (optional, mmproj)",
+    "zhTW": "視覺塔（可選，mmproj）"
+  },
+  "867": {
+    "zh": "不使用视觉塔",
+    "en": "Do not use vision tower",
+    "zhTW": "不使用視覺塔"
+  },
+  "868": {
+    "zh": "下载到 App 私有目录",
+    "en": "Download to app private directory",
+    "zhTW": "下載到 App 私人目錄"
+  },
+  "869": {
+    "zh": "下载完成后自动加入模型库",
+    "en": "Automatically add to model library after download",
+    "zhTW": "下載完成後自動加入模型庫"
+  },
+  "870": {
+    "zh": "，并关联视觉塔。",
+    "en": ", and link the vision tower.",
+    "zhTW": "，並關聯視覺塔。"
+  },
+  "871": {
+    "zh": "搜索 GGUF / 输入 org/name 直接打开仓库",
+    "en": "Search GGUF / enter org/name to open the repository directly",
+    "zhTW": "搜尋 GGUF / 輸入 org/name 直接開啟儲存庫"
+  },
+  "872": {
+    "zh": "来源：${source.label} · 只显示 GGUF",
+    "en": "Source: ${source.label} · GGUF only",
+    "zhTW": "來源：${source.label} · 只顯示 GGUF"
+  },
+  "873": {
+    "zh": "暂无推荐数据，试试搜索关键词。",
+    "en": "No recommendations yet. Try searching for keywords.",
+    "zhTW": "暫無推薦資料，試試搜尋關鍵字。"
+  },
+  "874": {
+    "zh": "没有找到 GGUF 模型，试试别的关键词。",
+    "en": "No GGUF models found. Try different keywords.",
+    "zhTW": "沒有找到 GGUF 模型，試試別的關鍵字。"
+  },
+  "875": {
+    "zh": "推荐榜",
+    "en": "Recommendations",
+    "zhTW": "推薦榜"
+  },
+  "876": {
+    "zh": "搜索结果",
+    "en": "Search Results",
+    "zhTW": "搜尋結果"
+  },
+  "877": {
+    "zh": "还没有下载任务",
+    "en": "No download tasks yet",
+    "zhTW": "還沒有下載任務"
+  },
+  "878": {
+    "zh": "百度网盘",
+    "en": "Baidu Netdisk",
+    "zhTW": "百度網盤"
+  },
+  "879": {
+    "zh": "阿里云盘",
+    "en": "Aliyun Drive",
+    "zhTW": "阿里雲盤"
+  },
+  "880": {
+    "zh": "天翼云盘",
+    "en": "Tianyi Cloud Drive",
+    "zhTW": "天翼雲盤"
+  },
+  "881": {
+    "zh": "迅雷云盘",
+    "en": "Xunlei Cloud Drive",
+    "zhTW": "迅雷雲盤"
+  },
+  "882": {
+    "zh": "夸克网盘",
+    "en": "Quark Drive",
+    "zhTW": "夸克網盤"
+  },
+  "883": {
+    "zh": "移动云盘",
+    "en": "China Mobile Cloud Drive",
+    "zhTW": "移動雲盤"
+  },
+  "884": {
+    "zh": "\n;(function () {\n  if (window.__HORN_GM_SHIM__) return;\n  window.__HORN_GM_SHIM__ = true;\n  const bridge = window.HornBridge;\n  const storeKey = '__HORN_GM_STORE__';\n  function readStore() { try { return JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch (e) { return {}; } }\n  function writeStore(o) { try { localStorage.setItem(storeKey, JSON.stringify(o)); } catch (e) {} }\n  window.unsafeWindow = window;\n  window.GM_info = {\n    script: {\n      name: '网盘直链下载助手', namespace: 'https://github.com/syhyz1990/baiduyun',\n      version: '6.2.7', author: 'YouXiaoHou',\n      description: 'Android WebView port (AGPL-3.0-or-later)'\n    },\n    scriptHandler: 'Horn AI.Studio WebView', version: 'dev'\n  };\n  window.GM_getValue = function (k, d) {\n    const o = readStore();\n    if (o[k] === undefined) return d;\n    return o[k];\n  };\n  window.GM_setValue = function (k, v) { const o = readStore(); o[k] = v; writeStore(o); };\n  window.GM_deleteValue = function (k) { const o = readStore(); delete o[k]; writeStore(o); };\n  window.GM_setClipboard = function (t) { bridge.copy(String(t)); };\n  window.GM_openInTab = function (u) { bridge.openUrl(String(u)); };\n  window.GM_registerMenuCommand = function (label, cb) {\n    try {\n      const b = document.createElement('button');\n      b.textContent = label;\n      b.style.cssText = 'position:fixed;right:12px;bottom:80px;z-index:2147483647;padding:8px 12px;border-radius:8px;border:0;background:#0b57d0;color:#fff;font-size:13px;box-shadow:0 2px 8px #0006';\n      b.onclick = function () { try { cb(); } catch (e) { bridge.log('menu error: ' + e); } };\n      document.documentElement.appendChild(b);\n    } catch (e) {}\n  };\n  window.GM_addStyle = function (css) {\n    try {\n      const s = document.createElement('style'); s.textContent = css;\n      (document.head || document.documentElement).appendChild(s);\n    } catch (e) {}\n  };\n  window.GM_cookie = function (action, details, cb) {\n    try {\n      if (action === 'list') {\n        const list = JSON.parse(bridge.cookies(location.href, (details && details.name) || ''));\n        cb(list, undefined);\n      } else {\n        cb(undefined, 'unsupported');\n      }\n    } catch (e) { cb(undefined, String(e)); }\n  };\n  function toResponse(r, type) {\n    let text = r.text || '';\n    let response = text;\n    if (type === 'json') {\n      try { response = JSON.parse(text); } catch (e) { response = text; }\n    }\n    return {\n      readyState: 4, status: r.status || 0, statusText: r.statusText || '',\n      finalUrl: r.finalUrl || '', responseText: text, response: response,\n      responseHeaders: r.headers ? Object.keys(r.headers).map(function(k){return k + ': ' + r.headers[k];}).join('\\r\\n') : '',\n      error: r.ok ? undefined : (r.error || 'HTTP ' + (r.status || 0))\n    };\n  }\n  window.GM_xmlhttpRequest = function (opts) {\n    const method = (opts.method || 'GET').toUpperCase();\n    const headers = opts.headers || {};\n    const type = opts.responseType || 'text';\n    const timeout = opts.timeout || 60000;\n    let finished = false;\n    const handle = { abort: function () { finished = true; } };\n    setTimeout(function () {\n      if (finished) return;\n      let raw;\n      try {\n        raw = bridge.request(method, opts.url, JSON.stringify(headers), opts.data || null, timeout, opts.referer || location.href);\n      } catch (e) {\n        raw = JSON.stringify({ ok: false, status: 0, error: String(e), text: '' });\n      }\n      let r; try { r = JSON.parse(raw); } catch (e) { r = { ok: false, status: 0, error: String(e), text: '' }; }\n      if (finished) return;\n      finished = true;\n      const response = toResponse(r, type);\n      if (!r.ok) {\n        try { if (opts.onerror) opts.onerror(response); } catch (e) {}\n        return;\n      }\n      try {\n        if (opts.onloadstart) opts.onloadstart(response);\n        if (opts.onprogress) opts.onprogress({ loaded: (r.text || '').length, total: (r.text || '').length });\n      } catch (e) {}\n      try { if (opts.onload) opts.onload(response); } catch (e) { bridge.log('GM_xmlhttpRequest onload error: ' + e); }\n    }, 0);\n    return handle;\n  };\n  window.GM = {\n    getValue: window.GM_getValue, setValue: window.GM_setValue, deleteValue: window.GM_deleteValue,\n    setClipboard: window.GM_setClipboard, xmlHttpRequest: window.GM_xmlhttpRequest,\n    openInTab: window.GM_openInTab, registerMenuCommand: window.GM_registerMenuCommand,\n    cookie: window.GM_cookie, addStyle: window.GM_addStyle, info: window.GM_info\n  };\n  bridge.log('GM shim ready');\n})();\n",
+    "en": "\n;(function () {\n  if (window.__HORN_GM_SHIM__) return;\n  window.__HORN_GM_SHIM__ = true;\n  const bridge = window.HornBridge;\n  const storeKey = '__HORN_GM_STORE__';\n  function readStore() { try { return JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch (e) { return {}; } }\n  function writeStore(o) { try { localStorage.setItem(storeKey, JSON.stringify(o)); } catch (e) {} }\n  window.unsafeWindow = window;\n  window.GM_info = {\n    script: {\n      name: '网盘直链下载助手', namespace: 'https://github.com/syhyz1990/baiduyun',\n      version: '6.2.7', author: 'YouXiaoHou',\n      description: 'Android WebView port (AGPL-3.0-or-later)'\n    },\n    scriptHandler: 'Horn AI.Studio WebView', version: 'dev'\n  };\n  window.GM_getValue = function (k, d) {\n    const o = readStore();\n    if (o[k] === undefined) return d;\n    return o[k];\n  };\n  window.GM_setValue = function (k, v) { const o = readStore(); o[k] = v; writeStore(o); };\n  window.GM_deleteValue = function (k) { const o = readStore(); delete o[k]; writeStore(o); };\n  window.GM_setClipboard = function (t) { bridge.copy(String(t)); };\n  window.GM_openInTab = function (u) { bridge.openUrl(String(u)); };\n  window.GM_registerMenuCommand = function (label, cb) {\n    try {\n      const b = document.createElement('button');\n      b.textContent = label;\n      b.style.cssText = 'position:fixed;right:12px;bottom:80px;z-index:2147483647;padding:8px 12px;border-radius:8px;border:0;background:#0b57d0;color:#fff;font-size:13px;box-shadow:0 2px 8px #0006';\n      b.onclick = function () { try { cb(); } catch (e) { bridge.log('menu error: ' + e); } };\n      document.documentElement.appendChild(b);\n    } catch (e) {}\n  };\n  window.GM_addStyle = function (css) {\n    try {\n      const s = document.createElement('style'); s.textContent = css;\n      (document.head || document.documentElement).appendChild(s);\n    } catch (e) {}\n  };\n  window.GM_cookie = function (action, details, cb) {\n    try {\n      if (action === 'list') {\n        const list = JSON.parse(bridge.cookies(location.href, (details && details.name) || ''));\n        cb(list, undefined);\n      } else {\n        cb(undefined, 'unsupported');\n      }\n    } catch (e) { cb(undefined, String(e)); }\n  };\n  function toResponse(r, type) {\n    let text = r.text || '';\n    let response = text;\n    if (type === 'json') {\n      try { response = JSON.parse(text); } catch (e) { response = text; }\n    }\n    return {\n      readyState: 4, status: r.status || 0, statusText: r.statusText || '',\n      finalUrl: r.finalUrl || '', responseText: text, response: response,\n      responseHeaders: r.headers ? Object.keys(r.headers).map(function(k){return k + ': ' + r.headers[k];}).join('\\r\\n') : '',\n      error: r.ok ? undefined : (r.error || 'HTTP ' + (r.status || 0))\n    };\n  }\n  window.GM_xmlhttpRequest = function (opts) {\n    const method = (opts.method || 'GET').toUpperCase();\n    const headers = opts.headers || {};\n    const type = opts.responseType || 'text';\n    const timeout = opts.timeout || 60000;\n    let finished = false;\n    const handle = { abort: function () { finished = true; } };\n    setTimeout(function () {\n      if (finished) return;\n      let raw;\n      try {\n        raw = bridge.request(method, opts.url, JSON.stringify(headers), opts.data || null, timeout, opts.referer || location.href);\n      } catch (e) {\n        raw = JSON.stringify({ ok: false, status: 0, error: String(e), text: '' });\n      }\n      let r; try { r = JSON.parse(raw); } catch (e) { r = { ok: false, status: 0, error: String(e), text: '' }; }\n      if (finished) return;\n      finished = true;\n      const response = toResponse(r, type);\n      if (!r.ok) {\n        try { if (opts.onerror) opts.onerror(response); } catch (e) {}\n        return;\n      }\n      try {\n        if (opts.onloadstart) opts.onloadstart(response);\n        if (opts.onprogress) opts.onprogress({ loaded: (r.text || '').length, total: (r.text || '').length });\n      } catch (e) {}\n      try { if (opts.onload) opts.onload(response); } catch (e) { bridge.log('GM_xmlhttpRequest onload error: ' + e); }\n    }, 0);\n    return handle;\n  };\n  window.GM = {\n    getValue: window.GM_getValue, setValue: window.GM_setValue, deleteValue: window.GM_deleteValue,\n    setClipboard: window.GM_setClipboard, xmlHttpRequest: window.GM_xmlhttpRequest,\n    openInTab: window.GM_openInTab, registerMenuCommand: window.GM_registerMenuCommand,\n    cookie: window.GM_cookie, addStyle: window.GM_addStyle, info: window.GM_info\n  };\n  bridge.log('GM shim ready');\n})();\n",
+    "zhTW": "\n;(function () {\n  if (window.__HORN_GM_SHIM__) return;\n  window.__HORN_GM_SHIM__ = true;\n  const bridge = window.HornBridge;\n  const storeKey = '__HORN_GM_STORE__';\n  function readStore() { try { return JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch (e) { return {}; } }\n  function writeStore(o) { try { localStorage.setItem(storeKey, JSON.stringify(o)); } catch (e) {} }\n  window.unsafeWindow = window;\n  window.GM_info = {\n    script: {\n      name: '网盘直链下载助手', namespace: 'https://github.com/syhyz1990/baiduyun',\n      version: '6.2.7', author: 'YouXiaoHou',\n      description: 'Android WebView port (AGPL-3.0-or-later)'\n    },\n    scriptHandler: 'Horn AI.Studio WebView', version: 'dev'\n  };\n  window.GM_getValue = function (k, d) {\n    const o = readStore();\n    if (o[k] === undefined) return d;\n    return o[k];\n  };\n  window.GM_setValue = function (k, v) { const o = readStore(); o[k] = v; writeStore(o); };\n  window.GM_deleteValue = function (k) { const o = readStore(); delete o[k]; writeStore(o); };\n  window.GM_setClipboard = function (t) { bridge.copy(String(t)); };\n  window.GM_openInTab = function (u) { bridge.openUrl(String(u)); };\n  window.GM_registerMenuCommand = function (label, cb) {\n    try {\n      const b = document.createElement('button');\n      b.textContent = label;\n      b.style.cssText = 'position:fixed;right:12px;bottom:80px;z-index:2147483647;padding:8px 12px;border-radius:8px;border:0;background:#0b57d0;color:#fff;font-size:13px;box-shadow:0 2px 8px #0006';\n      b.onclick = function () { try { cb(); } catch (e) { bridge.log('menu error: ' + e); } };\n      document.documentElement.appendChild(b);\n    } catch (e) {}\n  };\n  window.GM_addStyle = function (css) {\n    try {\n      const s = document.createElement('style'); s.textContent = css;\n      (document.head || document.documentElement).appendChild(s);\n    } catch (e) {}\n  };\n  window.GM_cookie = function (action, details, cb) {\n    try {\n      if (action === 'list') {\n        const list = JSON.parse(bridge.cookies(location.href, (details && details.name) || ''));\n        cb(list, undefined);\n      } else {\n        cb(undefined, 'unsupported');\n      }\n    } catch (e) { cb(undefined, String(e)); }\n  };\n  function toResponse(r, type) {\n    let text = r.text || '';\n    let response = text;\n    if (type === 'json') {\n      try { response = JSON.parse(text); } catch (e) { response = text; }\n    }\n    return {\n      readyState: 4, status: r.status || 0, statusText: r.statusText || '',\n      finalUrl: r.finalUrl || '', responseText: text, response: response,\n      responseHeaders: r.headers ? Object.keys(r.headers).map(function(k){return k + ': ' + r.headers[k];}).join('\\r\\n') : '',\n      error: r.ok ? undefined : (r.error || 'HTTP ' + (r.status || 0))\n    };\n  }\n  window.GM_xmlhttpRequest = function (opts) {\n    const method = (opts.method || 'GET').toUpperCase();\n    const headers = opts.headers || {};\n    const type = opts.responseType || 'text';\n    const timeout = opts.timeout || 60000;\n    let finished = false;\n    const handle = { abort: function () { finished = true; } };\n    setTimeout(function () {\n      if (finished) return;\n      let raw;\n      try {\n        raw = bridge.request(method, opts.url, JSON.stringify(headers), opts.data || null, timeout, opts.referer || location.href);\n      } catch (e) {\n        raw = JSON.stringify({ ok: false, status: 0, error: String(e), text: '' });\n      }\n      let r; try { r = JSON.parse(raw); } catch (e) { r = { ok: false, status: 0, error: String(e), text: '' }; }\n      if (finished) return;\n      finished = true;\n      const response = toResponse(r, type);\n      if (!r.ok) {\n        try { if (opts.onerror) opts.onerror(response); } catch (e) {}\n        return;\n      }\n      try {\n        if (opts.onloadstart) opts.onloadstart(response);\n        if (opts.onprogress) opts.onprogress({ loaded: (r.text || '').length, total: (r.text || '').length });\n      } catch (e) {}\n      try { if (opts.onload) opts.onload(response); } catch (e) { bridge.log('GM_xmlhttpRequest onload error: ' + e); }\n    }, 0);\n    return handle;\n  };\n  window.GM = {\n    getValue: window.GM_getValue, setValue: window.GM_setValue, deleteValue: window.GM_deleteValue,\n    setClipboard: window.GM_setClipboard, xmlHttpRequest: window.GM_xmlhttpRequest,\n    openInTab: window.GM_openInTab, registerMenuCommand: window.GM_registerMenuCommand,\n    cookie: window.GM_cookie, addStyle: window.GM_addStyle, info: window.GM_info\n  };\n  bridge.log('GM shim ready');\n})();\n"
+  },
+  "885": {
+    "zh": "扫描页面直链",
+    "en": "Scan page for direct links",
+    "zhTW": "掃描頁面直連"
+  },
+  "886": {
+    "zh": "脚本已内置；首次使用可能需要按脚本提示完成激活/设置。登录网盘后打开包含 manifest/gguf 的目录，再扫描。",
+    "en": "The script is built in; on first use you may need to complete activation/setup as prompted by the script. After logging into the cloud drive, open a directory containing manifest/gguf, then scan.",
+    "zhTW": "腳本已內建；首次使用可能需依腳本提示完成啟用/設定。登入雲端硬碟後，開啟包含 manifest/gguf 的資料夾，再掃描。"
+  },
+  "887": {
+    "zh": "页面还没加载",
+    "en": "Page not loaded yet",
+    "zhTW": "頁面尚未載入"
+  },
+  "888": {
+    "zh": "没扫描到候选链接；请确认目录已渲染，或直接复制下载直链。",
+    "en": "No candidate links found; make sure the directory is rendered, or copy the direct download link directly.",
+    "zhTW": "沒掃描到候選連結；請確認資料夾已顯示，或直接複製下載直連。"
+  },
+  "889": {
+    "zh": "扫描到 ${list.size} 个候选链接，点选后填入/挂载。",
+    "en": "Found ${list.size} candidate links, tap one to fill/mount.",
+    "zhTW": "掃描到 ${list.size} 個候選連結，點選後填入/掛載。"
+  },
+  "890": {
+    "zh": "扫描失败：${it.message}",
+    "en": "Scan failed: ${it.message}",
+    "zhTW": "掃描失敗：${it.message}"
+  },
+  "891": {
+    "zh": "网盘/WebDAV 页面地址",
+    "en": "Cloud drive/WebDAV page URL",
+    "zhTW": "網盤/WebDAV 頁面網址"
+  },
+  "892": {
+    "zh": "正在加载…登录后打开目录再扫描。",
+    "en": "Loading… log in, then open a directory and scan.",
+    "zhTW": "正在載入…登入後開啟資料夾再掃描。"
+  },
+  "893": {
+    "zh": "请输入 http(s) 地址",
+    "en": "Enter an http(s) URL",
+    "zhTW": "請輸入 http(s) 網址"
+  },
+  "894": {
+    "zh": "打开",
+    "en": "Open",
+    "zhTW": "開啟"
+  },
+  "895": {
+    "zh": "退出全屏",
+    "en": "Exit fullscreen",
+    "zhTW": "退出全螢幕"
+  },
+  "896": {
+    "zh": "全屏",
+    "en": "Fullscreen",
+    "zhTW": "全螢幕"
+  },
+  "897": {
+    "zh": "正在打开 $label…登录后脚本会自动注入",
+    "en": "Opening $label… the script will be injected automatically after login",
+    "zhTW": "正在開啟 $label…登入後腳本會自動注入"
+  },
+  "898": {
+    "zh": "网盘页面已加载，正在注入下载助手…",
+    "en": "Cloud drive page loaded, injecting download helper…",
+    "zhTW": "網盤頁面已載入，正在注入下載小幫手…"
+  },
+  "899": {
+    "zh": "下载助手已注入；见页面里的「下载助手」按钮/菜单",
+    "en": "Download helper injected; see the \"Download Helper\" button/menu on the page",
+    "zhTW": "下載小幫手已注入；請見頁面中的「下載小幫手」按鈕/選單"
+  },
+  "900": {
+    "zh": "脚本注入失败：${it.message}",
+    "en": "Script injection failed: ${it.message}",
+    "zhTW": "腳本注入失敗：${it.message}"
+  },
+  "901": {
+    "zh": "页面已加载；可登录后扫描直链。",
+    "en": "Page loaded; sign in to scan direct links.",
+    "zhTW": "頁面已載入；可登入後掃描直接連結。"
+  },
+  "902": {
+    "zh": "未选模型",
+    "en": "No model selected",
+    "zhTW": "未選模型"
+  },
+  "903": {
+    "zh": "就绪",
+    "en": "Ready",
+    "zhTW": "就緒"
+  },
+  "904": {
+    "zh": "引擎启动中…",
+    "en": "Starting engine…",
+    "zhTW": "引擎啟動中…"
+  },
+  "905": {
+    "zh": "引擎错误",
+    "en": "Engine error",
+    "zhTW": "引擎錯誤"
+  },
+  "906": {
+    "zh": "就绪 · 引擎未启动（发送时自动加载）",
+    "en": "Ready · Engine not started (loads automatically on send)",
+    "zhTW": "就緒 · 引擎未啟動（傳送時自動載入）"
+  },
+  "907": {
+    "zh": "还没有对话\\n在下面输入问题，引擎会自动加载选中的模型",
+    "en": "No conversations yet\\nType a question below and the engine will automatically load the selected model",
+    "zhTW": "還沒有對話\\n在下面輸入問題，引擎會自動載入選取的模型"
+  },
+  "908": {
+    "zh": "回到底部",
+    "en": "Back to bottom",
+    "zhTW": "回到底部"
+  },
+  "909": {
+    "zh": "深度思考",
+    "en": "Deep Think",
+    "zhTW": "深度思考"
+  },
+  "910": {
+    "zh": "深度思考已开启",
+    "en": "Deep Think enabled",
+    "zhTW": "深度思考已開啟"
+  },
+  "911": {
+    "zh": "深度思考已关闭",
+    "en": "Deep Think disabled",
+    "zhTW": "深度思考已關閉"
+  },
+  "912": {
+    "zh": "添加图片",
+    "en": "Add image",
+    "zhTW": "新增圖片"
+  },
+  "913": {
+    "zh": "添加文件",
+    "en": "Add file",
+    "zhTW": "新增檔案"
+  },
+  "914": {
+    "zh": "输入关于图片的问题…",
+    "en": "Ask a question about the image…",
+    "zhTW": "輸入關於圖片的問題…"
+  },
+  "915": {
+    "zh": "输入消息…",
+    "en": "Type a message…",
+    "zhTW": "輸入訊息…"
+  },
+  "916": {
+    "zh": "发送",
+    "en": "Send",
+    "zhTW": "傳送"
+  },
+  "917": {
+    "zh": "预填充 ${generation.done}/${generation.total} token",
+    "en": "Prefill ${generation.done}/${generation.total} tokens",
+    "zhTW": "預填充 ${generation.done}/${generation.total} token"
+  },
+  "918": {
+    "zh": "思考过程",
+    "en": "Thinking process",
+    "zhTW": "思考過程"
+  },
+  "919": {
+    "zh": "${message.reasoning.length} 字",
+    "en": "${message.reasoning.length} characters",
+    "zhTW": "${message.reasoning.length} 字"
+  },
+  "920": {
+    "zh": "收起思考",
+    "en": "Collapse thinking",
+    "zhTW": "收合思考"
+  },
+  "921": {
+    "zh": "展开思考",
+    "en": "Expand thinking",
+    "zhTW": "展開思考"
+  },
+  "922": {
+    "zh": "思考中…",
+    "en": "Thinking…",
+    "zhTW": "思考中…"
+  },
+  "923": {
+    "zh": "共 ${message.tokens} tokens",
+    "en": "Total ${message.tokens} tokens",
+    "zhTW": "共 ${message.tokens} tokens"
+  },
+  "924": {
+    "zh": "首token ${String.format(\"%.1f\", message.firstTokenMs / 1000.0)} s",
+    "en": "First token ${String.format(\"%.1f\", message.firstTokenMs / 1000.0)} s",
+    "zhTW": "首 token ${String.format(\"%.1f\", message.firstTokenMs / 1000.0)} s"
+  },
+  "925": {
+    "zh": "外观与行为",
+    "en": "Appearance & Behavior",
+    "zhTW": "外觀與行為"
+  },
+  "926": {
+    "zh": "主题",
+    "en": "Theme",
+    "zhTW": "主題"
+  },
+  "927": {
+    "zh": "跟随系统",
+    "en": "Follow system",
+    "zhTW": "跟隨系統"
+  },
+  "928": {
+    "zh": "浅色",
+    "en": "Light",
+    "zhTW": "淺色"
+  },
+  "929": {
+    "zh": "深色",
+    "en": "Dark",
+    "zhTW": "深色"
+  },
+  "930": {
+    "zh": "动态取色",
+    "en": "Dynamic color",
+    "zhTW": "動態取色"
+  },
+  "931": {
+    "zh": "Android 12+ 跟随系统壁纸配色",
+    "en": "Follow system wallpaper colors on Android 12+",
+    "zhTW": "Android 12+ 跟隨系統桌布配色"
+  },
+  "932": {
+    "zh": "保持屏幕常亮",
+    "en": "Keep screen on",
+    "zhTW": "保持螢幕常亮"
+  },
+  "933": {
+    "zh": "生成/训练时防止自动锁屏",
+    "en": "Prevent auto-lock while generating/training",
+    "zhTW": "生成/訓練時防止自動鎖屏"
+  },
+  "934": {
+    "zh": "引擎",
+    "en": "Engine",
+    "zhTW": "引擎"
+  },
+  "935": {
+    "zh": "其他设备的引擎",
+    "en": "Engines for other devices",
+    "zhTW": "其他裝置的引擎"
+  },
+  "936": {
+    "zh": "${unavailable.size} 个 · 当前架构不可用，展开后仍可选择",
+    "en": "${unavailable.size} items · Unavailable for current architecture, still selectable when expanded",
+    "zhTW": "${unavailable.size} 個 · 目前架構不可用，展開後仍可選擇"
+  },
+  "937": {
+    "zh": "导入引擎包",
+    "en": "Import engine package",
+    "zhTW": "匯入引擎套件"
+  },
+  "938": {
+    "zh": "zip：engine.json + bin/<架构>/引擎二进制",
+    "en": "zip：engine.json + bin/<arch>/engine binary",
+    "zhTW": "zip：engine.json + bin/<架構>/引擎二進位檔"
+  },
+  "939": {
+    "zh": "选择 zip",
+    "en": "Select zip",
+    "zhTW": "選擇 zip"
+  },
+  "940": {
+    "zh": "模型下载",
+    "en": "Model Download",
+    "zhTW": "模型下載"
+  },
+  "941": {
+    "zh": "模型源",
+    "en": "Model Sources",
+    "zhTW": "模型來源"
+  },
+  "942": {
+    "zh": "决定「搜索模型」默认显示的推荐榜和搜索来源",
+    "en": "Determines the recommended rankings and search sources shown by default in \"Search Models\"",
+    "zhTW": "決定「搜尋模型」預設顯示的推薦榜與搜尋來源"
+  },
+  "943": {
+    "zh": "远程模型（网盘）",
+    "en": "Remote Models (Cloud Storage)",
+    "zhTW": "遠端模型（雲端硬碟）"
+  },
+  "944": {
+    "zh": "挂载 HTTP / WebDAV 远程分片模型",
+    "en": "Mount HTTP / WebDAV remote sharded models",
+    "zhTW": "掛載 HTTP / WebDAV 遠端分片模型"
+  },
+  "945": {
+    "zh": "填 manifest.json 地址；本地只存 header，其余按 Range 拉取。Cloudreve/WebDAV 可同时填账号密码。",
+    "en": "Enter the manifest.json URL; only the header is stored locally, and the rest is fetched with Range requests. Cloudreve/WebDAV can also use a username and password.",
+    "zhTW": "填入 manifest.json 位址；本地只存 header，其餘以 Range 拉取。Cloudreve/WebDAV 可同時填入帳號密碼。"
+  },
+  "946": {
+    "zh": "manifest.json 地址",
+    "en": "manifest.json URL",
+    "zhTW": "manifest.json 位址"
+  },
+  "947": {
+    "zh": "用户名（可选）",
+    "en": "Username (optional)",
+    "zhTW": "使用者名稱（可選）"
+  },
+  "948": {
+    "zh": "密码 / Token（可选）",
+    "en": "Password / Token (optional)",
+    "zhTW": "密碼 / Token（可選）"
+  },
+  "949": {
+    "zh": "挂载中…",
+    "en": "Mounting…",
+    "zhTW": "掛載中…"
+  },
+  "950": {
+    "zh": "挂载模型",
+    "en": "Mount Model",
+    "zhTW": "掛載模型"
+  },
+  "951": {
+    "zh": "网页抓直链",
+    "en": "Extract direct links from web pages",
+    "zhTW": "網頁抓直鏈"
+  },
+  "952": {
+    "zh": "直链 / WebDAV / 网盘页面",
+    "en": "Direct link / WebDAV / Cloud storage page",
+    "zhTW": "直鏈 / WebDAV / 雲端硬碟頁面"
+  },
+  "953": {
+    "zh": "高级性能（root）",
+    "en": "Advanced Performance (root)",
+    "zhTW": "進階效能（root）"
+  },
+  "954": {
+    "zh": "root 权限",
+    "en": "Root Access",
+    "zhTW": "root 權限"
+  },
+  "955": {
+    "zh": "已授权：内存池上限提高到 8192 MiB；启动引擎时会尝试设置 OOM 保护和更高优先级。",
+    "en": "Authorized: memory pool limit raised to 8192 MiB; OOM protection and higher priority will be set when starting the engine.",
+    "zhTW": "已授權：記憶體池上限提高到 8192 MiB；啟動引擎時會嘗試設定 OOM 保護與更高優先權。"
+  },
+  "956": {
+    "zh": "可选。授权后可以把内存池调到超过 2048 MiB，并降低推理引擎被系统回收的概率；不授权不影响普通使用。",
+    "en": "Optional. Authorizing allows raising the memory pool above 2048 MiB and reduces the chance of the inference engine being reclaimed by the system; not authorizing does not affect normal use.",
+    "zhTW": "可選。授權後可將記憶體池調高至超過 2048 MiB，並降低推論引擎被系統回收的機率；不授權不影響一般使用。"
+  },
+  "957": {
+    "zh": "root 已授权",
+    "en": "Root authorized",
+    "zhTW": "root 已授權"
+  },
+  "958": {
+    "zh": "请求中…",
+    "en": "Requesting…",
+    "zhTW": "請求中…"
+  },
+  "959": {
+    "zh": "请求 root 权限",
+    "en": "Request root access",
+    "zhTW": "請求 root 權限"
+  },
+  "960": {
+    "zh": "Arena 上限 8192 MiB",
+    "en": "Arena limit 8192 MiB",
+    "zhTW": "Arena 上限 8192 MiB"
+  },
+  "961": {
+    "zh": "Arena 上限 2048 MiB",
+    "en": "Arena limit 2048 MiB",
+    "zhTW": "Arena 上限 2048 MiB"
+  },
+  "962": {
+    "zh": "推理参数",
+    "en": "Inference parameters",
+    "zhTW": "推理參數"
+  },
+  "963": {
+    "zh": "最大生成 token",
+    "en": "Max generation tokens",
+    "zhTW": "最大生成 token"
+  },
+  "964": {
+    "zh": "Prefill 批量",
+    "en": "Prefill batch",
+    "zhTW": "Prefill 批次"
+  },
+  "965": {
+    "zh": "${settings.prefillBatch} token/批",
+    "en": "${settings.prefillBatch} tokens/batch",
+    "zhTW": "${settings.prefillBatch} token/批次"
+  },
+  "966": {
+    "zh": "使用聊天模板",
+    "en": "Use chat template",
+    "zhTW": "使用聊天範本"
+  },
+  "967": {
+    "zh": "关闭后按 role: content 拼接（CPU 引擎走 /completion）",
+    "en": "When disabled, concatenate as role: content (CPU engine uses /completion)",
+    "zhTW": "關閉後以 role: content 拼接（CPU 引擎使用 /completion）"
+  },
+  "968": {
+    "zh": "推理方式",
+    "en": "Inference mode",
+    "zhTW": "推理方式"
+  },
+  "969": {
+    "zh": "贪心解码：关闭温度/采样参数",
+    "en": "Greedy decoding: disables temperature/sampling parameters",
+    "zhTW": "貪婪解碼：關閉溫度/採樣參數"
+  },
+  "970": {
+    "zh": "默认采样",
+    "en": "Default sampling",
+    "zhTW": "預設採樣"
+  },
+  "971": {
+    "zh": "默认",
+    "en": "Default",
+    "zhTW": "預設"
+  },
+  "972": {
+    "zh": "贪心",
+    "en": "Greedy",
+    "zhTW": "貪婪"
+  },
+  "973": {
+    "zh": "温度",
+    "en": "Temperature",
+    "zhTW": "溫度"
+  },
+  "974": {
+    "zh": "更多参数",
+    "en": "More parameters",
+    "zhTW": "更多參數"
+  },
+  "975": {
+    "zh": "重复惩罚",
+    "en": "Repetition penalty",
+    "zhTW": "重複懲罰"
+  },
+  "976": {
+    "zh": "重复惩罚窗口",
+    "en": "Repetition penalty window",
+    "zhTW": "重複懲罰視窗"
+  },
+  "977": {
+    "zh": "存在惩罚",
+    "en": "Presence penalty",
+    "zhTW": "存在懲罰"
+  },
+  "978": {
+    "zh": "频率惩罚",
+    "en": "Frequency penalty",
+    "zhTW": "頻率懲罰"
+  },
+  "979": {
+    "zh": "随机种子",
+    "en": "Random seed",
+    "zhTW": "隨機種子"
+  },
+  "980": {
+    "zh": "-1 = 每次随机",
+    "en": "-1 = Random each time",
+    "zhTW": "-1 = 每次隨機"
+  },
+  "981": {
+    "zh": "磁盘流式（仅 diskinfer）",
+    "en": "Disk streaming (diskinfer only)",
+    "zhTW": "磁碟串流（僅 diskinfer）"
+  },
+  "982": {
+    "zh": "内存池自动",
+    "en": "Memory pool: Auto",
+    "zhTW": "記憶體集區：自動"
+  },
+  "983": {
+    "zh": "llama.cpp CPU 不使用磁盘 arena",
+    "en": "llama.cpp CPU does not use disk arena",
+    "zhTW": "llama.cpp CPU 不使用磁碟 arena"
+  },
+  "984": {
+    "zh": "自动 = 物理内存 / 8（root 上限 8192 MiB）",
+    "en": "Auto = physical memory / 8 (root cap 8192 MiB)",
+    "zhTW": "自動 = 實體記憶體 / 8（root 上限 8192 MiB）"
+  },
+  "985": {
+    "zh": "自动 = 物理内存 / 8（176..2048 MiB）",
+    "en": "Auto = physical memory / 8 (176..2048 MiB)",
+    "zhTW": "自動 = 實體記憶體 / 8（176..2048 MiB）"
+  },
+  "986": {
+    "zh": "内存池 (MiB)",
+    "en": "Memory pool (MiB)",
+    "zhTW": "記憶體集區 (MiB)"
+  },
+  "987": {
+    "zh": "MoE 快速路径",
+    "en": "MoE fast path",
+    "zhTW": "MoE 快速路徑"
+  },
+  "988": {
+    "zh": "llama.cpp CPU 不支持",
+    "en": "Not supported by llama.cpp CPU",
+    "zhTW": "llama.cpp CPU 不支援"
+  },
+  "989": {
+    "zh": "只读激活的专家，适合 MoE 模型",
+    "en": "Load only activated experts, suitable for MoE models",
+    "zhTW": "僅載入啟用的專家，適合 MoE 模型"
+  },
+  "990": {
+    "zh": "读盘缓存",
+    "en": "Disk read cache",
+    "zhTW": "讀碟快取"
+  },
+  "991": {
+    "zh": "开启：用系统 page cache，减少 flash 磨损",
+    "en": "On: use system page cache to reduce flash wear",
+    "zhTW": "開啟：使用系統 page cache，減少 flash 磨損"
+  },
+  "992": {
+    "zh": "关闭：O_DIRECT 直读，压低内存占用",
+    "en": "Off: O_DIRECT direct reads, lower memory usage",
+    "zhTW": "關閉：O_DIRECT 直讀，降低記憶體佔用"
+  },
+  "993": {
+    "zh": "开启 API 服务",
+    "en": "Enable API server",
+    "zhTW": "啟用 API 服務"
+  },
+  "994": {
+    "zh": "OpenAI 兼容 /v1（无鉴权）",
+    "en": "OpenAI-compatible /v1 (no auth)",
+    "zhTW": "OpenAI 相容 /v1（無驗證）"
+  },
+  "995": {
+    "zh": "绑定 0.0.0.0，同网段可访问",
+    "en": "Bind 0.0.0.0, accessible on the same network",
+    "zhTW": "綁定 0.0.0.0，同一網段可存取"
+  },
+  "996": {
+    "zh": "只绑定 127.0.0.1（adb forward 使用）",
+    "en": "Bind 127.0.0.1 only (for adb forward)",
+    "zhTW": "僅綁定 127.0.0.1（供 adb forward 使用）"
+  },
+  "997": {
+    "zh": "状态",
+    "en": "Status",
+    "zhTW": "狀態"
+  },
+  "998": {
+    "zh": "运行中（端口 ${engineStatus.port}）",
+    "en": "Running (port ${engineStatus.port})",
+    "zhTW": "執行中（連接埠 ${engineStatus.port}）"
+  },
+  "999": {
+    "zh": "启动失败",
+    "en": "Failed to start",
+    "zhTW": "啟動失敗"
+  },
+  "1000": {
+    "zh": "本机模型 / 外部 API / sk 密钥 / 端口与中转服务",
+    "en": "Local models / External API / sk key / Port & relay service",
+    "zhTW": "本機模型 / 外部 API / sk 密鑰 / 連接埠與中轉服務"
+  },
+  "1001": {
+    "zh": "内存预估",
+    "en": "Memory estimate",
+    "zhTW": "記憶體預估"
+  },
+  "1002": {
+    "zh": "按模型预估",
+    "en": "Estimated per model",
+    "zhTW": "依模型預估"
+  },
+  "1003": {
+    "zh": "常驻",
+    "en": "Resident",
+    "zhTW": "常駐"
+  },
+  "1004": {
+    "zh": "峰值",
+    "en": "Peak",
+    "zhTW": "峰值"
+  },
+  "1005": {
+    "zh": "llama.cpp CPU：整模型进内存（近似值，含 KV / 计算缓冲）",
+    "en": "llama.cpp CPU: whole model in memory (approximate, includes KV / compute buffer)",
+    "zhTW": "llama.cpp CPU：整模型載入記憶體（近似值，含 KV / 計算緩衝）"
+  },
+  "1006": {
+    "zh": "diskinfer：元数据 + KV + arena（近似值，真实值以引擎 --mem-probe 为准）",
+    "en": "diskinfer: metadata + KV + arena (approximate; actual values per engine --mem-probe)",
+    "zhTW": "diskinfer：中繼資料 + KV + arena（近似值，實際值以引擎 --mem-probe 為準）"
+  },
+  "1007": {
+    "zh": "系统提示词",
+    "en": "System prompt",
+    "zhTW": "系統提示詞"
+  },
+  "1008": {
+    "zh": "默认无。例如：你是一个简洁的助手。",
+    "en": "None by default. Example: You are a concise assistant.",
+    "zhTW": "預設無。例如：你是一個簡潔的助手。"
+  },
+  "1009": {
+    "zh": "对话字号",
+    "en": "Chat font size",
+    "zhTW": "對話字體大小"
+  },
+  "1010": {
+    "zh": "字号",
+    "en": "Font size",
+    "zhTW": "字體大小"
+  },
+  "1011": {
+    "zh": "存储",
+    "en": "Storage",
+    "zhTW": "儲存"
+  },
+  "1012": {
+    "zh": "模型与会话",
+    "en": "Models & sessions",
+    "zhTW": "模型與對話"
+  },
+  "1013": {
+    "zh": "保存在 App 私有目录，不会被缓存清理删除",
+    "en": "Saved in the app's private directory; not removed by cache cleaning",
+    "zhTW": "儲存在 App 私有目錄，不會被快取清理刪除"
+  },
+  "1014": {
+    "zh": "清理缓存",
+    "en": "Clear cache",
+    "zhTW": "清除快取"
+  },
+  "1015": {
+    "zh": "清理微调日志",
+    "en": "Clear fine-tuning logs",
+    "zhTW": "清除微調日誌"
+  },
+  "1016": {
+    "zh": "关于",
+    "en": "About",
+    "zhTW": "關於"
+  },
+  "1017": {
+    "zh": "应用",
+    "en": "App",
+    "zhTW": "應用程式"
+  },
+  "1018": {
+    "zh": "开发者",
+    "en": "Developer",
+    "zhTW": "開發者"
+  },
+  "1019": {
+    "zh": "开源地址",
+    "en": "Open source URL",
+    "zhTW": "開源網址"
+  },
+  "1020": {
+    "zh": "图形引擎",
+    "en": "Graphics Engine",
+    "zhTW": "圖形引擎"
+  },
+  "1021": {
+    "zh": "训练引擎",
+    "en": "Training Engine",
+    "zhTW": "訓練引擎"
+  },
+  "1022": {
+    "zh": "网盘脚本",
+    "en": "Cloud Drive Script",
+    "zhTW": "雲端硬碟腳本"
+  },
+  "1023": {
+    "zh": "网盘直链下载助手 6.2.7 · AGPL-3.0",
+    "en": "Cloud Drive Direct Link Download Helper 6.2.7 · AGPL-3.0",
+    "zhTW": "雲端硬碟直連下載助手 6.2.7 · AGPL-3.0"
+  },
+  "1024": {
+    "zh": "panlinker.user.js · WebView 移植",
+    "en": "panlinker.user.js · WebView Port",
+    "zhTW": "panlinker.user.js · WebView 移植"
+  },
+  "1025": {
+    "zh": "导入引擎 · ",
+    "en": "Import Engine · ",
+    "zhTW": "匯入引擎 · "
+  },
+  "1026": {
+    "zh": "架构 ${spec.abi}",
+    "en": "Architecture ${spec.abi}",
+    "zhTW": "架構 ${spec.abi}"
+  },
+  "1027": {
+    "zh": " · 当前设备没有该架构二进制",
+    "en": " · No binary for this architecture on this device",
+    "zhTW": " · 目前裝置沒有此架構的二進位檔"
+  },
+  "1028": {
+    "zh": " · 原生 mmap",
+    "en": " · Native mmap",
+    "zhTW": " · 原生 mmap"
+  },
+  "1029": {
+    "zh": " · 磁盘流式",
+    "en": " · Disk streaming",
+    "zhTW": " · 磁碟串流"
+  },
+  "1030": {
+    "zh": "删除导入引擎",
+    "en": "Delete Import Engine",
+    "zhTW": "刪除匯入引擎"
+  },
+  "1031": {
+    "zh": "从设备监视器",
+    "en": "Secondary Device Monitor",
+    "zhTW": "從屬裝置監控器"
+  },
+  "1032": {
+    "zh": "主设备正在使用本机算力；本界面在推理期间不能退出，释放由主设备发起。",
+    "en": "The primary device is using this device's compute; this screen cannot be exited during inference. Release is initiated by the primary device.",
+    "zhTW": "主裝置正在使用本機算力；本介面在推論期間無法退出，釋放由主裝置發起。"
+  },
+  "1033": {
+    "zh": "正在工作",
+    "en": "Working",
+    "zhTW": "工作中"
+  },
+  "1034": {
+    "zh": "等待主设备",
+    "en": "Waiting for primary device",
+    "zhTW": "等待主裝置"
+  },
+  "1035": {
+    "zh": "负责层：$layerStart .. $layerEnd",
+    "en": "Assigned layers: $layerStart .. $layerEnd",
+    "zhTW": "負責層：$layerStart .. $layerEnd"
+  },
+  "1036": {
+    "zh": "负责层：等待调度",
+    "en": "Assigned layers: Waiting for scheduling",
+    "zhTW": "負責層：等待排程"
+  },
+  "1037": {
+    "zh": "当前计算层：${if (currentLayer >= 0) currentLayer.toString() else \"—\"}",
+    "en": "Current layer: ${if (currentLayer >= 0) currentLayer.toString() else \"—\"}",
+    "zhTW": "目前計算層：${if (currentLayer >= 0) currentLayer.toString() else \"—\"}"
+  },
+  "1038": {
+    "zh": "已生成 token：$generatedTokens",
+    "en": "Tokens generated: $generatedTokens",
+    "zhTW": "已產生 token：$generatedTokens"
+  },
+  "1039": {
+    "zh": "内存",
+    "en": "Memory",
+    "zhTW": "記憶體"
+  },
+  "1040": {
+    "zh": "工作状态",
+    "en": "Work Status",
+    "zhTW": "工作狀態"
+  },
+  "1041": {
+    "zh": "推理中",
+    "en": "Inferencing",
+    "zhTW": "推理中"
+  },
+  "1042": {
+    "zh": "空闲",
+    "en": "Idle",
+    "zhTW": "空閒"
+  }
+}

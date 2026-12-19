@@ -1,0 +1,4176 @@
+{
+  "items": [
+    {
+      "id": 0,
+      "zh": "计算到第 ${(layer + 1).coerceAtMost(nLayer)}/$nLayer 层"
+    },
+    {
+      "id": 1,
+      "zh": "等待中"
+    },
+    {
+      "id": 2,
+      "zh": "准备加载…"
+    },
+    {
+      "id": 3,
+      "zh": "已接收副设备模型：${fixed.displayName}（${arch.ifBlank { fixed.arch }}）"
+    },
+    {
+      "id": 4,
+      "zh": "副设备已离线，并行模型卡置灰"
+    },
+    {
+      "id": 5,
+      "zh": "生成中，暂时不能重新加载模型"
+    },
+    {
+      "id": 6,
+      "zh": "请先添加并选择一个 GGUF 模型"
+    },
+    {
+      "id": 7,
+      "zh": "启动引擎…"
+    },
+    {
+      "id": 8,
+      "zh": "加载完成"
+    },
+    {
+      "id": 9,
+      "zh": "模型加载失败：${result.exceptionOrNull()?.message ?: \"未知错误\"}"
+    },
+    {
+      "id": 10,
+      "zh": "初始化完成…"
+    },
+    {
+      "id": 11,
+      "zh": "注册磁盘流式张量…"
+    },
+    {
+      "id": 12,
+      "zh": "分配内存池…"
+    },
+    {
+      "id": 13,
+      "zh": "加载模型权重…"
+    },
+    {
+      "id": 14,
+      "zh": "启动推理服务…"
+    },
+    {
+      "id": 15,
+      "zh": "加载引擎…"
+    },
+    {
+      "id": 16,
+      "zh": "准备引擎…"
+    },
+    {
+      "id": 17,
+      "zh": "下载中"
+    },
+    {
+      "id": 18,
+      "zh": "下载失败"
+    },
+    {
+      "id": 19,
+      "zh": "失败"
+    },
+    {
+      "id": 20,
+      "zh": "完成"
+    },
+    {
+      "id": 21,
+      "zh": "没有在线从设备"
+    },
+    {
+      "id": 22,
+      "zh": "没有在线从设备，无法开始协同推理"
+    },
+    {
+      "id": 23,
+      "zh": "已下发 ${peers.size} 台分层计划，主设备负责 ${masterSplit + 1}..${total - 1} 层"
+    },
+    {
+      "id": 24,
+      "zh": "主设备加载模型…"
+    },
+    {
+      "id": 25,
+      "zh": "主设备参数：$host:$p，分界 $s"
+    },
+    {
+      "id": 26,
+      "zh": "并行模型配置已保存，设备在线后可启动"
+    },
+    {
+      "id": 27,
+      "zh": "并行配置：${config.name}，分界 ${config.split}"
+    },
+    {
+      "id": 28,
+      "zh": "请先选择要分发的模型"
+    },
+    {
+      "id": 29,
+      "zh": "模型文件不存在：${model.path}"
+    },
+    {
+      "id": 30,
+      "zh": "请先选择副设备本地模型"
+    },
+    {
+      "id": 31,
+      "zh": "副设备引擎启动中…"
+    },
+    {
+      "id": 32,
+      "zh": "副设备引擎已监听 $p，分界 $s，等待主设备"
+    },
+    {
+      "id": 33,
+      "zh": "副设备引擎失败：${it.message}"
+    },
+    {
+      "id": 34,
+      "zh": "协同引擎已停止"
+    },
+    {
+      "id": 35,
+      "zh": "正在请求 root…"
+    },
+    {
+      "id": 36,
+      "zh": "root 已授权：可把内存池调到 8192 MiB，并会降低引擎被系统回收的概率"
+    },
+    {
+      "id": 37,
+      "zh": "未获得 root；请确认设备已 root，并允许 su 请求"
+    },
+    {
+      "id": 38,
+      "zh": "正在读取远程清单…"
+    },
+    {
+      "id": 39,
+      "zh": "已挂载 ${entry.displayName}，仅下载 header + 按需分片"
+    },
+    {
+      "id": 40,
+      "zh": "挂载失败：${e.message ?: \"未知错误\"}"
+    },
+    {
+      "id": 41,
+      "zh": "请先添加模型"
+    },
+    {
+      "id": 42,
+      "zh": "API 引擎启动失败：${t.message}"
+    },
+    {
+      "id": 43,
+      "zh": "无法读取文件，请检查存储权限"
+    },
+    {
+      "id": 44,
+      "zh": "不是有效的 GGUF 文件（或无法读取）"
+    },
+    {
+      "id": 45,
+      "zh": "请先在「模型」里添加并选择一个 GGUF 模型"
+    },
+    {
+      "id": 46,
+      "zh": "当前模型没有加载视觉塔（mmproj）"
+    },
+    {
+      "id": 47,
+      "zh": "当前引擎不支持视觉输入（diskinfer 不支持）"
+    },
+    {
+      "id": 48,
+      "zh": "发送图片需要打开「使用聊天模板」"
+    },
+    {
+      "id": 49,
+      "zh": "未知错误"
+    },
+    {
+      "id": 50,
+      "zh": "[文件: ${m.fileName}]"
+    },
+    {
+      "id": 51,
+      "zh": "⚠️ 生成失败：$message"
+    },
+    {
+      "id": 52,
+      "zh": "已添加 ${model.displayName}"
+    },
+    {
+      "id": 53,
+      "zh": "添加失败：${e.message}"
+    },
+    {
+      "id": 54,
+      "zh": "已导入引擎 ${spec.displayName}"
+    },
+    {
+      "id": 55,
+      "zh": "导入失败：${e.message}"
+    },
+    {
+      "id": 56,
+      "zh": "没有存储权限，将尝试复制到 App 目录读取"
+    },
+    {
+      "id": 57,
+      "zh": "搜索模型"
+    },
+    {
+      "id": 58,
+      "zh": "GGUF / mmproj · 下载到 App 私有目录"
+    },
+    {
+      "id": 59,
+      "zh": "创造 · Stable Diffusion / 图像"
+    },
+    {
+      "id": 60,
+      "zh": "微调 · 实验性"
+    },
+    {
+      "id": 61,
+      "zh": "手机集群 · 协同推理"
+    },
+    {
+      "id": 62,
+      "zh": "返回"
+    },
+    {
+      "id": 63,
+      "zh": "释放集群"
+    },
+    {
+      "id": 64,
+      "zh": "添加模型"
+    },
+    {
+      "id": 65,
+      "zh": "新对话"
+    },
+    {
+      "id": 66,
+      "zh": "历史对话"
+    },
+    {
+      "id": 67,
+      "zh": "API 管理器"
+    },
+    {
+      "id": 68,
+      "zh": "模型"
+    },
+    {
+      "id": 69,
+      "zh": "对话"
+    },
+    {
+      "id": 70,
+      "zh": "创造"
+    },
+    {
+      "id": 71,
+      "zh": "微调"
+    },
+    {
+      "id": 72,
+      "zh": "集群"
+    },
+    {
+      "id": 73,
+      "zh": "设置"
+    },
+    {
+      "id": 74,
+      "zh": "API 地址已复制"
+    },
+    {
+      "id": 75,
+      "zh": "没有可打开该链接的浏览器"
+    },
+    {
+      "id": 76,
+      "zh": "缓存已清理：${String.format(\"%.1f\", freed / 1024.0 / 1024.0)} MiB"
+    },
+    {
+      "id": 77,
+      "zh": "已删除 $removed 个微调运行记录"
+    },
+    {
+      "id": 78,
+      "zh": "${session.messages.size} 条消息"
+    },
+    {
+      "id": 79,
+      "zh": "当前"
+    },
+    {
+      "id": 80,
+      "zh": "删除"
+    },
+    {
+      "id": 81,
+      "zh": "已复制链接并开始挂载 manifest；需要账号请回设置填写"
+    },
+    {
+      "id": 82,
+      "zh": "直链已复制，请回设置粘贴到 manifest 地址"
+    },
+    {
+      "id": 83,
+      "zh": "知道了"
+    },
+    {
+      "id": 84,
+      "zh": "提示"
+    },
+    {
+      "id": 85,
+      "zh": "端口需要在 $API_RELAY_MIN_PORT-$API_RELAY_MAX_PORT 之间"
+    },
+    {
+      "id": 86,
+      "zh": "中继运行中，请先停止服务再修改端口"
+    },
+    {
+      "id": 87,
+      "zh": "中继运行中，请先停止服务再修改绑定地址"
+    },
+    {
+      "id": 88,
+      "zh": "接口地址无效：需要 http:// 或 https:// 开头，例如 http://127.0.0.1:4000/v1"
+    },
+    {
+      "id": 89,
+      "zh": "外部接口地址无效：需要 http:// 或 https:// 开头，例如 https://api.openai.com"
+    },
+    {
+      "id": 90,
+      "zh": "模型 id 无效"
+    },
+    {
+      "id": 91,
+      "zh": "模型 id「$id」已经被${conflict.source.title}占用"
+    },
+    {
+      "id": 92,
+      "zh": "请输入有效的模型 id（1-120 个字符）"
+    },
+    {
+      "id": 93,
+      "zh": "模型 id「$id」已经添加"
+    },
+    {
+      "id": 94,
+      "zh": "密钥 ${config.keys.size + 1}"
+    },
+    {
+      "id": 95,
+      "zh": "请先填写并保存接口地址"
+    },
+    {
+      "id": 96,
+      "zh": "未在 AndroidManifest.xml 注册 ApiRelayService：当前使用应用内托管，"
+    },
+    {
+      "id": 97,
+      "zh": "退出应用后中继会停止。按 docs/api-manager-handoff.md 注册服务即可后台常驻。"
+    },
+    {
+      "id": 98,
+      "zh": "前台服务启动失败，已改用应用内托管"
+    },
+    {
+      "id": 99,
+      "zh": "前台服务 6 秒内没有启动中继，已改用应用内托管。"
+    },
+    {
+      "id": 100,
+      "zh": "请检查 Manifest 服务注册与 FOREGROUND_SERVICE 权限。"
+    },
+    {
+      "id": 101,
+      "zh": "$message；已改用应用内托管，退出应用后中继会停止"
+    },
+    {
+      "id": 102,
+      "zh": "端口 $port 已被占用，请换一个端口（本机引擎或另一个服务可能正在使用）"
+    },
+    {
+      "id": 103,
+      "zh": "没有绑定端口的权限：${t.message.orEmpty()}"
+    },
+    {
+      "id": 104,
+      "zh": "中继启动失败：${t.message?.takeIf { it.isNotBlank() } ?: t.javaClass.simpleName}"
+    },
+    {
+      "id": 105,
+      "zh": "连接被拒绝：本机引擎 API 未启动。请到「设置 → API 服务」开启，"
+    },
+    {
+      "id": 106,
+      "zh": "或先加载模型（引擎端口 ${engineHint.port}）"
+    },
+    {
+      "id": 107,
+      "zh": "连接被拒绝：请检查外部 API 地址与端口"
+    },
+    {
+      "id": 108,
+      "zh": "请求超时：上游没有在限定时间内响应"
+    },
+    {
+      "id": 109,
+      "zh": "域名解析失败：${t.message.orEmpty()}"
+    },
+    {
+      "id": 110,
+      "zh": "网络权限被拒绝：${t.message.orEmpty()}"
+    },
+    {
+      "id": 111,
+      "zh": "本机 LLM API"
+    },
+    {
+      "id": 112,
+      "zh": "外部 OpenAI 兼容 API"
+    },
+    {
+      "id": 113,
+      "zh": "密钥"
+    },
+    {
+      "id": 114,
+      "zh": "正在启动…"
+    },
+    {
+      "id": 115,
+      "zh": "前台服务启动失败：${t.message ?: t.javaClass.simpleName}"
+    },
+    {
+      "id": 116,
+      "zh": "运行中 · 端口 ${current.port} · ${current.modelCount} 个模型"
+    },
+    {
+      "id": 117,
+      "zh": "已停止 · ${current.lastError}"
+    },
+    {
+      "id": 118,
+      "zh": "已停止"
+    },
+    {
+      "id": 119,
+      "zh": "API 中继"
+    },
+    {
+      "id": 120,
+      "zh": "停止"
+    },
+    {
+      "id": 121,
+      "zh": "在后台保持 API 中继运行"
+    },
+    {
+      "id": 122,
+      "zh": "接口地址为空"
+    },
+    {
+      "id": 123,
+      "zh": "返回内容不是 JSON：${snippet(text)}"
+    },
+    {
+      "id": 124,
+      "zh": "接口没有返回可用模型（data 为空）"
+    },
+    {
+      "id": 125,
+      "zh": "请求无效"
+    },
+    {
+      "id": 126,
+      "zh": "中继内部错误：${t.message ?: t.javaClass.simpleName}"
+    },
+    {
+      "id": 127,
+      "zh": "模型不存在：$modelId"
+    },
+    {
+      "id": 128,
+      "zh": "请求体不是合法的 JSON"
+    },
+    {
+      "id": 129,
+      "zh": "缺少 model 字段"
+    },
+    {
+      "id": 130,
+      "zh": "中继还没有对外暴露任何模型，请先在 API 管理器中勾选模型"
+    },
+    {
+      "id": 131,
+      "zh": "模型不存在：$requestedModel。可用模型：${snapshot.exposed.joinToString(\", \") { it.id }}"
+    },
+    {
+      "id": 132,
+      "zh": "${exposed.source.title} 还没有配置接口地址"
+    },
+    {
+      "id": 133,
+      "zh": "无法连接上游（${source.baseUrl}）：$reason"
+    },
+    {
+      "id": 134,
+      "zh": "上游返回 HTTP ${handle.status}"
+    },
+    {
+      "id": 135,
+      "zh": "上游响应失败：${t.message ?: t.javaClass.simpleName}"
+    },
+    {
+      "id": 136,
+      "zh": "读取上游响应失败：${t.message ?: t.javaClass.simpleName}"
+    },
+    {
+      "id": 137,
+      "zh": "请求行格式错误"
+    },
+    {
+      "id": 138,
+      "zh": "不支持的请求方法：$method"
+    },
+    {
+      "id": 139,
+      "zh": "请求路径无效"
+    },
+    {
+      "id": 140,
+      "zh": "请求头不完整"
+    },
+    {
+      "id": 141,
+      "zh": "请求头过大"
+    },
+    {
+      "id": 142,
+      "zh": "请求体过大"
+    },
+    {
+      "id": 143,
+      "zh": "请求体不完整"
+    },
+    {
+      "id": 144,
+      "zh": "分块请求体不完整"
+    },
+    {
+      "id": 145,
+      "zh": "分块请求体格式错误"
+    },
+    {
+      "id": 146,
+      "zh": "请求头行过长"
+    },
+    {
+      "id": 147,
+      "zh": "缺少或无效的 API 密钥。请在 API 管理器中生成 sk- 密钥，并使用 "
+    },
+    {
+      "id": 148,
+      "zh": "Authorization: Bearer <key> 请求"
+    },
+    {
+      "id": 149,
+      "zh": "手机集群"
+    },
+    {
+      "id": 150,
+      "zh": "Horn AI.Studio 集群"
+    },
+    {
+      "id": 151,
+      "zh": "副设备推理引擎正在运行"
+    },
+    {
+      "id": 152,
+      "zh": "选择主设备创建组，副设备通过配对码加入。"
+    },
+    {
+      "id": 153,
+      "zh": "组已创建：监听 0.0.0.0:$port，配对码 $code；等待副设备连接。"
+    },
+    {
+      "id": 154,
+      "zh": "请填写主设备 IP / 端口"
+    },
+    {
+      "id": 155,
+      "zh": "正在连接 $host:$port…"
+    },
+    {
+      "id": 156,
+      "zh": "设备"
+    },
+    {
+      "id": 157,
+      "zh": "未发现设备；10 秒后自动重试。"
+    },
+    {
+      "id": 158,
+      "zh": "发现 ${found.size} 台设备"
+    },
+    {
+      "id": 159,
+      "zh": "没有在线副设备"
+    },
+    {
+      "id": 160,
+      "zh": "准备分发给 ${peers.size} 台副设备…"
+    },
+    {
+      "id": 161,
+      "zh": "分发给 ${index + 1}/${peers.size} 台：${(one * 100).toInt()}%"
+    },
+    {
+      "id": 162,
+      "zh": "第 ${index + 1} 台分发失败：${it.message}"
+    },
+    {
+      "id": 163,
+      "zh": "模型已分发到 ${peers.size} 台副设备：${file.name}"
+    },
+    {
+      "id": 164,
+      "zh": "正在计算按层分片范围…"
+    },
+    {
+      "id": 165,
+      "zh": "分片分发给 ${index + 1}/${peers.size} 台：${(one * 100).toInt()}%"
+    },
+    {
+      "id": 166,
+      "zh": "第 ${index + 1} 台分片失败：${it.message}"
+    },
+    {
+      "id": 167,
+      "zh": "按层分片已分发给 ${peers.size} 台：${plan.ranges.size} 个块，${totalToSend / 1024 / 1024} MiB"
+    },
+    {
+      "id": 168,
+      "zh": "分片分发失败：${it.message}"
+    },
+    {
+      "id": 169,
+      "zh": "分片分发失败"
+    },
+    {
+      "id": 170,
+      "zh": "正在接收模型：${(p * 100).toInt()}%"
+    },
+    {
+      "id": 171,
+      "zh": "完整模型校验失败 expected=$expected actual=$actual"
+    },
+    {
+      "id": 172,
+      "zh": "模型接收完成：${f.name}"
+    },
+    {
+      "id": 173,
+      "zh": "正在接收按层分片：${(p * 100).toInt()}%"
+    },
+    {
+      "id": 174,
+      "zh": "分片校验失败 expected=$expected actual=$actual"
+    },
+    {
+      "id": 175,
+      "zh": "按层分片接收完成：${f.name}"
+    },
+    {
+      "id": 176,
+      "zh": "接收失败：${it.message}"
+    },
+    {
+      "id": 177,
+      "zh": "接收失败"
+    },
+    {
+      "id": 178,
+      "zh": "文件接收端口 $port 启动失败：${it.message}"
+    },
+    {
+      "id": 179,
+      "zh": "文件接收端口启动失败"
+    },
+    {
+      "id": 180,
+      "zh": "协同组已停止。"
+    },
+    {
+      "id": 181,
+      "zh": "监听 $port 失败：${it.message}"
+    },
+    {
+      "id": 182,
+      "zh": "{\\\"type\\\":\\\"reject\\\",\\\"reason\\\":\\\"配对码错误\\\"}\\n"
+    },
+    {
+      "id": 183,
+      "zh": "副设备"
+    },
+    {
+      "id": 184,
+      "zh": "等待副设备连接…"
+    },
+    {
+      "id": 185,
+      "zh": "${peers.size} 台副设备在线"
+    },
+    {
+      "id": 186,
+      "zh": "主设备已断开，退出监视器"
+    },
+    {
+      "id": 187,
+      "zh": "主设备没有响应"
+    },
+    {
+      "id": 188,
+      "zh": "加入失败"
+    },
+    {
+      "id": 189,
+      "zh": "已加入 ${welcome.optString(\"group\", \"手机集群\")}；等待主设备开始推理。"
+    },
+    {
+      "id": 190,
+      "zh": "加入失败：${it.message}"
+    },
+    {
+      "id": 191,
+      "zh": "6B 级 DiT，8 步、CFG 1 出图，1024 原生分辨率，包体约 8.8 GB。"
+    },
+    {
+      "id": 192,
+      "zh": "快速"
+    },
+    {
+      "id": 193,
+      "zh": "推荐"
+    },
+    {
+      "id": 194,
+      "zh": "Klein 9B 版本，画质更好、内存占用更高，4 步出图，包体约 10.8 GB。"
+    },
+    {
+      "id": 195,
+      "zh": "FLUX.2 蒸馏 4B DiT，4 步、CFG 1 出图，包体约 6.7 GB。"
+    },
+    {
+      "id": 196,
+      "zh": "写实"
+    },
+    {
+      "id": 197,
+      "zh": "FLUX.3 图像模型，16 步出图，需要 Qwen3-VL 文本编码器，包体约 9.0 GB。"
+    },
+    {
+      "id": 198,
+      "zh": "Qwen 图像蒸馏版，8 步出图，包体约 13.7 GB。"
+    },
+    {
+      "id": 199,
+      "zh": "Qwen 图像模型，20 步出图，包体约 13.7 GB。"
+    },
+    {
+      "id": 200,
+      "zh": "高质量"
+    },
+    {
+      "id": 201,
+      "zh": "Krea 2 蒸馏 DiT，8 步出图，包体约 9.6 GB。"
+    },
+    {
+      "id": 202,
+      "zh": "二次元插画 SDXL 的蒸馏加速版，4~8 步出图，1024 固定画布。"
+    },
+    {
+      "id": 203,
+      "zh": "写实摄影风 SDXL 的蒸馏加速版，4~8 步出图，1024 固定画布。"
+    },
+    {
+      "id": 204,
+      "zh": "二次元插画 SDXL，20 步出图，1024 固定画布。"
+    },
+    {
+      "id": 205,
+      "zh": "写实摄影风 SDXL，20 步出图，1024 固定画布。"
+    },
+    {
+      "id": 206,
+      "zh": "经典二次元 SD1.5 混合模型，1.1 GB，512 分辨率，QNN NPU 加速。"
+    },
+    {
+      "id": 207,
+      "zh": "Q 版可爱风 SD1.5 模型，512 分辨率，QNN NPU 加速。"
+    },
+    {
+      "id": 208,
+      "zh": "日系插画风 SD1.5 模型，512 分辨率，QNN NPU 加速。"
+    },
+    {
+      "id": 209,
+      "zh": "写实人像 SD1.5 模型，512 分辨率，QNN NPU 加速。"
+    },
+    {
+      "id": 210,
+      "zh": "经典写实人像 SD1.5 模型，512 分辨率，QNN NPU 加速。"
+    },
+    {
+      "id": 211,
+      "zh": "Anything V5 的 MNN CPU 版本，不依赖 NPU，兼容性最好，1.2 GB。"
+    },
+    {
+      "id": 212,
+      "zh": "QteaMix 的 MNN CPU 版本，不依赖 NPU，兼容性最好。"
+    },
+    {
+      "id": 213,
+      "zh": "CuteYukiMix 的 MNN CPU 版本，不依赖 NPU。"
+    },
+    {
+      "id": 214,
+      "zh": "AbsoluteReality 的 MNN CPU 版本，不依赖 NPU。"
+    },
+    {
+      "id": 215,
+      "zh": "ChilloutMix 的 MNN CPU 版本，不依赖 NPU。"
+    },
+    {
+      "id": 216,
+      "zh": "已取消"
+    },
+    {
+      "id": 217,
+      "zh": "下载失败：无法连接下载源"
+    },
+    {
+      "id": 218,
+      "zh": "校验中"
+    },
+    {
+      "id": 219,
+      "zh": "此模型没有配置下载地址，请使用本地导入"
+    },
+    {
+      "id": 220,
+      "zh": "下载失败：${part.localName}"
+    },
+    {
+      "id": 221,
+      "zh": "下载源不可用"
+    },
+    {
+      "id": 222,
+      "zh": "$title 下载失败：${lastError.ifBlank { \"下载源不可用\" }}"
+    },
+    {
+      "id": 223,
+      "zh": "存储空间不足：需要约 ${CreationFormat.bytes(total)}，剩余 ${CreationFormat.bytes(free)}"
+    },
+    {
+      "id": 224,
+      "zh": "创造引擎仅支持 arm64 设备；当前设备没有可执行的 arm64 原生核心"
+    },
+    {
+      "id": 225,
+      "zh": "缺少原生可执行引擎 libcreation_core.so（arm64-v8a）"
+    },
+    {
+      "id": 226,
+      "zh": "缺少 QNN 运行库 libQnnHtp.so / libQnnSystem.so（assets/creation/qnnlibs）"
+    },
+    {
+      "id": 227,
+      "zh": "缺少 DiT 引擎 libdit_engine.so（assets/creation/dit）"
+    },
+    {
+      "id": 228,
+      "zh": "加载创作模型失败"
+    },
+    {
+      "id": 229,
+      "zh": "缺少模型文件：$it"
+    },
+    {
+      "id": 230,
+      "zh": "缺少原生可执行引擎 libcreation_core.so"
+    },
+    {
+      "id": 231,
+      "zh": "模型文件不完整："
+    },
+    {
+      "id": 232,
+      "zh": "缺少 QNN 运行库（assets/creation/qnnlibs 未打包）"
+    },
+    {
+      "id": 233,
+      "zh": "该 SD1.5 模型没有 ${width}x$height.patch，无法在 ${width}px 生成；请用 512 或导入对应 patch"
+    },
+    {
+      "id": 234,
+      "zh": "创造引擎启动失败（退出码 ${runCatching { target.exitValue() }.getOrDefault(-1)}）："
+    },
+    {
+      "id": 235,
+      "zh": "等待引擎启动被中断"
+    },
+    {
+      "id": 236,
+      "zh": "创造引擎启动超时（${STARTUP_TIMEOUT_MS / 1000}s）："
+    },
+    {
+      "id": 237,
+      "zh": "生成请求失败（HTTP $code）：${extractError(body)}"
+    },
+    {
+      "id": 238,
+      "zh": "生成失败："
+    },
+    {
+      "id": 239,
+      "zh": "引擎没有返回生成结果："
+    },
+    {
+      "id": 240,
+      "zh": "无响应内容"
+    },
+    {
+      "id": 241,
+      "zh": "1. 准备 Local Dream 源码与子模块：git clone --recurse-submodules https://github.com/xororz/local-dream.git F:\\\\work\\\\gh\\\\local-dream"
+    },
+    {
+      "id": 242,
+      "zh": "2. 安装 NDK r28（CMakePresets 默认 /data/android-ndk-r28，可改 ANDROID_NDK_ROOT）与 Qualcomm AI Runtime SDK 2.51.0.260929，导出 QNN_SDK_ROOT。"
+    },
+    {
+      "id": 243,
+      "zh": "3. 在 app/src/main/cpp 执行 bash build.sh（CMake 预设 android-release，Ninja，arm64-v8a，android-21，c++_static）。"
+    },
+    {
+      "id": 244,
+      "zh": "4. 把 build/android/bin/arm64-v8a/libstable_diffusion_core.so 复制为 app/src/main/jniLibs/arm64-v8a/libcreation_core.so。"
+    },
+    {
+      "id": 245,
+      "zh": "5. 把 libdit_engine.so 与 FastRPC skel 放进 app/src/main/assets/creation/dit/（引擎本体复制到 files/creation/dit，skel 复制到 files/creation/runtime_libs）。"
+    },
+    {
+      "id": 246,
+      "zh": "6. 把 QNN SDK 的 libQnnHtp.so、libQnnSystem.so 与 libQnnHtpV68..V85*.so（含 skel）放进 app/src/main/assets/creation/qnnlibs/。"
+    },
+    {
+      "id": 247,
+      "zh": "7. 没有 QNN SDK 时，可拆 LocalDream_armv8a_*.apk：lib/arm64-v8a/libstable_diffusion_core.so → libcreation_core.so，lib/arm64-v8a/libdit_engine.so → assets/creation/dit/。"
+    },
+    {
+      "id": 248,
+      "zh": "8. Lead 按 docs/creation-handoff.md 第 3 节添加 Manifest 权限（EXECUTE_PRIVATE_BINARY 等），然后在同一 checkout 上串行编译。"
+    },
+    {
+      "id": 249,
+      "zh": "9. 下载任一内置模型（创造页 → 模型库 → 下载），或把 Local Dream 模型目录打成 zip 再本地导入。"
+    },
+    {
+      "id": 250,
+      "zh": "10. 重新打开创造页，引擎状态应显示「就绪」，再点生成。"
+    },
+    {
+      "id": 251,
+      "zh": "无法创建相册条目"
+    },
+    {
+      "id": 252,
+      "zh": "无法写入相册"
+    },
+    {
+      "id": 253,
+      "zh": "已保存到相册 Pictures/$ALBUM/$name"
+    },
+    {
+      "id": 254,
+      "zh": "需要存储权限才能保存到相册"
+    },
+    {
+      "id": 255,
+      "zh": "无法写入公共相册，已保存到应用目录：${target.absolutePath}"
+    },
+    {
+      "id": 256,
+      "zh": "布局完整"
+    },
+    {
+      "id": 257,
+      "zh": "缺少文件："
+    },
+    {
+      "id": 258,
+      "zh": "dit.safetensors 或 dit.gguf"
+    },
+    {
+      "id": 259,
+      "zh": "dit.safetensors 或 dit.gguf、"
+    },
+    {
+      "id": 260,
+      "zh": "复制 zip…"
+    },
+    {
+      "id": 261,
+      "zh": "无法读取所选文件"
+    },
+    {
+      "id": 262,
+      "zh": "导入失败：${t.message ?: t.javaClass.simpleName}"
+    },
+    {
+      "id": 263,
+      "zh": "zip 文件不存在或为空"
+    },
+    {
+      "id": 264,
+      "zh": "存储空间不足：需要约 ${CreationFormat.bytes(needed)}，剩余 ${CreationFormat.bytes(free)}"
+    },
+    {
+      "id": 265,
+      "zh": "校验模型布局…"
+    },
+    {
+      "id": 266,
+      "zh": "解压失败：${t.message ?: t.javaClass.simpleName}"
+    },
+    {
+      "id": 267,
+      "zh": "压缩包内没有可识别的模型文件"
+    },
+    {
+      "id": 268,
+      "zh": "无法识别模型类型。请手动选择类型后重试。"
+    },
+    {
+      "id": 269,
+      "zh": "SD1.5 需要 tokenizer.json + clip_v2.mnn/bin + unet.mnn/bin；"
+    },
+    {
+      "id": 270,
+      "zh": "SDXL 需要 clip.mnn + clip_2.mnn + unet.mnn/bin。"
+    },
+    {
+      "id": 271,
+      "zh": "所选类型「${forcedType.label}」与文件不匹配"
+    },
+    {
+      "id": 272,
+      "zh": "模型文件不完整（${type.label}）"
+    },
+    {
+      "id": 273,
+      "zh": "创造模型"
+    },
+    {
+      "id": 274,
+      "zh": "无法替换已有模型目录：${dest.name}"
+    },
+    {
+      "id": 275,
+      "zh": "无法写入模型目录"
+    },
+    {
+      "id": 276,
+      "zh": "模型已安装但索引失败，请重新打开创造页"
+    },
+    {
+      "id": 277,
+      "zh": "准备原生运行库失败：${t.message}"
+    },
+    {
+      "id": 278,
+      "zh": "已准备 ${target.name}"
+    },
+    {
+      "id": 279,
+      "zh": "解压 ${entry.name.substringAfterLast('/')}…"
+    },
+    {
+      "id": 280,
+      "zh": "正在采样"
+    },
+    {
+      "id": 281,
+      "zh": "全部"
+    },
+    {
+      "id": 282,
+      "zh": "已安装"
+    },
+    {
+      "id": 283,
+      "zh": "需要 Qualcomm 骁龙设备（QNN NPU）"
+    },
+    {
+      "id": 284,
+      "zh": "需要 SM8650 / SM8750 / SM8850 等 SDXL NPU 机型"
+    },
+    {
+      "id": 285,
+      "zh": "需要 SM8750（骁龙 8 Elite）或更新机型"
+    },
+    {
+      "id": 286,
+      "zh": "请先安装并选择一个创造模型"
+    },
+    {
+      "id": 287,
+      "zh": "创造引擎未就绪：\\n"
+    },
+    {
+      "id": 288,
+      "zh": "加载模型失败：${it.message ?: \"未知错误\"}"
+    },
+    {
+      "id": 289,
+      "zh": "已释放创造引擎内存"
+    },
+    {
+      "id": 290,
+      "zh": "请先点击「加载模型」，加载完成后再生成"
+    },
+    {
+      "id": 291,
+      "zh": "请先输入提示词"
+    },
+    {
+      "id": 292,
+      "zh": "已停止生成"
+    },
+    {
+      "id": 293,
+      "zh": "生成失败：${outcome.message}"
+    },
+    {
+      "id": 294,
+      "zh": "创造引擎不可用：\\n"
+    },
+    {
+      "id": 295,
+      "zh": "保存失败：${t.message ?: \"未知错误\"}"
+    },
+    {
+      "id": 296,
+      "zh": "导入失败：${it.message ?: \"未知错误\"}"
+    },
+    {
+      "id": 297,
+      "zh": "校验 ${file.name}…"
+    },
+    {
+      "id": 298,
+      "zh": "已删除 ${file.name}"
+    },
+    {
+      "id": 299,
+      "zh": "已安装 ${model.name}（${model.backend.label}）"
+    },
+    {
+      "id": 300,
+      "zh": "这是一个 DiT 模型包，但没有 Local Dream 的类型标记文件。"
+    },
+    {
+      "id": 301,
+      "zh": "请在导入时手动选择 Z-Image / Klein / Qwen Image / Krea 2 类型后重试。"
+    },
+    {
+      "id": 302,
+      "zh": "\\n缺少："
+    },
+    {
+      "id": 303,
+      "zh": "此模型无法在当前设备运行：${CreationDevice.unsupportedReason(spec)}"
+    },
+    {
+      "id": 304,
+      "zh": "准备下载…"
+    },
+    {
+      "id": 305,
+      "zh": "需选择类型"
+    },
+    {
+      "id": 306,
+      "zh": "下载失败：${t.message ?: \"未知错误\"}"
+    },
+    {
+      "id": 307,
+      "zh": "正在取消…"
+    },
+    {
+      "id": 308,
+      "zh": "正在生成或下载，暂时不能删除模型"
+    },
+    {
+      "id": 309,
+      "zh": "已删除 ${model.name}"
+    },
+    {
+      "id": 310,
+      "zh": "删除失败：${model.name}"
+    },
+    {
+      "id": 311,
+      "zh": "请输入仓库关键词，例如 sdxl、anythingv5"
+    },
+    {
+      "id": 312,
+      "zh": "没有结果，或当前网络无法访问 HuggingFace / hf-mirror"
+    },
+    {
+      "id": 313,
+      "zh": "搜索失败：${t.message ?: \"网络错误\"}"
+    },
+    {
+      "id": 314,
+      "zh": "该仓库没有 .zip 格式的本地模型包，无法直接导入"
+    },
+    {
+      "id": 315,
+      "zh": "读取仓库失败：${t.message ?: \"网络错误\"}"
+    },
+    {
+      "id": 316,
+      "zh": "${model.displayName.removeSuffix(\".gguf\")} · 并行"
+    },
+    {
+      "id": 317,
+      "zh": "清单地址必须是 http:// 或 https://"
+    },
+    {
+      "id": 318,
+      "zh": "manifest 缺少 size"
+    },
+    {
+      "id": 319,
+      "zh": "$modelName (远程)"
+    },
+    {
+      "id": 320,
+      "zh": "远端返回 HTTP $code"
+    },
+    {
+      "id": 321,
+      "zh": "远端 header 只收到 $got/$length 字节"
+    },
+    {
+      "id": 322,
+      "zh": "应用 + 引擎"
+    },
+    {
+      "id": 323,
+      "zh": "无法打开 zip 文件"
+    },
+    {
+      "id": 324,
+      "zh": "zip 里没有 engine.json"
+    },
+    {
+      "id": 325,
+      "zh": "engine.json 不是有效的 JSON"
+    },
+    {
+      "id": 326,
+      "zh": "engine.json 的 id 非法（仅 a-z 0-9 . _ -）"
+    },
+    {
+      "id": 327,
+      "zh": "id「$id」与内置引擎冲突，请换一个 id"
+    },
+    {
+      "id": 328,
+      "zh": "engine.json 的 binary 非法"
+    },
+    {
+      "id": 329,
+      "zh": "zip 里没有任何架构的引擎二进制：bin/<架构>/$binaryName"
+    },
+    {
+      "id": 330,
+      "zh": "引擎二进制不是有效的 ELF 文件"
+    },
+    {
+      "id": 331,
+      "zh": "引擎包已解压但无法加载（检查 apiFlavor/二进制）"
+    },
+    {
+      "id": 332,
+      "zh": "导入失败"
+    },
+    {
+      "id": 333,
+      "zh": "zip 条目过多"
+    },
+    {
+      "id": 334,
+      "zh": "zip 路径非法：${entry.name}"
+    },
+    {
+      "id": 335,
+      "zh": "引擎包解压后超过 512 MiB"
+    },
+    {
+      "id": 336,
+      "zh": "zip 路径越界"
+    },
+    {
+      "id": 337,
+      "zh": "引擎未启动"
+    },
+    {
+      "id": 338,
+      "zh": "第 ${(layer + 1).coerceAtMost(nLayer)}/$nLayer 层"
+    },
+    {
+      "id": 339,
+      "zh": "当前设备（${registry.abi}）没有该引擎的二进制"
+    },
+    {
+      "id": 340,
+      "zh": "该引擎包不含 ${registry.abi} 架构的二进制"
+    },
+    {
+      "id": 341,
+      "zh": "找不到引擎二进制：${binary.name}"
+    },
+    {
+      "id": 342,
+      "zh": "引擎二进制没有执行权限"
+    },
+    {
+      "id": 343,
+      "zh": "正在启动 ${engine.displayName}…"
+    },
+    {
+      "id": 344,
+      "zh": "[engine] 远程分片：本地代理 ${proxy.url}"
+    },
+    {
+      "id": 345,
+      "zh": "[engine] 远程分片：直连 ${model.remoteRangeUrl}"
+    },
+    {
+      "id": 346,
+      "zh": "[engine] 检测到 VirtualBox 环境，使用 --load-mode none 直接读取模型"
+    },
+    {
+      "id": 347,
+      "zh": "[engine] mmap 加载超时，改用 --load-mode none 直接读取重试…"
+    },
+    {
+      "id": 348,
+      "zh": "引擎启动失败"
+    },
+    {
+      "id": 349,
+      "zh": "${engine.displayName} 已就绪"
+    },
+    {
+      "id": 350,
+      "zh": "副设备引擎没有进入监听状态\\n"
+    },
+    {
+      "id": 351,
+      "zh": "副设备引擎已就绪，等待主设备"
+    },
+    {
+      "id": 352,
+      "zh": " · 全量微调"
+    },
+    {
+      "id": 353,
+      "zh": "$label：不存在"
+    },
+    {
+      "id": 354,
+      "zh": "$label：未找到 ${BINARY_NAMES.joinToString(\" / \")}"
+    },
+    {
+      "id": 355,
+      "zh": "已找到训练后端"
+    },
+    {
+      "id": 356,
+      "zh": "未安装训练后端（本 APK 不内置训练二进制）"
+    },
+    {
+      "id": 357,
+      "zh": "zip 里没有找到 ${BINARY_NAMES.joinToString(\" / \")}"
+    },
+    {
+      "id": 358,
+      "zh": "二进制不可用"
+    },
+    {
+      "id": 359,
+      "zh": "解压成功但没有可执行的训练二进制"
+    },
+    {
+      "id": 360,
+      "zh": "导入训练后端失败"
+    },
+    {
+      "id": 361,
+      "zh": "文件过小"
+    },
+    {
+      "id": 362,
+      "zh": "${file.name} 不是有效二进制"
+    },
+    {
+      "id": 363,
+      "zh": "非 ELF"
+    },
+    {
+      "id": 364,
+      "zh": "${file.name} 不是 ELF 可执行文件"
+    },
+    {
+      "id": 365,
+      "zh": "架构不匹配（$name）"
+    },
+    {
+      "id": 366,
+      "zh": "${file.name} 是为 $name 编译的，当前设备 ${Build.SUPPORTED_ABIS.firstOrNull() ?: \"?\"} 无法执行"
+    },
+    {
+      "id": 367,
+      "zh": "无执行权限"
+    },
+    {
+      "id": 368,
+      "zh": "${file.name} 没有执行权限"
+    },
+    {
+      "id": 369,
+      "zh": "训练包解压后超过 2 GiB"
+    },
+    {
+      "id": 370,
+      "zh": "已检测到可执行训练后端。首次运行会加载模型并写 LoRA 适配器，训练期间请保持应用在前台。"
+    },
+    {
+      "id": 371,
+      "zh": "本 APK 内置了 qvac llama-finetune-lora（arm64）用于 LoRA 训练；若当前设备不是 arm64，或资产缺失，则需要在下方导入训练后端 zip。"
+    },
+    {
+      "id": 372,
+      "zh": "安装一个 LoRA 训练后端后即可在本页真实训练：\\n\\n"
+    },
+    {
+      "id": 373,
+      "zh": "1. 下载 qvac Android 训练包（arm64-v8a、Android 10+）：\\n"
+    },
+    {
+      "id": 374,
+      "zh": "2. 回到本页点「导入训练后端（zip）」，选择该 zip；"
+    },
+    {
+      "id": 375,
+      "zh": "文件会解压到 App 私有目录 files/finetune/backend/ 并自动 chmod +x。\\n"
+    },
+    {
+      "id": 376,
+      "zh": "3. 也可以先在电脑上解压，把 bin/ 与全部 .so 重新打成 zip 后导入，"
+    },
+    {
+      "id": 377,
+      "zh": "或用 adb push 到 /sdcard/Download 再从这里导入。\\n\\n"
+    },
+    {
+      "id": 378,
+      "zh": "注意：qvac 的 Android 包只提供 arm64-v8a；x86_64 模拟器上无法运行。"
+    },
+    {
+      "id": 379,
+      "zh": "纯文本数据集不使用 --assistant-loss-only；qvac 会按普通文本训练。"
+    },
+    {
+      "id": 380,
+      "zh": "qvac 后端用 --num-epochs 控制训练长度；「步数」用于进度参考，曲线只画引擎真实上报的 step/loss。"
+    },
+    {
+      "id": 381,
+      "zh": "--fa off 是 qvac Android/Vulkan 构建的要求（Vulkan 暂不支持 flash attention）。"
+    },
+    {
+      "id": 382,
+      "zh": "旧版 llama-finetune 通过 --n-iter 控制步数，不支持 --lora-modules / --output-adapter。"
+    },
+    {
+      "id": 383,
+      "zh": "旧版 llama-finetune 只接受纯文本训练集；Chat JSONL 需要先转换成 txt。"
+    },
+    {
+      "id": 384,
+      "zh": "当前二进制是 llama-finetune（全量微调），内存占用远高于 LoRA；手机建议改用 llama-finetune-lora。"
+    },
+    {
+      "id": 385,
+      "zh": "学习率 ${FineTuneConfig.formatLearningRate(config.learningRate)} · rank ${config.loraRank} · alpha ${config.loraAlpha} · ctx ${config.contextLength}"
+    },
+    {
+      "id": 386,
+      "zh": "qvac：--num-epochs ${config.epochs}（步数 ${config.steps} 仅作进度参考）"
+    },
+    {
+      "id": 387,
+      "zh": "qvac-fabric-llm-finetune / llama.cpp LoRA 分支"
+    },
+    {
+      "id": 388,
+      "zh": "2024 年前的 llama-finetune 示例（已从上游移除）"
+    },
+    {
+      "id": 389,
+      "zh": "请选择一个 GGUF 模型"
+    },
+    {
+      "id": 390,
+      "zh": "请选择训练数据集"
+    },
+    {
+      "id": 391,
+      "zh": "学习率需在 (0, 1] 之间"
+    },
+    {
+      "id": 392,
+      "zh": "步数需在 1–200000 之间"
+    },
+    {
+      "id": 393,
+      "zh": "上下文长度需在 32–32768 之间"
+    },
+    {
+      "id": 394,
+      "zh": "LoRA rank 需在 1–256 之间"
+    },
+    {
+      "id": 395,
+      "zh": "LoRA alpha 需在 1–512 之间"
+    },
+    {
+      "id": 396,
+      "zh": "批大小需在 1–4096 之间"
+    },
+    {
+      "id": 397,
+      "zh": "训练轮数需在 1–200 之间"
+    },
+    {
+      "id": 398,
+      "zh": "线程数需在 1–$maxThreads 之间"
+    },
+    {
+      "id": 399,
+      "zh": "GPU 层数需在 0–999 之间"
+    },
+    {
+      "id": 400,
+      "zh": "检查点间隔需在 0–100000 之间"
+    },
+    {
+      "id": 401,
+      "zh": "LoRA 目标模块不能为空"
+    },
+    {
+      "id": 402,
+      "zh": "LoRA 目标模块只能包含 a-z 0-9 _"
+    },
+    {
+      "id": 403,
+      "zh": "未开始"
+    },
+    {
+      "id": 404,
+      "zh": "数据集不可用"
+    },
+    {
+      "id": 405,
+      "zh": "训练后端未安装"
+    },
+    {
+      "id": 406,
+      "zh": "安装训练后端并选择数据集后显示完整命令。\\n"
+    },
+    {
+      "id": 407,
+      "zh": "正在导入数据集…"
+    },
+    {
+      "id": 408,
+      "zh": "数据集已导入：${info.name} · ${info.summary}"
+    },
+    {
+      "id": 409,
+      "zh": "导入数据集失败"
+    },
+    {
+      "id": 410,
+      "zh": "已载入示例数据集：$info.name · $info.summary"
+    },
+    {
+      "id": 411,
+      "zh": "示例数据集不可用"
+    },
+    {
+      "id": 412,
+      "zh": "检查训练后端时出错：${t.message ?: \"未知错误\"}"
+    },
+    {
+      "id": 413,
+      "zh": "训练后端已就绪：${binary.label}"
+    },
+    {
+      "id": 414,
+      "zh": "正在导入训练后端…"
+    },
+    {
+      "id": 415,
+      "zh": "训练后端已安装：${binary.label}"
+    },
+    {
+      "id": 416,
+      "zh": "已删除导入的训练后端"
+    },
+    {
+      "id": 417,
+      "zh": "训练后端未安装：请先导入 llama-finetune-lora（见下方安装说明）"
+    },
+    {
+      "id": 418,
+      "zh": "数据集不可用：${dataset?.error ?: \"请选择数据集\"}"
+    },
+    {
+      "id": 419,
+      "zh": "模型文件不存在：${config.modelPath}"
+    },
+    {
+      "id": 420,
+      "zh": "警告：旧版 finetune 只接受纯文本；JSONL 可能无法解析。"
+    },
+    {
+      "id": 421,
+      "zh": "无法创建输出目录：${runDir.absolutePath}"
+    },
+    {
+      "id": 422,
+      "zh": "准备训练数据失败：${t.message ?: \"无法转换数据集\"}"
+    },
+    {
+      "id": 423,
+      "zh": "数据集已转换：${dataset.format.label} → ChatML（${prepared.name}）"
+    },
+    {
+      "id": 424,
+      "zh": "diskinfer LoRA 微调"
+    },
+    {
+      "id": 425,
+      "zh": "时间：${SimpleDateFormat(\"yyyy-MM-dd HH:mm:ss\", Locale.US).format(Date())}"
+    },
+    {
+      "id": 426,
+      "zh": "模型：${config.modelPath}"
+    },
+    {
+      "id": 427,
+      "zh": "数据集：${dataset.path}（${dataset.summary}）"
+    },
+    {
+      "id": 428,
+      "zh": "后端：${binary.path}（${binary.dialect.label}${if (binary.fullFineTune) \" · 全量微调\" else \"\"}）"
+    },
+    {
+      "id": 429,
+      "zh": "输出：$runDir"
+    },
+    {
+      "id": 430,
+      "zh": "命令：${command.display}"
+    },
+    {
+      "id": 431,
+      "zh": "说明：$it"
+    },
+    {
+      "id": 432,
+      "zh": "启动训练进程…"
+    },
+    {
+      "id": 433,
+      "zh": "无法启动训练进程"
+    },
+    {
+      "id": 434,
+      "zh": "训练进程启动失败"
+    },
+    {
+      "id": 435,
+      "zh": "正在停止…"
+    },
+    {
+      "id": 436,
+      "zh": "收到停止请求，正在结束训练进程…"
+    },
+    {
+      "id": 437,
+      "zh": "启动"
+    },
+    {
+      "id": 438,
+      "zh": "训练中"
+    },
+    {
+      "id": 439,
+      "zh": "训练完成 · 适配器已写出"
+    },
+    {
+      "id": 440,
+      "zh": "训练完成（未发现适配器文件）"
+    },
+    {
+      "id": 441,
+      "zh": "已停止（检查点可能已保存）"
+    },
+    {
+      "id": 442,
+      "zh": "训练进程退出（code $code）"
+    },
+    {
+      "id": 443,
+      "zh": "训练进程退出码 $code，详见终端日志"
+    },
+    {
+      "id": 444,
+      "zh": "── 训练结束：exit=$code · $status ──"
+    },
+    {
+      "id": 445,
+      "zh": "参数未就绪"
+    },
+    {
+      "id": 446,
+      "zh": "纯文本"
+    },
+    {
+      "id": 447,
+      "zh": "未知"
+    },
+    {
+      "id": 448,
+      "zh": " 行"
+    },
+    {
+      "id": 449,
+      "zh": " 条"
+    },
+    {
+      "id": 450,
+      "zh": " · 仅统计前 $MAX_SCAN_LINES 条"
+    },
+    {
+      "id": 451,
+      "zh": "文件不存在或无法读取"
+    },
+    {
+      "id": 452,
+      "zh": "读取失败：${t.message ?: \"未知错误\"}"
+    },
+    {
+      "id": 453,
+      "zh": "数据集为空"
+    },
+    {
+      "id": 454,
+      "zh": "无法识别数据集格式（支持 ChatML / ShareGPT / Alpaca JSONL 或纯文本）"
+    },
+    {
+      "id": 455,
+      "zh": "第 $firstBadLine 行不是有效 JSON"
+    },
+    {
+      "id": 456,
+      "zh": "数据集中没有有效样本"
+    },
+    {
+      "id": 457,
+      "zh": "无法打开所选文件"
+    },
+    {
+      "id": 458,
+      "zh": "数据集超过 ${MAX_IMPORT_BYTES / 1024 / 1024} MiB"
+    },
+    {
+      "id": 459,
+      "zh": "所选文件为空"
+    },
+    {
+      "id": 460,
+      "zh": "数据集文件不存在"
+    },
+    {
+      "id": 461,
+      "zh": "该格式不能转换为 ChatML：${info.format.label}"
+    },
+    {
+      "id": 462,
+      "zh": "转换数据集失败：${t.message ?: \"格式错误\"}"
+    },
+    {
+      "id": 463,
+      "zh": "\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"diskinfer 的磁盘流式推理是什么？\"},{\"role\":\"assistant\",\"content\":\"推理时按计算图节点从磁盘按需读取权重，用很小的 arena 跑大模型，模型只需记录路径，不必整份载入内存。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"为什么模型不用复制进 App 目录？\"},{\"role\":\"assistant\",\"content\":\"模型页只保存 GGUF 的绝对路径，引擎启动时直接读取该文件，所以换模型不需要重复拷贝。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"视觉输入需要什么条件？\"},{\"role\":\"assistant\",\"content\":\"需要一个 mmproj 视觉塔文件并选择给当前 GGUF，加载时引擎会带上 --mmproj 参数，并且要打开使用聊天模板。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"targetSdk 为什么固定 28？\"},{\"role\":\"assistant\",\"content\":\"Android 10 起对 targetSdk 29 以上的应用禁止执行从导入目录来的二进制，而引擎是独立可执行文件，所以固定在 28。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"LoRA 微调和全量微调有什么区别？\"},{\"role\":\"assistant\",\"content\":\"LoRA 只训练低秩旁路矩阵 A 和 B，基础权重冻结，显存和可训练参数都小得多；全量微调要更新全部权重，手机上通常放不下。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"手机上训练 LoRA 需要注意什么？\"},{\"role\":\"assistant\",\"content\":\"用小模型和小上下文，先 0.6B 级别试跑；注意散热和内存，训练时保持应用在前台，并适当调低 batch。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"训练日志里的 loss 说明什么？\"},{\"role\":\"assistant\",\"content\":\"loss 是当前批次的交叉熵，整体应当缓慢下降；剧烈震荡通常意味着学习率过大，样本太少时也很难稳定。\"}]}\n{\"messages\":[{\"role\":\"system\",\"content\":\"你是 diskinfer-android 的本地助手，回答简短准确。\"},{\"role\":\"user\",\"content\":\"LoRA 适配器怎么用来推理？\"},{\"role\":\"assistant\",\"content\":\"把导出的适配器 GGUF 交给 llama.cpp 的 --lora 参数，和同一个基础模型一起加载即可。\"}]}\n"
+    },
+    {
+      "id": 464,
+      "zh": "视觉塔不能作为训练基座"
+    },
+    {
+      "id": 465,
+      "zh": "架构 ${model.arch.ifBlank { \"未知\" }} 不在 qvac 支持列表"
+    },
+    {
+      "id": 466,
+      "zh": "量化不在 qvac 支持列表（仅 F32/F16/Q8_0/Q4_0）"
+    },
+    {
+      "id": 467,
+      "zh": "训练进程已在运行"
+    },
+    {
+      "id": 468,
+      "zh": "估算：LoRA 参数 = rank × Σ(in+out) × 层数；额外内存 = 参数 × 16B + 激活粗估。"
+    },
+    {
+      "id": 469,
+      "zh": "基础权重按 mmap 读取，不计入常驻。"
+    },
+    {
+      "id": 470,
+      "zh": "未知模块「$module」未计入估算"
+    },
+    {
+      "id": 471,
+      "zh": "GGUF 缺少 feed_forward_length，ffn_* 未计入估算"
+    },
+    {
+      "id": 472,
+      "zh": "GGUF 缺少 attention.head_count，K/V 按整维估算"
+    },
+    {
+      "id": 473,
+      "zh": "没有可估算的 LoRA 模块"
+    },
+    {
+      "id": 474,
+      "zh": "预计额外内存 %.0f MiB，接近或超过设备可用 %.0f MiB"
+    },
+    {
+      "id": 475,
+      "zh": "运行中 · 端口 ${status.port} · ${config.exposed.size} 个模型"
+    },
+    {
+      "id": 476,
+      "zh": "已停止 · 上次错误"
+    },
+    {
+      "id": 477,
+      "zh": "已停止 · 默认端口 ${config.port}"
+    },
+    {
+      "id": 478,
+      "zh": "中继服务"
+    },
+    {
+      "id": 479,
+      "zh": "模型来源"
+    },
+    {
+      "id": 480,
+      "zh": "${config.exposed.size} 个已暴露"
+    },
+    {
+      "id": 481,
+      "zh": "API 密钥"
+    },
+    {
+      "id": 482,
+      "zh": "${config.activeKeyCount} 个可用"
+    },
+    {
+      "id": 483,
+      "zh": "接入方式"
+    },
+    {
+      "id": 484,
+      "zh": "取消"
+    },
+    {
+      "id": 485,
+      "zh": "关闭"
+    },
+    {
+      "id": 486,
+      "zh": "运行中"
+    },
+    {
+      "id": 487,
+      "zh": "启动中…"
+    },
+    {
+      "id": 488,
+      "zh": "${status.requests} 次请求"
+    },
+    {
+      "id": 489,
+      "zh": "复制"
+    },
+    {
+      "id": 490,
+      "zh": "绑定 0.0.0.0：同一 Wi-Fi 的设备可用本机 IP 访问"
+    },
+    {
+      "id": 491,
+      "zh": "仅绑定 127.0.0.1：电脑调试请先 adb forward tcp:$port tcp:$port"
+    },
+    {
+      "id": 492,
+      "zh": "端口"
+    },
+    {
+      "id": 493,
+      "zh": "局域网访问"
+    },
+    {
+      "id": 494,
+      "zh": "0.0.0.0（需谨慎）"
+    },
+    {
+      "id": 495,
+      "zh": "127.0.0.1（推荐）"
+    },
+    {
+      "id": 496,
+      "zh": "运行中不能修改端口 / 绑定地址，请先停止"
+    },
+    {
+      "id": 497,
+      "zh": "端口范围 1024-65535"
+    },
+    {
+      "id": 498,
+      "zh": "中继端口与本机引擎 API 端口相同（${engineHint.port}），启动会被占用；请换一个端口"
+    },
+    {
+      "id": 499,
+      "zh": "还没有勾选模型：/v1/models 会为空，聊天请求返回 503"
+    },
+    {
+      "id": 500,
+      "zh": "还没有可用密钥：所有请求会返回 401，请先生成 sk- 密钥"
+    },
+    {
+      "id": 501,
+      "zh": "后台常驻"
+    },
+    {
+      "id": 502,
+      "zh": "已注册前台服务，息屏后继续运行"
+    },
+    {
+      "id": 503,
+      "zh": "未注册前台服务：应用内托管，退出应用后停止"
+    },
+    {
+      "id": 504,
+      "zh": "电池设置"
+    },
+    {
+      "id": 505,
+      "zh": "已暴露模型"
+    },
+    {
+      "id": 506,
+      "zh": "可用密钥"
+    },
+    {
+      "id": 507,
+      "zh": "最近调用"
+    },
+    {
+      "id": 508,
+      "zh": "复用本机引擎的 /v1 接口"
+    },
+    {
+      "id": 509,
+      "zh": "任意 OpenAI 兼容服务（自动补 /v1）"
+    },
+    {
+      "id": 510,
+      "zh": "${exposed.size} 已选"
+    },
+    {
+      "id": 511,
+      "zh": "接口地址"
+    },
+    {
+      "id": 512,
+      "zh": "服务商 API Key"
+    },
+    {
+      "id": 513,
+      "zh": "隐藏"
+    },
+    {
+      "id": 514,
+      "zh": "显示"
+    },
+    {
+      "id": 515,
+      "zh": "保存"
+    },
+    {
+      "id": 516,
+      "zh": "刷新中…"
+    },
+    {
+      "id": 517,
+      "zh": "刷新模型"
+    },
+    {
+      "id": 518,
+      "zh": "同步引擎端口"
+    },
+    {
+      "id": 519,
+      "zh": "引擎 API 已开启（端口 ${engineHint.port}）"
+    },
+    {
+      "id": 520,
+      "zh": "设置里未开启 API 服务；加载模型后端口 ${engineHint.port} 也可用"
+    },
+    {
+      "id": 521,
+      "zh": "去设置"
+    },
+    {
+      "id": 522,
+      "zh": "上次刷新 ${formatTime(probe.checkedAt)}"
+    },
+    {
+      "id": 523,
+      "zh": "接口返回 ${probe.models.size} 个模型 · 勾选后对外暴露"
+    },
+    {
+      "id": 524,
+      "zh": "仅显示前 200 个模型"
+    },
+    {
+      "id": 525,
+      "zh": "手动添加 / 已不在列表中的模型"
+    },
+    {
+      "id": 526,
+      "zh": "自定义模型 id"
+    },
+    {
+      "id": 527,
+      "zh": "例如 qwen2.5-7b-instruct"
+    },
+    {
+      "id": 528,
+      "zh": "添加"
+    },
+    {
+      "id": 529,
+      "zh": "取消全部暴露"
+    },
+    {
+      "id": 530,
+      "zh": "自定义 id"
+    },
+    {
+      "id": 531,
+      "zh": "移除模型"
+    },
+    {
+      "id": 532,
+      "zh": "生成 sk- 密钥"
+    },
+    {
+      "id": 533,
+      "zh": "密钥只保存在本机，客户端用 Authorization: Bearer sk-… 访问中继"
+    },
+    {
+      "id": 534,
+      "zh": "名称（可选）"
+    },
+    {
+      "id": 535,
+      "zh": "例如：笔记本 / 手机 App"
+    },
+    {
+      "id": 536,
+      "zh": "生成"
+    },
+    {
+      "id": 537,
+      "zh": "创建于 ${formatTime(key.createdAt)}"
+    },
+    {
+      "id": 538,
+      "zh": " · ${key.requests} 次调用"
+    },
+    {
+      "id": 539,
+      "zh": " · 最近 ${formatTime(key.lastUsedAt)}"
+    },
+    {
+      "id": 540,
+      "zh": "正在生成安全随机密钥…"
+    },
+    {
+      "id": 541,
+      "zh": "吊销"
+    },
+    {
+      "id": 542,
+      "zh": "已吊销，中继会立即拒绝此密钥"
+    },
+    {
+      "id": 543,
+      "zh": "删除密钥"
+    },
+    {
+      "id": 544,
+      "zh": "吊销密钥"
+    },
+    {
+      "id": 545,
+      "zh": "吊销「${key.name}」后，使用该密钥的客户端会立即收到 401。"
+    },
+    {
+      "id": 546,
+      "zh": "删除「${key.name}」后无法恢复。"
+    },
+    {
+      "id": 547,
+      "zh": "生成中"
+    },
+    {
+      "id": 548,
+      "zh": "可用"
+    },
+    {
+      "id": 549,
+      "zh": "已吊销"
+    },
+    {
+      "id": 550,
+      "zh": "sk-你的密钥"
+    },
+    {
+      "id": 551,
+      "zh": "模型id"
+    },
+    {
+      "id": 552,
+      "zh": "模型: $model\\n\\n"
+    },
+    {
+      "id": 553,
+      "zh": "  -d '{\\\"model\\\":\\\"$model\\\",\\\"messages\\\":[{\\\"role\\\":\\\"user\\\",\\\"content\\\":\\\"你好\\\"}],\\\"stream\\\":true}'\\n"
+    },
+    {
+      "id": 554,
+      "zh": "API 接入信息"
+    },
+    {
+      "id": 555,
+      "zh": "复制接入信息"
+    },
+    {
+      "id": 556,
+      "zh": "支持 GET /v1/models、POST /v1/chat/completions（含 SSE 流式）；"
+    },
+    {
+      "id": 557,
+      "zh": "model 填上面已暴露的 id，中继会按来源转发到本机引擎或外部服务。"
+    },
+    {
+      "id": 558,
+      "zh": "我的手机集群"
+    },
+    {
+      "id": 559,
+      "zh": "主设备负责聊天、采样和模型分发；副设备只执行分配到的层，并进入监视器状态。"
+    },
+    {
+      "id": 560,
+      "zh": "主设备"
+    },
+    {
+      "id": 561,
+      "zh": "创建协同组"
+    },
+    {
+      "id": 562,
+      "zh": "组名"
+    },
+    {
+      "id": 563,
+      "zh": "TCP 端口（默认 3249）"
+    },
+    {
+      "id": 564,
+      "zh": "配对码"
+    },
+    {
+      "id": 565,
+      "zh": "换一个"
+    },
+    {
+      "id": 566,
+      "zh": "组网中…"
+    },
+    {
+      "id": 567,
+      "zh": "创建设备组"
+    },
+    {
+      "id": 568,
+      "zh": "停止组网"
+    },
+    {
+      "id": 569,
+      "zh": "在线设备"
+    },
+    {
+      "id": 570,
+      "zh": "设备发现：UDP 3249 广播；副设备使用配对码加入。"
+    },
+    {
+      "id": 571,
+      "zh": "组网后在这里显示在线副设备。"
+    },
+    {
+      "id": 572,
+      "zh": "0 台副设备在线"
+    },
+    {
+      "id": 573,
+      "zh": "自动建议层：$cursor..$end"
+    },
+    {
+      "id": 574,
+      "zh": "自动发现（10 秒刷新）"
+    },
+    {
+      "id": 575,
+      "zh": "从设备"
+    },
+    {
+      "id": 576,
+      "zh": "协同推理"
+    },
+    {
+      "id": 577,
+      "zh": "本机模型：${currentModelName.ifBlank { \"未选择\" }}"
+    },
+    {
+      "id": 578,
+      "zh": "主设备负责后半段层、采样和聊天；副设备必须先在另一台设备启动。"
+    },
+    {
+      "id": 579,
+      "zh": "副设备 IP"
+    },
+    {
+      "id": 580,
+      "zh": "协同端口（默认 3249）"
+    },
+    {
+      "id": 581,
+      "zh": "副设备层数分界（0..n-1）"
+    },
+    {
+      "id": 582,
+      "zh": "总层数"
+    },
+    {
+      "id": 583,
+      "zh": "自动分界"
+    },
+    {
+      "id": 584,
+      "zh": "重新加载"
+    },
+    {
+      "id": 585,
+      "zh": "开始协同推理"
+    },
+    {
+      "id": 586,
+      "zh": "分发完整模型到副设备"
+    },
+    {
+      "id": 587,
+      "zh": "按层分片分发（0..${split}）"
+    },
+    {
+      "id": 588,
+      "zh": "加入协同组"
+    },
+    {
+      "id": 589,
+      "zh": "主设备 IP"
+    },
+    {
+      "id": 590,
+      "zh": "配对码（UDP 发现可留空）"
+    },
+    {
+      "id": 591,
+      "zh": "连接中…"
+    },
+    {
+      "id": 592,
+      "zh": "UDP 发现"
+    },
+    {
+      "id": 593,
+      "zh": "退出"
+    },
+    {
+      "id": 594,
+      "zh": "自动发现的设备（10 秒刷新，点击直连）"
+    },
+    {
+      "id": 595,
+      "zh": "等待主设备调度"
+    },
+    {
+      "id": 596,
+      "zh": "副设备不需要启动引擎或分发模型；主设备点“开始协同推理”后会自动拉起本机 worker，并强制进入监视器。"
+    },
+    {
+      "id": 597,
+      "zh": "监听端口由主设备下发，当前记录：$enginePort"
+    },
+    {
+      "id": 598,
+      "zh": "监视器"
+    },
+    {
+      "id": 599,
+      "zh": "副设备状态"
+    },
+    {
+      "id": 600,
+      "zh": "监听中 · 主设备未连接 / 推理中"
+    },
+    {
+      "id": 601,
+      "zh": "未启动"
+    },
+    {
+      "id": 602,
+      "zh": "当前层：${if (workerLayer >= 0) workerLayer.toString() else \"—\"}  ·  已生成 token：$workerTokens"
+    },
+    {
+      "id": 603,
+      "zh": "聊天、取消和卸载只允许主设备操作。"
+    },
+    {
+      "id": 604,
+      "zh": "并行模型"
+    },
+    {
+      "id": 605,
+      "zh": "还没有并行模型"
+    },
+    {
+      "id": 606,
+      "zh": "选择一台有完整 GGUF 的设备，自动按设备状态拆分并分发；完成后模型卡会带「并行」标签，设备在线时变绿。"
+    },
+    {
+      "id": 607,
+      "zh": "内存 ${peer.freeMemMiB} MiB · CPU ${peer.cores} 核 · 负载 ${\"%.2f\".format(peer.load)}"
+    },
+    {
+      "id": 608,
+      "zh": "在线"
+    },
+    {
+      "id": 609,
+      "zh": "离线"
+    },
+    {
+      "id": 610,
+      "zh": "已选择"
+    },
+    {
+      "id": 611,
+      "zh": "重命名模型"
+    },
+    {
+      "id": 612,
+      "zh": "删除模型"
+    },
+    {
+      "id": 613,
+      "zh": "并行"
+    },
+    {
+      "id": 614,
+      "zh": "${config.host}:${config.port} · 分界 ${config.split} · "
+    },
+    {
+      "id": 615,
+      "zh": "设备在线，可推理"
+    },
+    {
+      "id": 616,
+      "zh": "设备离线，点击配置"
+    },
+    {
+      "id": 617,
+      "zh": "没有存储权限，无法保存到公共相册"
+    },
+    {
+      "id": 618,
+      "zh": "模型与代码来源：Local Dream（CC BY-NC 4.0，仅限非商业使用）"
+    },
+    {
+      "id": 619,
+      "zh": "正在加载模型…"
+    },
+    {
+      "id": 620,
+      "zh": "加载模型"
+    },
+    {
+      "id": 621,
+      "zh": "先添加/选择一个模型；加载完成后再进入提示词与生成界面。"
+    },
+    {
+      "id": 622,
+      "zh": "原生引擎未就绪，修复上方提示后再加载。"
+    },
+    {
+      "id": 623,
+      "zh": "加载会把模型常驻到本地引擎；完成后自动进入生成界面。"
+    },
+    {
+      "id": 624,
+      "zh": "模型已加载"
+    },
+    {
+      "id": 625,
+      "zh": "已加载 · ${model?.backend?.label ?: \"本地引擎\"}"
+    },
+    {
+      "id": 626,
+      "zh": "更换模型"
+    },
+    {
+      "id": 627,
+      "zh": "本地 Stable Diffusion · 无需联网 · 由 Local Dream 引擎驱动"
+    },
+    {
+      "id": 628,
+      "zh": "创造模型库"
+    },
+    {
+      "id": 629,
+      "zh": "导入模型"
+    },
+    {
+      "id": 630,
+      "zh": "正在检查创造引擎…"
+    },
+    {
+      "id": 631,
+      "zh": "创造引擎就绪"
+    },
+    {
+      "id": 632,
+      "zh": "创造引擎未就绪"
+    },
+    {
+      "id": 633,
+      "zh": "模型: ${status.serverModelId ?: \"未加载\"} · 端口 ${CreationEngine.PORT}"
+    },
+    {
+      "id": 634,
+      "zh": " · 运行中"
+    },
+    {
+      "id": 635,
+      "zh": "原生库尚未打包，生成按钮保持禁用，不会伪造结果。"
+    },
+    {
+      "id": 636,
+      "zh": "• 缺少模型文件："
+    },
+    {
+      "id": 637,
+      "zh": "查看构建步骤"
+    },
+    {
+      "id": 638,
+      "zh": "重新检查"
+    },
+    {
+      "id": 639,
+      "zh": "释放引擎内存"
+    },
+    {
+      "id": 640,
+      "zh": "还没有创造模型"
+    },
+    {
+      "id": 641,
+      "zh": "从内置榜添加，或搜索在线仓库 / 导入本地 zip"
+    },
+    {
+      "id": 642,
+      "zh": "选择"
+    },
+    {
+      "id": 643,
+      "zh": "更换"
+    },
+    {
+      "id": 644,
+      "zh": "正在导入模型"
+    },
+    {
+      "id": 645,
+      "zh": "准备中…"
+    },
+    {
+      "id": 646,
+      "zh": "正在下载 ${task?.title ?: \"\"}"
+    },
+    {
+      "id": 647,
+      "zh": "${task?.state ?: \"下载中\"} · ${CreationFormat.bytes(task?.doneBytes ?: 0L)}"
+    },
+    {
+      "id": 648,
+      "zh": "取消下载"
+    },
+    {
+      "id": 649,
+      "zh": "提示词"
+    },
+    {
+      "id": 650,
+      "zh": "描述你想生成的画面…"
+    },
+    {
+      "id": 651,
+      "zh": "反向提示词（可选）"
+    },
+    {
+      "id": 652,
+      "zh": "参数"
+    },
+    {
+      "id": 653,
+      "zh": "仅对当前模型生效"
+    },
+    {
+      "id": 654,
+      "zh": "步数"
+    },
+    {
+      "id": 655,
+      "zh": "计算后端"
+    },
+    {
+      "id": 656,
+      "zh": "GPU 走 MNN OpenCL；部分 Adreno/Mali 驱动可用，失败时切回 CPU。"
+    },
+    {
+      "id": 657,
+      "zh": "尺寸"
+    },
+    {
+      "id": 658,
+      "zh": "SDXL 固定 1024；SD1.5 仅 512，除非模型目录带 patch；DiT 支持 512–2048。"
+    },
+    {
+      "id": 659,
+      "zh": "种子（留空 = 随机）"
+    },
+    {
+      "id": 660,
+      "zh": "随机"
+    },
+    {
+      "id": 661,
+      "zh": "恢复模型默认参数"
+    },
+    {
+      "id": 662,
+      "zh": "采样器"
+    },
+    {
+      "id": 663,
+      "zh": "生成中…"
+    },
+    {
+      "id": 664,
+      "zh": "生成图片"
+    },
+    {
+      "id": 665,
+      "zh": "引擎未就绪，生成已禁用。点上方「查看构建步骤」查看剩余工作。"
+    },
+    {
+      "id": 666,
+      "zh": "请先在模型库安装并选择一个模型。"
+    },
+    {
+      "id": 667,
+      "zh": "请输入提示词后生成。"
+    },
+    {
+      "id": 668,
+      "zh": "正在生成"
+    },
+    {
+      "id": 669,
+      "zh": "第 ${progress.step.coerceAtMost(progress.totalSteps)}/${progress.totalSteps} 步 · "
+    },
+    {
+      "id": 670,
+      "zh": "启动引擎 / 加载模型…"
+    },
+    {
+      "id": 671,
+      "zh": "生成预览"
+    },
+    {
+      "id": 672,
+      "zh": "首次生成需要启动引擎并加载模型，可能需要数十秒。"
+    },
+    {
+      "id": 673,
+      "zh": "生成结果"
+    },
+    {
+      "id": 674,
+      "zh": "保存到相册"
+    },
+    {
+      "id": 675,
+      "zh": "← 返回"
+    },
+    {
+      "id": 676,
+      "zh": "模型库"
+    },
+    {
+      "id": 677,
+      "zh": "在线仓库"
+    },
+    {
+      "id": 678,
+      "zh": "下载与导入"
+    },
+    {
+      "id": 679,
+      "zh": "搜索内置模型，如 sdxl、anything、flux"
+    },
+    {
+      "id": 680,
+      "zh": "下载源"
+    },
+    {
+      "id": 681,
+      "zh": "内置清单离线可用；下载按钮才会访问网络。下载前请确认剩余存储空间。"
+    },
+    {
+      "id": 682,
+      "zh": "没有匹配的模型"
+    },
+    {
+      "id": 683,
+      "zh": "${catalog.size} 个内置模型 · 推荐 ${CreationCatalog.recommended().size} 个"
+    },
+    {
+      "id": 684,
+      "zh": "已安装的自定义 / 导入模型"
+    },
+    {
+      "id": 685,
+      "zh": "确定删除 ${target.name}？将同时删除本地模型文件。"
+    },
+    {
+      "id": 686,
+      "zh": "本机不支持："
+    },
+    {
+      "id": 687,
+      "zh": "使用"
+    },
+    {
+      "id": 688,
+      "zh": "多文件包"
+    },
+    {
+      "id": 689,
+      "zh": "zip 包"
+    },
+    {
+      "id": 690,
+      "zh": "不可用"
+    },
+    {
+      "id": 691,
+      "zh": "下载 ${spec.source.files.size} 个文件"
+    },
+    {
+      "id": 692,
+      "zh": "下载"
+    },
+    {
+      "id": 693,
+      "zh": "检索 HuggingFace 仓库，如 anythingv5、sdxl"
+    },
+    {
+      "id": 694,
+      "zh": "搜索"
+    },
+    {
+      "id": 695,
+      "zh": "可选功能：只检索可下载的 .zip 包，并在安装前校验 Local Dream 固定布局。"
+    },
+    {
+      "id": 696,
+      "zh": "默认内置清单不需要网络。"
+    },
+    {
+      "id": 697,
+      "zh": "输入关键词后搜索。仓库必须提供 .zip 本地模型包才能安装。"
+    },
+    {
+      "id": 698,
+      "zh": "选择 zip 包下载；下载完成后自动校验布局并安装。"
+    },
+    {
+      "id": 699,
+      "zh": "该仓库没有可安装的 zip 包。"
+    },
+    {
+      "id": 700,
+      "zh": "下载并导入"
+    },
+    {
+      "id": 701,
+      "zh": "当前的下载任务"
+    },
+    {
+      "id": 702,
+      "zh": "没有下载任务。在「模型库」点下载，或在「在线仓库」下载 zip。"
+    },
+    {
+      "id": 703,
+      "zh": "已下载 / 导入的 zip"
+    },
+    {
+      "id": 704,
+      "zh": "导入新 zip"
+    },
+    {
+      "id": 705,
+      "zh": "正在导入…"
+    },
+    {
+      "id": 706,
+      "zh": "没有 zip 文件。导入成功后 zip 会自动删除；失败时保留在这里以便重试。"
+    },
+    {
+      "id": 707,
+      "zh": "许可与来源（CC BY-NC 4.0）"
+    },
+    {
+      "id": 708,
+      "zh": "下载任务"
+    },
+    {
+      "id": 709,
+      "zh": "清除"
+    },
+    {
+      "id": 710,
+      "zh": "导入"
+    },
+    {
+      "id": 711,
+      "zh": "导入创造模型"
+    },
+    {
+      "id": 712,
+      "zh": "可导入 Local Dream 固定布局的 zip（SD1.5 / SDXL / Anima / DiT）。"
+    },
+    {
+      "id": 713,
+      "zh": "压缩包内的文件会被平铺到模型目录。"
+    },
+    {
+      "id": 714,
+      "zh": "模型类型"
+    },
+    {
+      "id": 715,
+      "zh": "自动识别"
+    },
+    {
+      "id": 716,
+      "zh": "已下载的 zip"
+    },
+    {
+      "id": 717,
+      "zh": "没有可用的 zip，点下方「选择本地 zip」。"
+    },
+    {
+      "id": 718,
+      "zh": "选择类型可以避免 DiT 子类型识别失败；不确定时保持「自动识别」。"
+    },
+    {
+      "id": 719,
+      "zh": "导入 ${zip.name}"
+    },
+    {
+      "id": 720,
+      "zh": "选择本地 zip…"
+    },
+    {
+      "id": 721,
+      "zh": "让创造引擎可用：剩余构建步骤"
+    },
+    {
+      "id": 722,
+      "zh": "本页不会伪造生成结果。原生库缺失时，下面是让生成可用的确切工作。"
+    },
+    {
+      "id": 723,
+      "zh": "详细集成命令见 docs/creation-handoff.md。"
+    },
+    {
+      "id": 724,
+      "zh": "来源与许可"
+    },
+    {
+      "id": 725,
+      "zh": "本创造功能移植自 Local Dream（https://github.com/xororz/local-dream），"
+    },
+    {
+      "id": 726,
+      "zh": "Copyright (c) xororz 及贡献者，采用 Attribution-NonCommercial 4.0 "
+    },
+    {
+      "id": 727,
+      "zh": "International（CC BY-NC 4.0）许可。"
+    },
+    {
+      "id": 728,
+      "zh": "本移植同样仅限非商业用途。完整许可文本见 "
+    },
+    {
+      "id": 729,
+      "zh": "归属声明见 app/src/main/assets/creation/NOTICE.txt。"
+    },
+    {
+      "id": 730,
+      "zh": "模型权重由各自的作者发布，请遵守对应模型仓库的许可；"
+    },
+    {
+      "id": 731,
+      "zh": "Local Dream 的下载清单仅提供地址，不重新分发权重。"
+    },
+    {
+      "id": 732,
+      "zh": "LoRA 微调"
+    },
+    {
+      "id": 733,
+      "zh": "本地训练 · 数据不离开设备"
+    },
+    {
+      "id": 734,
+      "zh": "终端"
+    },
+    {
+      "id": 735,
+      "zh": "曲线"
+    },
+    {
+      "id": 736,
+      "zh": "基础模型（GGUF）"
+    },
+    {
+      "id": 737,
+      "zh": "无可用模型"
+    },
+    {
+      "id": 738,
+      "zh": "${models.size} 个"
+    },
+    {
+      "id": 739,
+      "zh": "没有 qvac 支持的 GGUF"
+    },
+    {
+      "id": 740,
+      "zh": "选择模型"
+    },
+    {
+      "id": 741,
+      "zh": "仅显示 Qwen3 / Gemma3 / LLaMA / TinyLlama 且量化为 F32/F16/Q8_0/Q4_0 的 GGUF"
+    },
+    {
+      "id": 742,
+      "zh": "没有符合 qvac 白名单的 GGUF：需要 Qwen3/Gemma3/LLaMA/TinyLlama + F32/F16/Q8_0/Q4_0"
+    },
+    {
+      "id": 743,
+      "zh": "仅显示 qvac 支持的架构与量化；主模型库仍保留全部 GGUF 供推理"
+    },
+    {
+      "id": 744,
+      "zh": "刷新模型列表"
+    },
+    {
+      "id": 745,
+      "zh": "训练数据集"
+    },
+    {
+      "id": 746,
+      "zh": "已截断统计"
+    },
+    {
+      "id": 747,
+      "zh": "支持 Chat JSONL（{\\\"messages\\\":[…]} 每行一条）或纯文本；文件会复制到 App 私有目录供训练进程读取。"
+    },
+    {
+      "id": 748,
+      "zh": "示例：${dataset.sample}"
+    },
+    {
+      "id": 749,
+      "zh": "选择数据集"
+    },
+    {
+      "id": 750,
+      "zh": "更换数据集"
+    },
+    {
+      "id": 751,
+      "zh": "示例数据"
+    },
+    {
+      "id": 752,
+      "zh": "清除选择"
+    },
+    {
+      "id": 753,
+      "zh": "训练参数"
+    },
+    {
+      "id": 754,
+      "zh": "进度参考"
+    },
+    {
+      "id": 755,
+      "zh": "上下文长度"
+    },
+    {
+      "id": 756,
+      "zh": "qvac 后端以「轮数」控制训练长度（高级参数里设置），步数用于进度参考。"
+    },
+    {
+      "id": 757,
+      "zh": "旧版 finetune 以 --n-iter 控制总步数。"
+    },
+    {
+      "id": 758,
+      "zh": "高级参数"
+    },
+    {
+      "id": 759,
+      "zh": "收起"
+    },
+    {
+      "id": 760,
+      "zh": "展开"
+    },
+    {
+      "id": 761,
+      "zh": "收起高级参数"
+    },
+    {
+      "id": 762,
+      "zh": "展开高级参数"
+    },
+    {
+      "id": 763,
+      "zh": "批大小"
+    },
+    {
+      "id": 764,
+      "zh": "训练轮数"
+    },
+    {
+      "id": 765,
+      "zh": "线程数"
+    },
+    {
+      "id": 766,
+      "zh": "GPU 层数"
+    },
+    {
+      "id": 767,
+      "zh": "检查点间隔（步）"
+    },
+    {
+      "id": 768,
+      "zh": "0 = 关闭"
+    },
+    {
+      "id": 769,
+      "zh": "LoRA 目标模块（可多选）"
+    },
+    {
+      "id": 770,
+      "zh": "已选 ${selectedModules.size} 个模块；ffn 模块会增加训练时间。"
+    },
+    {
+      "id": 771,
+      "zh": "全选"
+    },
+    {
+      "id": 772,
+      "zh": "只在 assistant 上计算 loss"
+    },
+    {
+      "id": 773,
+      "zh": "--assistant-loss-only（仅 Chat JSONL 有意义）"
+    },
+    {
+      "id": 774,
+      "zh": "恢复默认参数"
+    },
+    {
+      "id": 775,
+      "zh": "规模估算"
+    },
+    {
+      "id": 776,
+      "zh": "读不到 GGUF 元数据：确认文件是有效的 GGUF，且模型页可以正常识别架构。"
+    },
+    {
+      "id": 777,
+      "zh": "模型文件"
+    },
+    {
+      "id": 778,
+      "zh": "LoRA 参数"
+    },
+    {
+      "id": 779,
+      "zh": "额外内存"
+    },
+    {
+      "id": 780,
+      "zh": "层 ${gguf.layers} · 维度 ${gguf.embedding} · FF ${if (gguf.feedForward > 0) gguf.feedForward else \"—\"} · "
+    },
+    {
+      "id": 781,
+      "zh": "训练后端"
+    },
+    {
+      "id": 782,
+      "zh": "检查中…"
+    },
+    {
+      "id": 783,
+      "zh": "已就绪"
+    },
+    {
+      "id": 784,
+      "zh": "未安装"
+    },
+    {
+      "id": 785,
+      "zh": "正在检查可用的训练二进制…"
+    },
+    {
+      "id": 786,
+      "zh": "尚未检查"
+    },
+    {
+      "id": 787,
+      "zh": "已检测到训练后端"
+    },
+    {
+      "id": 788,
+      "zh": "重新检查训练后端"
+    },
+    {
+      "id": 789,
+      "zh": "APK 已内置 qvac llama-finetune-lora（arm64）。当前设备不是 arm64 或内置解压失败时，可导入训练后端 zip。"
+    },
+    {
+      "id": 790,
+      "zh": "导入中…"
+    },
+    {
+      "id": 791,
+      "zh": "导入训练后端（zip）"
+    },
+    {
+      "id": 792,
+      "zh": "收起步骤"
+    },
+    {
+      "id": 793,
+      "zh": "安装步骤"
+    },
+    {
+      "id": 794,
+      "zh": "未提供安装说明"
+    },
+    {
+      "id": 795,
+      "zh": "收起命令"
+    },
+    {
+      "id": 796,
+      "zh": "查看命令"
+    },
+    {
+      "id": 797,
+      "zh": "删除导入"
+    },
+    {
+      "id": 798,
+      "zh": "检查路径：${availability.checked.joinToString(\" · \")}"
+    },
+    {
+      "id": 799,
+      "zh": "设备状态"
+    },
+    {
+      "id": 800,
+      "zh": "训练进程 + 应用"
+    },
+    {
+      "id": 801,
+      "zh": "CPU 占用"
+    },
+    {
+      "id": 802,
+      "zh": "内存占用"
+    },
+    {
+      "id": 803,
+      "zh": "磁盘读"
+    },
+    {
+      "id": 804,
+      "zh": "磁盘写"
+    },
+    {
+      "id": 805,
+      "zh": "剩余空间"
+    },
+    {
+      "id": 806,
+      "zh": "耗时 ${formatElapsed(state.elapsedMs)} · 输出 ${state.runDir ?: \"files/finetune/runs/\"}"
+    },
+    {
+      "id": 807,
+      "zh": "训练框架许可：llama.cpp（MIT）· qvac-fabric-llm-finetune（仓库 README 标注 Apache-2.0，"
+    },
+    {
+      "id": 808,
+      "zh": "Android 包 README 标注 MIT）· LoRA（Hu et al., 2021）。"
+    },
+    {
+      "id": 809,
+      "zh": "APK 内置 qvac Android arm64 训练器；qvac Android 构建需要 Vulkan 1.2（模拟器可能不满足）。许可与来源见设置关于页。"
+    },
+    {
+      "id": 810,
+      "zh": "输出：${state.runDir}"
+    },
+    {
+      "id": 811,
+      "zh": "适配器：${state.adapterPath}"
+    },
+    {
+      "id": 812,
+      "zh": "输出目录：${state.runDir}"
+    },
+    {
+      "id": 813,
+      "zh": "训练数据不会上传；开始后可在下方终端查看引擎原始输出"
+    },
+    {
+      "id": 814,
+      "zh": "停止中…"
+    },
+    {
+      "id": 815,
+      "zh": "开始训练"
+    },
+    {
+      "id": 816,
+      "zh": "自动滚动"
+    },
+    {
+      "id": 817,
+      "zh": "已暂停"
+    },
+    {
+      "id": 818,
+      "zh": "清空"
+    },
+    {
+      "id": 819,
+      "zh": "训练引擎的真实输出会显示在这里\\n日志同时写入 files/finetune/runs/<run>/train.log"
+    },
+    {
+      "id": 820,
+      "zh": "还没有 loss 数据\\n训练开始后，引擎每上报一步就画一个点（不插值、不预测）"
+    },
+    {
+      "id": 821,
+      "zh": "loss 曲线"
+    },
+    {
+      "id": 822,
+      "zh": "${samples.size} 点 · step ${last.step}"
+    },
+    {
+      "id": 823,
+      "zh": "样本点太少，多跑几步曲线才有意义"
+    },
+    {
+      "id": 824,
+      "zh": "横轴：step ${samples.first().step} → ${last.step}"
+    },
+    {
+      "id": 825,
+      "zh": "学习率 (LR)"
+    },
+    {
+      "id": 826,
+      "zh": "例如 0.0001 或 5e-5"
+    },
+    {
+      "id": 827,
+      "zh": "空"
+    },
+    {
+      "id": 828,
+      "zh": "${ggufModels.size} 个"
+    },
+    {
+      "id": 829,
+      "zh": "选择模型来源"
+    },
+    {
+      "id": 830,
+      "zh": "本地模型"
+    },
+    {
+      "id": 831,
+      "zh": "远程模型"
+    },
+    {
+      "id": 832,
+      "zh": "远程模型会跳到设置页的「远程模型（网盘）」卡片。"
+    },
+    {
+      "id": 833,
+      "zh": "还没有模型"
+    },
+    {
+      "id": 834,
+      "zh": "点「添加模型」选择一个 GGUF 文件。\\n首次使用需要授予文件访问权限。"
+    },
+    {
+      "id": 835,
+      "zh": "${parallelModels.size} 个 · ${if (parallelExpanded) \"收起\" else \"展开\"}"
+    },
+    {
+      "id": 836,
+      "zh": "视觉塔 (mmproj)"
+    },
+    {
+      "id": 837,
+      "zh": "选一个跟随当前模型"
+    },
+    {
+      "id": 838,
+      "zh": "显示名称"
+    },
+    {
+      "id": 839,
+      "zh": "修复并行模型"
+    },
+    {
+      "id": 840,
+      "zh": "副设备 IP / 端口 / 分界"
+    },
+    {
+      "id": 841,
+      "zh": "层分界"
+    },
+    {
+      "id": 842,
+      "zh": "模型加载中…"
+    },
+    {
+      "id": 843,
+      "zh": "引擎已就绪"
+    },
+    {
+      "id": 844,
+      "zh": "引擎加载中…"
+    },
+    {
+      "id": 845,
+      "zh": "当前模型"
+    },
+    {
+      "id": 846,
+      "zh": "未选择"
+    },
+    {
+      "id": 847,
+      "zh": "内存池"
+    },
+    {
+      "id": 848,
+      "zh": "自动"
+    },
+    {
+      "id": 849,
+      "zh": "上下文"
+    },
+    {
+      "id": 850,
+      "zh": "请先加载模型，再发送消息"
+    },
+    {
+      "id": 851,
+      "zh": "加载中…"
+    },
+    {
+      "id": 852,
+      "zh": "卸载模型"
+    },
+    {
+      "id": 853,
+      "zh": "手机状态"
+    },
+    {
+      "id": 854,
+      "zh": "应用 + 推理引擎"
+    },
+    {
+      "id": 855,
+      "zh": "API 服务"
+    },
+    {
+      "id": 856,
+      "zh": "复制地址"
+    },
+    {
+      "id": 857,
+      "zh": "绑定"
+    },
+    {
+      "id": 858,
+      "zh": "0.0.0.0（局域网）"
+    },
+    {
+      "id": 859,
+      "zh": "127.0.0.1（本机）"
+    },
+    {
+      "id": 860,
+      "zh": "地址"
+    },
+    {
+      "id": 861,
+      "zh": "下载详情"
+    },
+    {
+      "id": 862,
+      "zh": "网络请求失败"
+    },
+    {
+      "id": 863,
+      "zh": "无法读取仓库文件（可能被网络限制或仓库不存在）"
+    },
+    {
+      "id": 864,
+      "zh": "选择量化文件（只显示 GGUF）"
+    },
+    {
+      "id": 865,
+      "zh": "这个仓库没有可下载的 GGUF 文件"
+    },
+    {
+      "id": 866,
+      "zh": "视觉塔（可选，mmproj）"
+    },
+    {
+      "id": 867,
+      "zh": "不使用视觉塔"
+    },
+    {
+      "id": 868,
+      "zh": "下载到 App 私有目录"
+    },
+    {
+      "id": 869,
+      "zh": "下载完成后自动加入模型库"
+    },
+    {
+      "id": 870,
+      "zh": "，并关联视觉塔。"
+    },
+    {
+      "id": 871,
+      "zh": "搜索 GGUF / 输入 org/name 直接打开仓库"
+    },
+    {
+      "id": 872,
+      "zh": "来源：${source.label} · 只显示 GGUF"
+    },
+    {
+      "id": 873,
+      "zh": "暂无推荐数据，试试搜索关键词。"
+    },
+    {
+      "id": 874,
+      "zh": "没有找到 GGUF 模型，试试别的关键词。"
+    },
+    {
+      "id": 875,
+      "zh": "推荐榜"
+    },
+    {
+      "id": 876,
+      "zh": "搜索结果"
+    },
+    {
+      "id": 877,
+      "zh": "还没有下载任务"
+    },
+    {
+      "id": 878,
+      "zh": "百度网盘"
+    },
+    {
+      "id": 879,
+      "zh": "阿里云盘"
+    },
+    {
+      "id": 880,
+      "zh": "天翼云盘"
+    },
+    {
+      "id": 881,
+      "zh": "迅雷云盘"
+    },
+    {
+      "id": 882,
+      "zh": "夸克网盘"
+    },
+    {
+      "id": 883,
+      "zh": "移动云盘"
+    },
+    {
+      "id": 884,
+      "zh": "\n;(function () {\n  if (window.__HORN_GM_SHIM__) return;\n  window.__HORN_GM_SHIM__ = true;\n  const bridge = window.HornBridge;\n  const storeKey = '__HORN_GM_STORE__';\n  function readStore() { try { return JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch (e) { return {}; } }\n  function writeStore(o) { try { localStorage.setItem(storeKey, JSON.stringify(o)); } catch (e) {} }\n  window.unsafeWindow = window;\n  window.GM_info = {\n    script: {\n      name: '网盘直链下载助手', namespace: 'https://github.com/syhyz1990/baiduyun',\n      version: '6.2.7', author: 'YouXiaoHou',\n      description: 'Android WebView port (AGPL-3.0-or-later)'\n    },\n    scriptHandler: 'Horn AI.Studio WebView', version: 'dev'\n  };\n  window.GM_getValue = function (k, d) {\n    const o = readStore();\n    if (o[k] === undefined) return d;\n    return o[k];\n  };\n  window.GM_setValue = function (k, v) { const o = readStore(); o[k] = v; writeStore(o); };\n  window.GM_deleteValue = function (k) { const o = readStore(); delete o[k]; writeStore(o); };\n  window.GM_setClipboard = function (t) { bridge.copy(String(t)); };\n  window.GM_openInTab = function (u) { bridge.openUrl(String(u)); };\n  window.GM_registerMenuCommand = function (label, cb) {\n    try {\n      const b = document.createElement('button');\n      b.textContent = label;\n      b.style.cssText = 'position:fixed;right:12px;bottom:80px;z-index:2147483647;padding:8px 12px;border-radius:8px;border:0;background:#0b57d0;color:#fff;font-size:13px;box-shadow:0 2px 8px #0006';\n      b.onclick = function () { try { cb(); } catch (e) { bridge.log('menu error: ' + e); } };\n      document.documentElement.appendChild(b);\n    } catch (e) {}\n  };\n  window.GM_addStyle = function (css) {\n    try {\n      const s = document.createElement('style'); s.textContent = css;\n      (document.head || document.documentElement).appendChild(s);\n    } catch (e) {}\n  };\n  window.GM_cookie = function (action, details, cb) {\n    try {\n      if (action === 'list') {\n        const list = JSON.parse(bridge.cookies(location.href, (details && details.name) || ''));\n        cb(list, undefined);\n      } else {\n        cb(undefined, 'unsupported');\n      }\n    } catch (e) { cb(undefined, String(e)); }\n  };\n  function toResponse(r, type) {\n    let text = r.text || '';\n    let response = text;\n    if (type === 'json') {\n      try { response = JSON.parse(text); } catch (e) { response = text; }\n    }\n    return {\n      readyState: 4, status: r.status || 0, statusText: r.statusText || '',\n      finalUrl: r.finalUrl || '', responseText: text, response: response,\n      responseHeaders: r.headers ? Object.keys(r.headers).map(function(k){return k + ': ' + r.headers[k];}).join('\\r\\n') : '',\n      error: r.ok ? undefined : (r.error || 'HTTP ' + (r.status || 0))\n    };\n  }\n  window.GM_xmlhttpRequest = function (opts) {\n    const method = (opts.method || 'GET').toUpperCase();\n    const headers = opts.headers || {};\n    const type = opts.responseType || 'text';\n    const timeout = opts.timeout || 60000;\n    let finished = false;\n    const handle = { abort: function () { finished = true; } };\n    setTimeout(function () {\n      if (finished) return;\n      let raw;\n      try {\n        raw = bridge.request(method, opts.url, JSON.stringify(headers), opts.data || null, timeout, opts.referer || location.href);\n      } catch (e) {\n        raw = JSON.stringify({ ok: false, status: 0, error: String(e), text: '' });\n      }\n      let r; try { r = JSON.parse(raw); } catch (e) { r = { ok: false, status: 0, error: String(e), text: '' }; }\n      if (finished) return;\n      finished = true;\n      const response = toResponse(r, type);\n      if (!r.ok) {\n        try { if (opts.onerror) opts.onerror(response); } catch (e) {}\n        return;\n      }\n      try {\n        if (opts.onloadstart) opts.onloadstart(response);\n        if (opts.onprogress) opts.onprogress({ loaded: (r.text || '').length, total: (r.text || '').length });\n      } catch (e) {}\n      try { if (opts.onload) opts.onload(response); } catch (e) { bridge.log('GM_xmlhttpRequest onload error: ' + e); }\n    }, 0);\n    return handle;\n  };\n  window.GM = {\n    getValue: window.GM_getValue, setValue: window.GM_setValue, deleteValue: window.GM_deleteValue,\n    setClipboard: window.GM_setClipboard, xmlHttpRequest: window.GM_xmlhttpRequest,\n    openInTab: window.GM_openInTab, registerMenuCommand: window.GM_registerMenuCommand,\n    cookie: window.GM_cookie, addStyle: window.GM_addStyle, info: window.GM_info\n  };\n  bridge.log('GM shim ready');\n})();\n"
+    },
+    {
+      "id": 885,
+      "zh": "扫描页面直链"
+    },
+    {
+      "id": 886,
+      "zh": "脚本已内置；首次使用可能需要按脚本提示完成激活/设置。登录网盘后打开包含 manifest/gguf 的目录，再扫描。"
+    },
+    {
+      "id": 887,
+      "zh": "页面还没加载"
+    },
+    {
+      "id": 888,
+      "zh": "没扫描到候选链接；请确认目录已渲染，或直接复制下载直链。"
+    },
+    {
+      "id": 889,
+      "zh": "扫描到 ${list.size} 个候选链接，点选后填入/挂载。"
+    },
+    {
+      "id": 890,
+      "zh": "扫描失败：${it.message}"
+    },
+    {
+      "id": 891,
+      "zh": "网盘/WebDAV 页面地址"
+    },
+    {
+      "id": 892,
+      "zh": "正在加载…登录后打开目录再扫描。"
+    },
+    {
+      "id": 893,
+      "zh": "请输入 http(s) 地址"
+    },
+    {
+      "id": 894,
+      "zh": "打开"
+    },
+    {
+      "id": 895,
+      "zh": "退出全屏"
+    },
+    {
+      "id": 896,
+      "zh": "全屏"
+    },
+    {
+      "id": 897,
+      "zh": "正在打开 $label…登录后脚本会自动注入"
+    },
+    {
+      "id": 898,
+      "zh": "网盘页面已加载，正在注入下载助手…"
+    },
+    {
+      "id": 899,
+      "zh": "下载助手已注入；见页面里的「下载助手」按钮/菜单"
+    },
+    {
+      "id": 900,
+      "zh": "脚本注入失败：${it.message}"
+    },
+    {
+      "id": 901,
+      "zh": "页面已加载；可登录后扫描直链。"
+    },
+    {
+      "id": 902,
+      "zh": "未选模型"
+    },
+    {
+      "id": 903,
+      "zh": "就绪"
+    },
+    {
+      "id": 904,
+      "zh": "引擎启动中…"
+    },
+    {
+      "id": 905,
+      "zh": "引擎错误"
+    },
+    {
+      "id": 906,
+      "zh": "就绪 · 引擎未启动（发送时自动加载）"
+    },
+    {
+      "id": 907,
+      "zh": "还没有对话\\n在下面输入问题，引擎会自动加载选中的模型"
+    },
+    {
+      "id": 908,
+      "zh": "回到底部"
+    },
+    {
+      "id": 909,
+      "zh": "深度思考"
+    },
+    {
+      "id": 910,
+      "zh": "深度思考已开启"
+    },
+    {
+      "id": 911,
+      "zh": "深度思考已关闭"
+    },
+    {
+      "id": 912,
+      "zh": "添加图片"
+    },
+    {
+      "id": 913,
+      "zh": "添加文件"
+    },
+    {
+      "id": 914,
+      "zh": "输入关于图片的问题…"
+    },
+    {
+      "id": 915,
+      "zh": "输入消息…"
+    },
+    {
+      "id": 916,
+      "zh": "发送"
+    },
+    {
+      "id": 917,
+      "zh": "预填充 ${generation.done}/${generation.total} token"
+    },
+    {
+      "id": 918,
+      "zh": "思考过程"
+    },
+    {
+      "id": 919,
+      "zh": "${message.reasoning.length} 字"
+    },
+    {
+      "id": 920,
+      "zh": "收起思考"
+    },
+    {
+      "id": 921,
+      "zh": "展开思考"
+    },
+    {
+      "id": 922,
+      "zh": "思考中…"
+    },
+    {
+      "id": 923,
+      "zh": "共 ${message.tokens} tokens"
+    },
+    {
+      "id": 924,
+      "zh": "首token ${String.format(\"%.1f\", message.firstTokenMs / 1000.0)} s"
+    },
+    {
+      "id": 925,
+      "zh": "外观与行为"
+    },
+    {
+      "id": 926,
+      "zh": "主题"
+    },
+    {
+      "id": 927,
+      "zh": "跟随系统"
+    },
+    {
+      "id": 928,
+      "zh": "浅色"
+    },
+    {
+      "id": 929,
+      "zh": "深色"
+    },
+    {
+      "id": 930,
+      "zh": "动态取色"
+    },
+    {
+      "id": 931,
+      "zh": "Android 12+ 跟随系统壁纸配色"
+    },
+    {
+      "id": 932,
+      "zh": "保持屏幕常亮"
+    },
+    {
+      "id": 933,
+      "zh": "生成/训练时防止自动锁屏"
+    },
+    {
+      "id": 934,
+      "zh": "引擎"
+    },
+    {
+      "id": 935,
+      "zh": "其他设备的引擎"
+    },
+    {
+      "id": 936,
+      "zh": "${unavailable.size} 个 · 当前架构不可用，展开后仍可选择"
+    },
+    {
+      "id": 937,
+      "zh": "导入引擎包"
+    },
+    {
+      "id": 938,
+      "zh": "zip：engine.json + bin/<架构>/引擎二进制"
+    },
+    {
+      "id": 939,
+      "zh": "选择 zip"
+    },
+    {
+      "id": 940,
+      "zh": "模型下载"
+    },
+    {
+      "id": 941,
+      "zh": "模型源"
+    },
+    {
+      "id": 942,
+      "zh": "决定「搜索模型」默认显示的推荐榜和搜索来源"
+    },
+    {
+      "id": 943,
+      "zh": "远程模型（网盘）"
+    },
+    {
+      "id": 944,
+      "zh": "挂载 HTTP / WebDAV 远程分片模型"
+    },
+    {
+      "id": 945,
+      "zh": "填 manifest.json 地址；本地只存 header，其余按 Range 拉取。Cloudreve/WebDAV 可同时填账号密码。"
+    },
+    {
+      "id": 946,
+      "zh": "manifest.json 地址"
+    },
+    {
+      "id": 947,
+      "zh": "用户名（可选）"
+    },
+    {
+      "id": 948,
+      "zh": "密码 / Token（可选）"
+    },
+    {
+      "id": 949,
+      "zh": "挂载中…"
+    },
+    {
+      "id": 950,
+      "zh": "挂载模型"
+    },
+    {
+      "id": 951,
+      "zh": "网页抓直链"
+    },
+    {
+      "id": 952,
+      "zh": "直链 / WebDAV / 网盘页面"
+    },
+    {
+      "id": 953,
+      "zh": "高级性能（root）"
+    },
+    {
+      "id": 954,
+      "zh": "root 权限"
+    },
+    {
+      "id": 955,
+      "zh": "已授权：内存池上限提高到 8192 MiB；启动引擎时会尝试设置 OOM 保护和更高优先级。"
+    },
+    {
+      "id": 956,
+      "zh": "可选。授权后可以把内存池调到超过 2048 MiB，并降低推理引擎被系统回收的概率；不授权不影响普通使用。"
+    },
+    {
+      "id": 957,
+      "zh": "root 已授权"
+    },
+    {
+      "id": 958,
+      "zh": "请求中…"
+    },
+    {
+      "id": 959,
+      "zh": "请求 root 权限"
+    },
+    {
+      "id": 960,
+      "zh": "Arena 上限 8192 MiB"
+    },
+    {
+      "id": 961,
+      "zh": "Arena 上限 2048 MiB"
+    },
+    {
+      "id": 962,
+      "zh": "推理参数"
+    },
+    {
+      "id": 963,
+      "zh": "最大生成 token"
+    },
+    {
+      "id": 964,
+      "zh": "Prefill 批量"
+    },
+    {
+      "id": 965,
+      "zh": "${settings.prefillBatch} token/批"
+    },
+    {
+      "id": 966,
+      "zh": "使用聊天模板"
+    },
+    {
+      "id": 967,
+      "zh": "关闭后按 role: content 拼接（CPU 引擎走 /completion）"
+    },
+    {
+      "id": 968,
+      "zh": "推理方式"
+    },
+    {
+      "id": 969,
+      "zh": "贪心解码：关闭温度/采样参数"
+    },
+    {
+      "id": 970,
+      "zh": "默认采样"
+    },
+    {
+      "id": 971,
+      "zh": "默认"
+    },
+    {
+      "id": 972,
+      "zh": "贪心"
+    },
+    {
+      "id": 973,
+      "zh": "温度"
+    },
+    {
+      "id": 974,
+      "zh": "更多参数"
+    },
+    {
+      "id": 975,
+      "zh": "重复惩罚"
+    },
+    {
+      "id": 976,
+      "zh": "重复惩罚窗口"
+    },
+    {
+      "id": 977,
+      "zh": "存在惩罚"
+    },
+    {
+      "id": 978,
+      "zh": "频率惩罚"
+    },
+    {
+      "id": 979,
+      "zh": "随机种子"
+    },
+    {
+      "id": 980,
+      "zh": "-1 = 每次随机"
+    },
+    {
+      "id": 981,
+      "zh": "磁盘流式（仅 diskinfer）"
+    },
+    {
+      "id": 982,
+      "zh": "内存池自动"
+    },
+    {
+      "id": 983,
+      "zh": "llama.cpp CPU 不使用磁盘 arena"
+    },
+    {
+      "id": 984,
+      "zh": "自动 = 物理内存 / 8（root 上限 8192 MiB）"
+    },
+    {
+      "id": 985,
+      "zh": "自动 = 物理内存 / 8（176..2048 MiB）"
+    },
+    {
+      "id": 986,
+      "zh": "内存池 (MiB)"
+    },
+    {
+      "id": 987,
+      "zh": "MoE 快速路径"
+    },
+    {
+      "id": 988,
+      "zh": "llama.cpp CPU 不支持"
+    },
+    {
+      "id": 989,
+      "zh": "只读激活的专家，适合 MoE 模型"
+    },
+    {
+      "id": 990,
+      "zh": "读盘缓存"
+    },
+    {
+      "id": 991,
+      "zh": "开启：用系统 page cache，减少 flash 磨损"
+    },
+    {
+      "id": 992,
+      "zh": "关闭：O_DIRECT 直读，压低内存占用"
+    },
+    {
+      "id": 993,
+      "zh": "开启 API 服务"
+    },
+    {
+      "id": 994,
+      "zh": "OpenAI 兼容 /v1（无鉴权）"
+    },
+    {
+      "id": 995,
+      "zh": "绑定 0.0.0.0，同网段可访问"
+    },
+    {
+      "id": 996,
+      "zh": "只绑定 127.0.0.1（adb forward 使用）"
+    },
+    {
+      "id": 997,
+      "zh": "状态"
+    },
+    {
+      "id": 998,
+      "zh": "运行中（端口 ${engineStatus.port}）"
+    },
+    {
+      "id": 999,
+      "zh": "启动失败"
+    },
+    {
+      "id": 1000,
+      "zh": "本机模型 / 外部 API / sk 密钥 / 端口与中转服务"
+    },
+    {
+      "id": 1001,
+      "zh": "内存预估"
+    },
+    {
+      "id": 1002,
+      "zh": "按模型预估"
+    },
+    {
+      "id": 1003,
+      "zh": "常驻"
+    },
+    {
+      "id": 1004,
+      "zh": "峰值"
+    },
+    {
+      "id": 1005,
+      "zh": "llama.cpp CPU：整模型进内存（近似值，含 KV / 计算缓冲）"
+    },
+    {
+      "id": 1006,
+      "zh": "diskinfer：元数据 + KV + arena（近似值，真实值以引擎 --mem-probe 为准）"
+    },
+    {
+      "id": 1007,
+      "zh": "系统提示词"
+    },
+    {
+      "id": 1008,
+      "zh": "默认无。例如：你是一个简洁的助手。"
+    },
+    {
+      "id": 1009,
+      "zh": "对话字号"
+    },
+    {
+      "id": 1010,
+      "zh": "字号"
+    },
+    {
+      "id": 1011,
+      "zh": "存储"
+    },
+    {
+      "id": 1012,
+      "zh": "模型与会话"
+    },
+    {
+      "id": 1013,
+      "zh": "保存在 App 私有目录，不会被缓存清理删除"
+    },
+    {
+      "id": 1014,
+      "zh": "清理缓存"
+    },
+    {
+      "id": 1015,
+      "zh": "清理微调日志"
+    },
+    {
+      "id": 1016,
+      "zh": "关于"
+    },
+    {
+      "id": 1017,
+      "zh": "应用"
+    },
+    {
+      "id": 1018,
+      "zh": "开发者"
+    },
+    {
+      "id": 1019,
+      "zh": "开源地址"
+    },
+    {
+      "id": 1020,
+      "zh": "图形引擎"
+    },
+    {
+      "id": 1021,
+      "zh": "训练引擎"
+    },
+    {
+      "id": 1022,
+      "zh": "网盘脚本"
+    },
+    {
+      "id": 1023,
+      "zh": "网盘直链下载助手 6.2.7 · AGPL-3.0"
+    },
+    {
+      "id": 1024,
+      "zh": "panlinker.user.js · WebView 移植"
+    },
+    {
+      "id": 1025,
+      "zh": "导入引擎 · "
+    },
+    {
+      "id": 1026,
+      "zh": "架构 ${spec.abi}"
+    },
+    {
+      "id": 1027,
+      "zh": " · 当前设备没有该架构二进制"
+    },
+    {
+      "id": 1028,
+      "zh": " · 原生 mmap"
+    },
+    {
+      "id": 1029,
+      "zh": " · 磁盘流式"
+    },
+    {
+      "id": 1030,
+      "zh": "删除导入引擎"
+    },
+    {
+      "id": 1031,
+      "zh": "从设备监视器"
+    },
+    {
+      "id": 1032,
+      "zh": "主设备正在使用本机算力；本界面在推理期间不能退出，释放由主设备发起。"
+    },
+    {
+      "id": 1033,
+      "zh": "正在工作"
+    },
+    {
+      "id": 1034,
+      "zh": "等待主设备"
+    },
+    {
+      "id": 1035,
+      "zh": "负责层：$layerStart .. $layerEnd"
+    },
+    {
+      "id": 1036,
+      "zh": "负责层：等待调度"
+    },
+    {
+      "id": 1037,
+      "zh": "当前计算层：${if (currentLayer >= 0) currentLayer.toString() else \"—\"}"
+    },
+    {
+      "id": 1038,
+      "zh": "已生成 token：$generatedTokens"
+    },
+    {
+      "id": 1039,
+      "zh": "内存"
+    },
+    {
+      "id": 1040,
+      "zh": "工作状态"
+    },
+    {
+      "id": 1041,
+      "zh": "推理中"
+    },
+    {
+      "id": 1042,
+      "zh": "空闲"
+    }
+  ]
+}

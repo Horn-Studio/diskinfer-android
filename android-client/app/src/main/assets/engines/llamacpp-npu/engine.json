@@ -1,0 +1,14 @@
+{
+  "id": "llamacpp-npu",
+  "displayName": "llama.cpp [Snapdragon NPU]",
+  "version": "b12360-hexagon",
+  "binary": "libllamacpp-npu-engine.so",
+  "apiFlavor": "llamacpp",
+  "capabilities": {
+    "arena": false,
+    "moe": false,
+    "layerProgress": false,
+    "chatTemplateToggle": true
+  },
+  "extraArgs": ["-ngl", "99"]
+}
