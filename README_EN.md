@@ -12,6 +12,8 @@
 
 diskinfer is a llama.cpp modification that uses an arena to swap disk weights during computation, enabling streaming model loading so that models much larger than the device's own RAM can run on low-RAM devices. During diskinfer inference, weights remain on disk and do not rely on system swap or mmap. At inference time, tensors are read into a fixed-size memory arena at compute-graph node granularity and evicted with LRU after use. The tradeoff is that the model is read from disk once per token, so running speed is basically proportional to disk read speed. For this reason, the largest model a device can run depends on the size of its largest single tensor or layer.
 
+**Models and release downloads**: ModelScope repository [HornStudio/diskinfer-engine](https://www.modelscope.cn/models/HornStudio/diskinfer-engine) (models, Android APKs, engine/backend packs and Windows packages).
+
 ---
 **Version 1.1.0 is released! This is a major update**:
 🌟Termux is no longer required (TUI traces remain in the source, but it will no longer be shipped as a release)! It has become the AI Studio on your phone. Just install one APK and use it like a normal app to experience the thrill of burning through your disk (?

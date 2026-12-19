@@ -13,6 +13,8 @@
 
 diskinfer由llama.cpp修改，通过使用arena对磁盘权重进行交换来计算，使模型流式加载，从而实现在低RAM设备上运行比自身RAM大得多的模型。diskinfer 推理模型时，权重全程留在硬盘，不依靠系统的 swap 和 mmap，推理时按计算图节点把张量读进一块固定大小的内存 arena，用完即按 LRU 换出。代价是每个 token 都要把模型读一遍，运行速度基本正比于磁盘读速度。正因如此，设备可运行的最大模型取决于该模型的最大单张量/层大小。
 
+**模型与发布包下载**：ModelScope 仓库 [HornStudio/diskinfer-engine](https://www.modelscope.cn/models/HornStudio/diskinfer-engine)（含模型、Android APK、引擎/后端包与 Windows 发布包）。
+
 ---
 **1.1.0版本已发布！本次是一次重大更新**：
 🌟不再需要termux（在源码中仍有tui痕迹，但不再将作为release）！它成为了你手机的AI Studio，仅需安装一个apk，像普通应用一样安装即可体验硬盘燃烧的快感（？
